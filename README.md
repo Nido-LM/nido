@@ -21,7 +21,8 @@
 
 > **Ce README est le point d’entrée de toute la documentation.** Il décrit tout ce que fait Nido, ce qui est en cours et ce
 > qui est prévu. Les autres documents donnent le détail d’un sujet et renvoient ici.
-> Tu es un assistant IA (Claude ou autre) ? Lis ce fichier, puis [CONTRIBUTING.md](CONTRIBUTING.md), avant de toucher au code.
+> Tu es un assistant IA (Claude ou autre) ? Commence par [AGENTS.md](AGENTS.md) (interdits, pièges du code), puis ce fichier et
+> [CONTRIBUTING.md](CONTRIBUTING.md), avant de toucher au code.
 
 ## Sommaire
 
@@ -368,9 +369,9 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Futures applis](docs/taches/futures-applis.md) | · | · | 6 | 1 |
 | [Nido Banque (version de test)](docs/taches/banque.md) | · | · | 6 | 6 |
 | [Nido Drive (les fichiers sur la tour)](docs/taches/drive.md) | · | 1 | 6 | · |
-| [Nido IA (discuter avec des agents qui se relaient)](docs/taches/ia.md) | · | 3 | 5 | · |
+| [Nido IA (discuter avec des agents qui se relaient)](docs/taches/ia.md) | · | 4 | 5 | · |
 | [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 3 | 5 | 12 |
-| **Total** | **0** | **11** | **76** | **105** |
+| **Total** | **0** | **12** | **76** | **105** |
 
 ### 🔨 En cours
 
@@ -413,6 +414,8 @@ _Rien pour l’instant._
   En ligne le 26/12 ; reste à relancer la commande sur la tour, puis à relier l’iPhone et le PC.
 - **Une branche pour OpenCode** (demande de Max, 26/12) : tout ce qu’il modifie arrive tout seul sur la branche `opencode`, avec une
   pull request à fusionner ensemble. Sans clé GitHub dans la cage, ni Homy, ni `main`. Prêt, pas fusionné ; ensuite, relancer la commande sur la tour.
+- **Présenter Nido à une autre IA** (demande de Max, 27/12) : `AGENTS.md`, interdits, pièges du code et vérifications.
+  Écrit sur la branche `opencode` ; reste à la fusionner dans `main`.
 
 **Nido Jeux (jeux à deux)**
 

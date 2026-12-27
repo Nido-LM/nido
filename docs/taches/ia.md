@@ -19,6 +19,8 @@ _(rien)_
 
 - **Une branche pour OpenCode** (demande de Max, 26/12) : tout ce qu’il modifie arrive tout seul sur la branche `opencode`, avec une
   pull request à fusionner ensemble. Sans clé GitHub dans la cage, ni Homy, ni `main`. Prêt, pas fusionné ; ensuite, relancer la commande sur la tour.
+- **Présenter Nido à une autre IA** (demande de Max, 27/12) : `AGENTS.md`, interdits, pièges du code et vérifications.
+  Écrit sur la branche `opencode` ; reste à la fusionner dans `main`.
 
 ## À faire
 
