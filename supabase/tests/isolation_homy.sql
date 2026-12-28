@@ -44,6 +44,22 @@ insert into public.homy_categories (foyer_id, nom, portee, personne, genre, mont
 select test.egal(test.lignes(format($$update public.homy_categories set montant = 450 where id = %L$$, :'c')), 1, 'partage : budget modifiable');
 insert into public.homy_reels (foyer_id, categorie_id, mois, montant) values (:'f', :'c', '2026-12-01', 92);
 select test.refuse(format($$insert into public.homy_reels (foyer_id, categorie_id, mois, montant) values (%L, %L, '2026-12-15', 1)$$, :'f', :'c'), 'réel : le mois commence le 1er');
+-- Même requête que l'upsert de l'API : toutes les colonnes envoyées sont réécrites.
+insert into public.homy_reels (foyer_id, categorie_id, mois, montant) values (:'f', :'c', '2026-12-01', 95)
+  on conflict (categorie_id, mois) do update set foyer_id = excluded.foyer_id, categorie_id = excluded.categorie_id, mois = excluded.mois, montant = excluded.montant;
+select test.egal((select montant from public.homy_reels where categorie_id = :'c'), 95::numeric, 'réel : corrigé par upsert');
+insert into public.homy_budgets (foyer_id, categorie_id, annee, montant, periodicite) values (:'f', :'c', 2027, 420, 'mensuel');
+insert into public.homy_budgets (foyer_id, categorie_id, annee, montant, periodicite, parts) values (:'f', :'c', 2027, 430, 'trimestriel', null)
+  on conflict (categorie_id, annee) do update set foyer_id = excluded.foyer_id, categorie_id = excluded.categorie_id, annee = excluded.annee, montant = excluded.montant, periodicite = excluded.periodicite, parts = excluded.parts;
+select test.egal((select montant from public.homy_budgets where categorie_id = :'c' and annee = 2027), 430::numeric, 'budget annuel : corrigé par upsert');
+select test.refuse(format($$update public.homy_budgets set parts = '{}' where categorie_id = %L$$, :'c'), 'budget annuel : répartition vide refusée');
+select test.egal(test.lignes(format($$update public.homy_categories set archivee = true, archivee_le = '2026-12-28' where id = %L$$, :'c')), 1, 'archivage daté');
+select test.egal(test.lignes(format($$update public.homy_categories set archivee = false, archivee_le = null where id = %L$$, :'c')), 1, 'réactivation');
+select test.egal(test.lignes(format($$update public.homy_categories set periodicite = 'trimestriel' where id = %L$$, :'c')), 1, 'fréquence trimestrielle acceptée');
+select test.egal(test.lignes(format($$update public.homy_categories set parts = jsonb_build_object(test.id('lea')::text, 60, test.id('partenaire')::text, 40) where id = %L$$, :'c')), 1, 'répartition 60/40 acceptée');
+select test.refuse(format($$update public.homy_categories set parts = jsonb_build_object(test.id('lea')::text, 60) where id = %L$$, :'c'), 'répartition dont le total n''est pas 100 refusée');
+select test.refuse(format($$update public.homy_categories set parts = jsonb_build_object(test.id('lea')::text, 150, test.id('partenaire')::text, -50) where id = %L$$, :'c'), 'part négative refusée');
+select test.refuse(format($$update public.homy_categories set parts = '{}' where id = %L$$, :'c'), 'répartition vide refusée');
 select test.egal(test.lignes(format($$update public.homy_foyers set nom = 'À moi' where id = %L$$, :'f')), 0, 'seule la propriétaire renomme le foyer');
 select test.egal(test.lignes(format($$delete from public.homy_foyers where id = %L$$, :'f')), 0, 'seule la propriétaire supprime le foyer');
 select test.refuse(format($$update public.homy_depenses set user_id = test.id('lea') where foyer_id = %L$$, :'f'), 'l''auteur d''une dépense ne se change pas');
@@ -56,6 +72,9 @@ select test.egal((select count(*) from public.homy_categories), 0::bigint, 'intr
 select test.egal((select count(*) from public.homy_depenses), 0::bigint, 'intrus : aucune dépense');
 select test.egal((select count(*) from public.homy_reels), 0::bigint, 'intrus : aucun vrai montant');
 select test.refuse(format($$insert into public.homy_reels (foyer_id, categorie_id, mois, montant) values (%L, %L, '2026-11-01', 1)$$, :'f', :'c'), 'intrus : pas de vrai montant');
+select test.egal((select count(*) from public.homy_budgets), 0::bigint, 'intrus : aucun budget annuel');
+select test.refuse(format($$insert into public.homy_budgets (foyer_id, categorie_id, annee, montant, periodicite) values (%L, %L, 2028, 1, 'mensuel')$$, :'f', :'c'), 'intrus : pas de budget annuel');
+select test.egal(test.lignes($$update public.homy_budgets set montant = 1$$), 0, 'intrus : aucun budget annuel à modifier');
 select test.egal(test.lignes($$update public.homy_depenses set montant = 1$$), 0, 'intrus : rien à modifier');
 select test.egal(test.lignes($$delete from public.homy_categories$$), 0, 'intrus : rien à supprimer');
 select test.refuse(format($$insert into public.homy_depenses (foyer_id, categorie_id, montant) values (%L, %L, 10)$$, :'f', :'c'), 'intrus : pas d''ajout');
@@ -74,6 +93,7 @@ reset role;
 select test.en_tant_que('partenaire');
 select test.egal((select count(*) from public.homy_depenses), 0::bigint, 'révocation : plus rien de visible');
 select test.egal((select count(*) from public.homy_reels), 0::bigint, 'révocation : vrais montants invisibles');
+select test.egal((select count(*) from public.homy_budgets), 0::bigint, 'révocation : budgets annuels invisibles');
 reset role;
 
 \echo 'Tous les tests de Homy sont passés.'

@@ -2,6 +2,7 @@ import { IconArrowUpRight, IconBasket, IconBook2, IconBucketDroplet, IconHammer,
 import { euros, mois as moisDe, resume } from '../lib/budget'
 import { nomMois, type Ctx } from '../contexte'
 import { Montant } from '../Montant'
+import { RappelRevision } from './Revision'
 
 // Les rubriques de la maison ; seules celles qui ont un écran s'ouvrent, les autres arrivent une à une.
 const BIENTOT = [
@@ -23,6 +24,8 @@ export function Maison({ etat, moi, aller }: Ctx) {
     <main className="page">
       <div className="muted" style={{ marginTop: 8 }}>Bonjour {moi.nom}</div>
       <h1 className="titre">{etat.foyer.nom}</h1>
+
+      <RappelRevision etat={etat} aller={aller} />
 
       <div className="blocs">
       <button className="bloc grand vedette vert" onClick={() => aller({ nom: 'budget' })}>

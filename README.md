@@ -298,7 +298,7 @@ Pas encore en ligne. Installation, sécurité et deuxième copie : [docs/drive.m
 ## Homy, la maison
 
 L’appli de **Léa** : le budget commun et les frais perso, les charges fixes, les cagnottes et la vue de l’année, partagés
-avec un groupe. Sa documentation et ses idées sont dans [le README de Homy](apps/homy/README.md).
+avec un groupe, avec qui paye quoi et un formulaire de fin d’année pour préparer les budgets suivants. Sa documentation et ses idées sont dans [le README de Homy](apps/homy/README.md).
 **On ne modifie pas Homy sans l’accord de Léa.**
 
 ## L’appli Nido pour ordinateur

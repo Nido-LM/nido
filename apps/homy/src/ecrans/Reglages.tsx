@@ -1,12 +1,16 @@
 import { useEffect, useState } from 'react'
-import { IconArrowLeft, IconChevronRight, IconPlus, IconUsers } from '@tabler/icons-react'
-import { euros, lireMontant, type Categorie, type Genre, type Portee } from '../lib/budget'
-import { enregistrerCategorie, mesGroupes, partager, renommerFoyer, type Groupe } from '../lib/donnees'
+import { IconArrowLeft, IconCalendarCheck, IconChevronRight, IconPlus, IconUsers } from '@tabler/icons-react'
+import { anneeAPreparer, arrondi, euros, lignesModifiees, lireMontant, pourAnnee, type Categorie, type Genre, type Periodicite, type Portee } from '../lib/budget'
+import { enregistrerBudgets, enregistrerCategorie, mesGroupes, partager, renommerFoyer, type Groupe } from '../lib/donnees'
 import { COULEURS, ICONES, Icone } from '../icones'
-import { type Ctx } from '../contexte'
+import { quiPaye, sections, unite, type Ctx } from '../contexte'
 import { THEMES } from '../themes'
+import { LienHistorique } from './Historique'
 
 const GENRES: Record<Genre, string> = { variable: 'Budget du mois', fixe: 'Charge fixe', cagnotte: 'Cagnotte' }
+const FREQUENCES: Record<Periodicite, string> = {
+  mensuel: 'Chaque mois', trimestriel: 'Tous les 3 mois (compté 1/3 par mois)', annuel: 'Une fois par an (compté 1/12 par mois)',
+}
 
 export function Reglages({ etat, moi, aller, recharger }: Ctx) {
   const proprio = etat.foyer.user_id === moi.user_id
@@ -20,10 +24,7 @@ export function Reglages({ etat, moi, aller, recharger }: Ctx) {
   const agir = async (f: () => Promise<void>, ok: string) => {
     try { await f(); await recharger(); setMessage(ok) } catch (e) { setMessage((e as Error).message) }
   }
-  const sections: { portee: Portee; titre: string }[] = [
-    { portee: 'commun', titre: 'Commun' },
-    ...etat.membres.map((m) => ({ portee: m.user_id, titre: `Perso ${m.nom}` })),
-  ]
+  const an = anneeAPreparer(new Date())
   const partageNom = groupes.find((g) => g.id === etat.partageGroupe)?.nom
 
   return (
@@ -65,10 +66,16 @@ export function Reglages({ etat, moi, aller, recharger }: Ctx) {
           <span className="nom">Mon groupe<br /><span className="muted" style={{ fontSize: 13 }}>Membres, invitations, quitter le groupe</span></span>
           <IconChevronRight size={18} className="chevron" />
         </button>
+        <button className="item" onClick={() => aller({ nom: 'revision', an })}>
+          <span className="rond"><IconCalendarCheck size={16} /></span>
+          <span className="nom">Budgets de {an}<br /><span className="muted" style={{ fontSize: 13 }}>Mettre à jour tous les montants d'un coup</span></span>
+          <IconChevronRight size={18} className="chevron" />
+        </button>
+        <LienHistorique aller={aller} />
       </div>
 
-      {sections.map((s) => {
-        const l = etat.categories.filter((c) => (s.portee === 'commun' ? c.portee === 'commun' : c.personne === s.portee))
+      {sections(etat).map((s) => {
+        const l = pourAnnee(etat.brutes, etat.budgets, new Date().getFullYear()).filter((c) => (s.portee === 'commun' ? c.portee === 'commun' : c.personne === s.portee))
         return (
           <section key={s.portee}>
             <h2 className="h2">{s.titre}</h2>
@@ -76,8 +83,9 @@ export function Reglages({ etat, moi, aller, recharger }: Ctx) {
               {l.map((c) => (
                 <button key={c.id} className="item" style={{ opacity: c.archivee ? 0.5 : 1 }} onClick={() => aller({ nom: 'editer', id: c.id, portee: s.portee })}>
                   <span className={`av c-${c.couleur}`}><Icone nom={c.icone} size={14} /></span>
-                  <span>{c.nom}{c.archivee && ' (archivée)'}<br /><span className="muted" style={{ fontSize: 13 }}>{GENRES[c.genre]}</span></span>
-                  <span className="droite muted">{c.montant ? euros(c.montant) : 'à définir'}</span>
+                  <span>{c.nom}{c.archivee && ' (archivée)'}<br /><span className="muted" style={{ fontSize: 13 }}>{GENRES[c.genre]}{c.parts && `, ${quiPaye(etat, c.parts)}`}</span></span>
+                  <span className="droite muted">{c.montant ? euros(c.montant) : 'à définir'}
+                    {c.genre === 'fixe' && c.periodicite !== 'mensuel' && <><br /><span className="sous">{unite(c)}</span></>}</span>
                 </button>
               ))}
               <button className="item" onClick={() => aller({ nom: 'editer', portee: s.portee })}>
@@ -92,7 +100,9 @@ export function Reglages({ etat, moi, aller, recharger }: Ctx) {
 }
 
 export function EditerCategorie({ etat, aller, recharger, id, pour }: Ctx & { id?: string; pour: Portee }) {
-  const c = etat.categories.find((x) => x.id === id)
+  // On modifie toujours l'année en cours, même si on regardait un mois d'une année passée.
+  const an = new Date().getFullYear()
+  const c = pourAnnee(etat.brutes, etat.budgets, an).find((x) => x.id === id)
   const [f, setF] = useState<Partial<Categorie>>(c ?? {
     nom: '', genre: 'variable', montant: 0, periodicite: 'mensuel', jour: null, couleur: 'peche', icone: 'circle', theme: 'autres',
     portee: pour === 'commun' ? 'commun' : 'perso', personne: pour === 'commun' ? null : pour, archivee: false,
@@ -100,9 +110,17 @@ export function EditerCategorie({ etat, aller, recharger, id, pour }: Ctx & { id
   })
   const [montant, setMontant] = useState(c?.montant ? String(c.montant).replace('.', ',') : '')
   const [erreur, setErreur] = useState('')
+  // Part de chacun en texte pendant la saisie ; null = à parts égales.
+  const [parts, setParts] = useState<Record<string, string> | null>(
+    c?.parts ? Object.fromEntries(etat.membres.map((m) => [m.user_id, String(c.parts?.[m.user_id] ?? 0).replace('.', ',')])) : null)
+  const [libre, setLibre] = useState(() => !!c?.parts && Object.values(c.parts).every((p) => p < 100))
+  const toutPour = (qui: string) => Object.fromEntries(etat.membres.map((m) => [m.user_id, m.user_id === qui ? '100' : '0']))
+  const partage = f.portee === 'commun' && f.genre !== 'cagnotte' && etat.membres.length > 1
+  const suivante = etat.budgets.find((b) => b.categorie_id === c?.id && b.annee > an)
+  const passe = c?.cree_le && Number(c.cree_le.slice(0, 4)) < an
   const maj = (o: Partial<Categorie>) => { setF({ ...f, ...o }); setErreur('') }
 
-  const etiquette = f.genre === 'fixe' ? (f.periodicite === 'annuel' ? 'Montant par an' : 'Montant par mois')
+  const etiquette = f.genre === 'fixe' ? `Montant ${unite({ genre: 'fixe', periodicite: f.periodicite ?? 'mensuel' })}`
     : f.genre === 'cagnotte' ? 'Objectif' : 'Budget par mois'
 
   const valider = async () => {
@@ -110,10 +128,18 @@ export function EditerCategorie({ etat, aller, recharger, id, pour }: Ctx & { id
     const n = montant.trim() === '' ? 0 : lireMontant(montant)
     if (n === null) return setErreur('Montant invalide, par exemple 400 ou 29,99.')
     if (f.genre === 'fixe' && f.periodicite === 'mensuel' && f.jour != null && (f.jour < 1 || f.jour > 31)) return setErreur('Le jour va de 1 à 31.')
+    const pourcents = partage && parts
+      ? Object.fromEntries(Object.entries(parts).map(([k, v]) => [k, Number(v.trim().replace(',', '.'))])) : null
+    if (pourcents && (Object.values(pourcents).some((p) => !(p >= 0)) || arrondi(Object.values(pourcents).reduce((s, p) => s + p, 0)) !== 100))
+      return setErreur('Le total des parts doit faire 100 %.')
     const { nom, portee, personne, genre, periodicite, jour, couleur, icone, theme, ordre, archivee } = f
+    const conditions = { montant: n, periodicite: periodicite!, parts: pourcents }
     try {
-      await enregistrerCategorie({ id: c?.id, foyer_id: etat.foyer.id, nom: nom.trim(), portee, personne, genre, montant: n,
-        periodicite, jour: genre === 'fixe' && periodicite === 'mensuel' ? jour : null, couleur, icone, theme, ordre, archivee })
+      await enregistrerCategorie({ id: c?.id, foyer_id: etat.foyer.id, nom: nom.trim(), portee, personne, genre,
+        ...(!c && conditions), // ensuite, le budget vit dans homy_budgets, année par année
+        jour: genre === 'fixe' && periodicite === 'mensuel' ? jour : null, couleur, icone, theme, ordre, archivee,
+        archivee_le: !archivee ? null : c?.archivee ? c.archivee_le : new Date().toLocaleDateString('sv') })
+      if (c) await enregistrerBudgets(etat.foyer.id, lignesModifiees(etat.budgets, c, an, { ...conditions, genre: genre! }))
       await recharger()
       aller({ nom: 'reglages' })
     } catch (e) { setErreur((e as Error).message) }
@@ -142,8 +168,9 @@ export function EditerCategorie({ etat, aller, recharger, id, pour }: Ctx & { id
       {f.genre === 'fixe' && (
         <div className="champ">Fréquence
           <div className="pills">
-            <button className="pill" aria-pressed={f.periodicite === 'mensuel'} onClick={() => maj({ periodicite: 'mensuel' })}>Chaque mois</button>
-            <button className="pill" aria-pressed={f.periodicite === 'annuel'} onClick={() => maj({ periodicite: 'annuel' })}>Une fois par an (compté 1/12 par mois)</button>
+            {(Object.keys(FREQUENCES) as Periodicite[]).map((p) => (
+              <button key={p} className="pill" aria-pressed={f.periodicite === p} onClick={() => maj({ periodicite: p })}>{FREQUENCES[p]}</button>
+            ))}
           </div>
         </div>
       )}
@@ -154,6 +181,41 @@ export function EditerCategorie({ etat, aller, recharger, id, pour }: Ctx & { id
         <label className="champ">Jour du prélèvement
           <input type="number" min={1} max={31} value={f.jour ?? ''} onChange={(e) => maj({ jour: e.target.value ? Number(e.target.value) : null })} />
         </label>
+      )}
+      {passe && <p className="muted" style={{ margin: 0 }}>Le changement vaut à partir de {an}. Les années d'avant restent dans l'historique.</p>}
+      {suivante && c && <p className="muted" style={{ margin: 0 }}>{suivante.annee} est déjà préparé : {euros(suivante.montant)} {unite(c)}. Pour le changer, passe par « Budgets de {suivante.annee} » dans les réglages.</p>}
+      {partage && (
+        <div className="champ">Qui paye
+          <div className="pills" role="group" aria-label="Qui paye">
+            <button className="pill" aria-pressed={!parts} onClick={() => { setParts(null); setLibre(false); setErreur('') }}>{quiPaye(etat, null)}</button>
+            {etat.membres.map((m) => (
+              <button key={m.user_id} className="pill" aria-pressed={!libre && parts?.[m.user_id] === '100'}
+                onClick={() => { setParts(toutPour(m.user_id)); setLibre(false); setErreur('') }}>{m.nom} paye tout</button>
+            ))}
+            <button className="pill" aria-pressed={libre} onClick={() => {
+              setLibre(true)
+              setParts(parts ?? Object.fromEntries(etat.membres.map((m) => [m.user_id, String(arrondi(100 / etat.membres.length)).replace('.', ',')])))
+              setErreur('')
+            }}>Autre répartition</button>
+          </div>
+          {libre && parts && (
+            <div className="parts">
+              {etat.membres.map((m) => (
+                <label key={m.user_id} className="champ">{m.nom} (%)
+                  <input inputMode="decimal" value={parts[m.user_id]} onChange={(e) => {
+                    const v = e.target.value
+                    const n = Number(v.replace(',', '.'))
+                    const autre = etat.membres.find((x) => x.user_id !== m.user_id)!
+                    // À deux, l'autre part se complète toute seule.
+                    const complete = etat.membres.length === 2 && v.trim() !== '' && n >= 0 && n <= 100
+                    setParts({ ...parts, [m.user_id]: v, ...(complete && { [autre.user_id]: String(arrondi(100 - n)).replace('.', ',') }) })
+                    setErreur('')
+                  }} />
+                </label>
+              ))}
+            </div>
+          )}
+        </div>
       )}
       <div className="champ">Thème (pour la répartition de l'année)
         <div className="pills">
