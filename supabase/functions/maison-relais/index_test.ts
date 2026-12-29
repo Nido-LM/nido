@@ -1,0 +1,206 @@
+// deno test supabase/functions/maison-relais/
+import { appliquer, aRelire, clims, commandeDaikin, lampes, lireOrdre, machine, Refus } from "./logique.ts";
+import { repondre } from "./relais.ts";
+
+function egal(a: unknown, b: unknown) {
+  if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${JSON.stringify(a)} ≠ ${JSON.stringify(b)}`);
+}
+function refuse(f: () => unknown) {
+  try {
+    f();
+  } catch (e) {
+    if (e instanceof Refus) return;
+    throw e;
+  }
+  throw new Error("aurait dû être refusé");
+}
+
+const LAMPE = { id: "d073d5", label: "Salon", connected: true, power: "off", brightness: 0.5, color: { hue: 0, saturation: 0, kelvin: 2700 }, product: { capabilities: { has_color: true } } };
+const CLIM = {
+  id: "clim-1", deviceModel: "dx4", isCloudConnectionUp: { value: true },
+  managementPoints: [{ embeddedId: "gateway", managementPointType: "gateway" }, {
+    embeddedId: "climateControl", managementPointType: "climateControl", name: { value: "Chambre" }, onOffMode: { value: "on" },
+    operationMode: { value: "heating", values: ["heating", "cooling", "fanOnly"] },
+    temperatureControl: { value: { operationModes: {
+      heating: { setpoints: { roomTemperature: { value: 20, minValue: 10, maxValue: 30, stepValue: 0.5, settable: true } } },
+      cooling: { setpoints: { roomTemperature: { value: 25, minValue: 18, maxValue: 32, stepValue: 0.5, settable: true } } },
+    } } },
+    sensoryData: { value: { roomTemperature: { value: 19 } } },
+  }],
+};
+const contexte = (mode: number, min = 0, conn = "CONNECTED") => ({
+  lastConnEvent: { category: conn },
+  shadow: { parameters: { machMode: { parNewVal: String(mode) }, prPhase: { parNewVal: "3" }, remainingTimeMM: { parNewVal: String(min) } } },
+});
+
+Deno.test("les ordres prévus, et eux seuls, dans leurs limites", () => {
+  egal(lireOrdre({ quoi: "luminosite", valeur: 7 }), { quoi: "luminosite", valeur: 1 });
+  for (const o of [null, {}, { quoi: "porte" }, { quoi: "allumer", valeur: "oui" }, { quoi: "consigne", valeur: NaN }, { quoi: "mode", valeur: "a/b" }]) refuse(() => lireOrdre(o));
+});
+
+Deno.test("clim : lecture, consigne du mode en cours, valeurs bornées", () => {
+  const [c] = clims([CLIM]);
+  egal([c.nom, c.allume, c.mode, c.piece, c.consignes?.heating.valeur], ["Chambre", true, "heating", 19, 20]);
+  egal(commandeDaikin(c, { quoi: "consigne", valeur: 40 }), {
+    chemin: "/v1/gateway-devices/clim-1/management-points/climateControl/characteristics/temperatureControl",
+    corps: { value: 30, path: "/operationModes/heating/setpoints/roomTemperature" },
+  });
+  egal(commandeDaikin(c, { quoi: "consigne", valeur: 20.6 }).corps.value, 20.5);
+  refuse(() => commandeDaikin(c, { quoi: "mode", valeur: "auto" }));
+  refuse(() => commandeDaikin(appliquer(c, { quoi: "mode", valeur: "fanOnly" }), { quoi: "consigne", valeur: 20 }));
+});
+
+Deno.test("machine : en cours, terminée, éteinte en plein cycle", () => {
+  const m = { mac: "aa", type: "WM", nom: "" };
+  const t = Date.UTC(2026, 11, 29, 20);
+  const enCours = machine(m, contexte(2, 42), undefined, t);
+  egal([enCours.nom, enCours.cycle, enCours.phase, enCours.fin], ["Lave-linge", "en_cours", "Essorage", "2026-12-29T20:42:00.000Z"]);
+  const fin = t + 43 * 60_000;
+  const finie = machine(m, contexte(1), enCours, fin);
+  egal([finie.cycle, finie.fin], ["termine", "2026-12-29T20:42:00.000Z"]);
+  egal(machine(m, contexte(0, 0, "DISCONNECTED"), finie, fin + 3600_000).cycle, "termine");
+  egal(machine(m, contexte(1), finie, fin + 7 * 3600_000).cycle, "pret");
+  egal(machine(m, contexte(1), enCours, t + 60_000).cycle, "pret"); // arrêtée à la main
+  egal(machine(m, contexte(2, 50), finie, fin + 60_000).cycle, "en_cours");
+});
+
+Deno.test("les marques ne sont pas interrogées trop souvent", () => {
+  const t = Date.now();
+  const il_y_a = (s: number) => new Date(t - s * 1000).toISOString();
+  egal([aRelire("daikin", il_y_a(600), false, t), aRelire("daikin", il_y_a(1000), false, t), aRelire("daikin", il_y_a(30), true, t)], [false, true, false]);
+  egal([aRelire("hon", il_y_a(200), false, t), aRelire("hon", null, false, t)], [false, true]);
+});
+
+/* ---------- Le relais entier, avec une fausse base et de fausses marques ---------- */
+
+type Rep = { status?: number; corps?: unknown };
+async function scene(marques: (url: URL, init: RequestInit) => Rep | undefined, faire: (o: {
+  demander: (d: unknown, u?: string) => Promise<{ status: number; corps: any }>; // deno-lint-ignore no-explicit-any
+  base: Map<string, any>; appels: string[];
+}) => Promise<void>) {
+  const vrai = globalThis.fetch;
+  Deno.env.set("SUPABASE_URL", "https://base.test");
+  Deno.env.set("SUPABASE_SERVICE_ROLE_KEY", "service");
+  // deno-lint-ignore no-explicit-any
+  const base = new Map<string, any>();
+  const appels: string[] = [];
+  const rep = (r: Rep) => new Response(r.corps === undefined ? null : JSON.stringify(r.corps), { status: r.status ?? 200 });
+  globalThis.fetch = ((entree: string | URL | Request, init: RequestInit = {}) => {
+    const url = new URL(String(entree));
+    if (url.pathname === "/auth/v1/user") {
+      const u = new Headers(init.headers).get("authorization")?.replace("Bearer ", "");
+      return Promise.resolve(rep(u ? { corps: { id: u } } : { status: 401, corps: {} }));
+    }
+    if (url.hostname === "base.test") {
+      const c = JSON.parse(String(init.body));
+      const cle = `${c.p_user}:${c.p_marque}`;
+      const l = base.get(cle);
+      if (url.pathname.endsWith("maison_acces")) return Promise.resolve(rep({ corps: l ? [l] : [] }));
+      if (url.pathname.endsWith("maison_ranger")) base.set(cle, { appareils: [], lu_le: null, ...l, etat: c.p_etat, secret: c.p_secret });
+      if (url.pathname.endsWith("maison_noter") && l) {
+        base.set(cle, { ...l, etat: c.p_etat, appareils: c.p_appareils ?? l.appareils, lu_le: c.p_lu ? new Date().toISOString() : l.lu_le });
+      }
+      return Promise.resolve(rep({ status: 204 }));
+    }
+    appels.push(`${init.method ?? "GET"} ${url.hostname}${url.pathname}`);
+    const r = marques(url, init);
+    return r ? Promise.resolve(rep(r)) : Promise.reject(new Error("réseau"));
+  }) as typeof fetch;
+  try {
+    await faire({
+      base, appels,
+      demander: async (d, u = "max") => {
+        const r = await repondre(new Request("https://f.test/", { method: "POST", headers: u ? { authorization: `Bearer ${u}` } : {}, body: JSON.stringify(d) }));
+        return { status: r.status, corps: await r.json() };
+      },
+    });
+  } finally {
+    globalThis.fetch = vrai;
+  }
+}
+
+Deno.test("LIFX : relier, commander, sans jamais rendre le code", () =>
+  scene((url, init) => {
+    if (new Headers(init.headers).get("authorization") !== "Bearer bon") return { status: 401, corps: {} };
+    if (url.pathname === "/v1/lights/all") return { corps: [LAMPE] };
+    return { status: 207, corps: { results: [{ id: "d073d5", status: "ok" }] } };
+  }, async ({ demander, base, appels }) => {
+    egal((await demander({ action: "lire", marque: "lifx" }, "")).status, 401);
+    egal((await demander({ action: "lire", marque: "lifx" })).corps.code, "pas_relie");
+    egal((await demander({ action: "relier", marque: "lifx", jeton: "faux" })).corps.code, "acces");
+    egal(base.size, 0);
+    const r = await demander({ action: "relier", marque: "lifx", jeton: " bon " });
+    egal([r.status, r.corps.appareils[0].nom, JSON.stringify(r.corps).includes("bon")], [200, "Salon", false]);
+    const c = await demander({ action: "commander", marque: "lifx", appareil: "d073d5", ordre: { quoi: "allumer", valeur: true } });
+    egal(c.corps.appareils[0].allume, true);
+    egal(appels.at(-1), "PUT api.lifx.com/v1/lights/id:d073d5/state");
+    egal((await demander({ action: "commander", marque: "lifx", appareil: "autre", ordre: { quoi: "allumer", valeur: true } })).status, 404);
+    egal((await demander({ action: "commander", marque: "lifx", appareil: "d073d5", ordre: { quoi: "allumer", valeur: true } }, "lea")).status, 404);
+  }));
+
+Deno.test("Daikin : connexion, renouvellement du jeton, commande sans relecture", () => {
+  let n = 0;
+  return scene((url, init) => {
+    if (url.pathname === "/v1/oidc/token") {
+      const c = new URLSearchParams(String(init.body));
+      if (c.get("grant_type") === "authorization_code" && c.get("redirect_uri") !== "https://diay-ten.vercel.app/maison/") return { status: 400, corps: {} };
+      if (c.get("grant_type") === "refresh_token" && c.get("refresh_token") !== `r${n}`) return { status: 400, corps: {} };
+      n++;
+      return { corps: { access_token: `a${n}`, refresh_token: `r${n}`, expires_in: 3600 } };
+    }
+    if (new Headers(init.headers).get("authorization") !== `Bearer a${n}`) return { status: 401, corps: {} };
+    return init.method === "PATCH" ? { status: 204 } : { corps: [CLIM] };
+  }, async ({ demander, base, appels }) => {
+    const r = await demander({ action: "relier", marque: "daikin", client: "c", secret: "s" });
+    const etat = new URL(r.corps.url).searchParams.get("state");
+    egal((await demander({ action: "retour", code: "x", etat: "autre" })).corps.code, "etat");
+    egal((await demander({ action: "retour", code: "x", etat })).corps.appareils[0].nom, "Chambre");
+    egal((await demander({ action: "retour", code: "x", etat })).corps.code, "etat"); // ne sert qu'une fois
+    const l = base.get("max:daikin");
+    l.secret = JSON.stringify({ ...JSON.parse(l.secret), expire: 0 });
+    appels.length = 0;
+    const c = await demander({ action: "commander", marque: "daikin", appareil: "clim-1:climateControl", ordre: { quoi: "consigne", valeur: 21 } });
+    egal(c.corps.appareils[0].consignes.heating.valeur, 21);
+    egal(JSON.parse(base.get("max:daikin").secret).renouvellement, "r2");
+    await demander({ action: "lire", marque: "daikin" });
+    egal(appels, ["POST idp.onecta.daikineurope.com/v1/oidc/token",
+      "PATCH api.onecta.daikineurope.com/v1/gateway-devices/clim-1/management-points/climateControl/characteristics/temperatureControl"]);
+  });
+});
+
+Deno.test("hOn : connexion, session rejouée sans mot de passe, accès refusé mis de côté", () => {
+  let jeton = "1", session = "s1", panne = false;
+  return scene((url, init) => {
+    if (panne) return undefined;
+    if (url.pathname === "/ciam/authorize") return url.searchParams.get("password") === "bon &" ? { corps: { session_id: "s1" } } : { status: 401, corps: { code: "AUTH-INV-PARAM" } };
+    if (url.pathname === "/ciam/token") return JSON.parse(String(init.body)).session_id === session ? { corps: { tokens: { cognito_token: jeton, id_token: "i" } } } : { status: 401, corps: {} };
+    if (new Headers(init.headers).get("cognito-token") !== jeton) return { status: 403, corps: {} };
+    if (url.pathname.endsWith("appliance-list")) {
+      return { corps: { modules: { applianceList: { payload: { appliances: [{ macAddress: "aa", applianceTypeName: "WM", nickName: "Linge" }, { macAddress: "bb", applianceTypeName: "REF" }] } } } } };
+    }
+    return { corps: { payload: contexte(2, 30) } };
+  }, async ({ demander, base, appels }) => {
+    egal((await demander({ action: "relier", marque: "hon", email: "a@b.c", motdepasse: "faux" })).corps.code, "acces");
+    const r = await demander({ action: "relier", marque: "hon", email: "a@b.c", motdepasse: "bon &" });
+    egal([r.corps.appareils.length, r.corps.appareils[0].cycle], [1, "en_cours"]);
+    const vieillir = () => (base.get("max:hon").lu_le = "2026-01-01T00:00:00Z");
+    vieillir();
+    jeton = "2";
+    appels.length = 0;
+    egal((await demander({ action: "lire", marque: "hon" })).status, 200);
+    egal(appels.some((a) => a.includes("authorize")), false);
+    vieillir();
+    panne = true;
+    const p = await demander({ action: "lire", marque: "hon" });
+    egal([p.corps.code, base.get("max:hon").etat, JSON.stringify(p.corps).includes("bon")], ["reseau", "ok", false]);
+    panne = false;
+    jeton = "3";
+    session = "plus rien";
+    egal((await demander({ action: "lire", marque: "hon" })).corps.code, "a_refaire");
+    appels.length = 0;
+    await demander({ action: "lire", marque: "hon" });
+    egal(appels.length, 0); // on n'insiste pas avec un accès refusé
+  });
+});
+
+Deno.test("une lampe éteinte au mur est dite hors ligne", () => egal(lampes([{ ...LAMPE, connected: false }])[0].enligne, false));
