@@ -27,6 +27,32 @@ select test.egal((select count(*) from public.connect_liaisons), 0::bigint, 'nil
 select public.connect_delier('lifx');
 reset role;
 select test.egal((select count(*) from public.connect_liaisons where user_id = :'mona'), 1::bigint, 'nils ne peut pas délier mona');
+
+-- Partage avec un groupe
+select test.en_tant_que('mona');
+select public.core_creer_groupe('Foyer', 'couple') as foyer \gset
+select test.egal(public.core_partager('connect_maison', :'mona', :'foyer', null, 'ecriture') is not null, true, 'mona partage ses appareils');
+select test.refuse(format($$select public.core_partager('connect_maison', %L, %L, null, 'ecriture')$$, :'nils', :'foyer'), 'partager les appareils d''un autre');
+reset role;
+select test.egal(public.connect_droit(:'nils', :'mona'), null::text, 'hors du groupe : aucun droit');
+insert into public.core_membres (groupe_id, user_id, role) values (:'foyer', :'nils', 'membre');
+select test.en_tant_que('nils');
+select test.egal((select appareils from public.connect_liaisons), '[{"id":"a"}]'::jsonb, 'nils voit les appareils partagés');
+select test.refuse($$select secret_id from public.connect_liaisons$$, 'partagé : la référence du secret reste cachée');
+select test.refuse(format($$select public.connect_droit(%L, %L)$$, :'nils', :'mona'), 'appeler connect_droit depuis un navigateur');
+select public.connect_delier('lifx');
+reset role;
+select test.egal((select count(*) from public.connect_liaisons where user_id = :'mona'), 1::bigint, 'partagé : nils ne délie pas mona');
+select test.egal(public.connect_droit(:'nils', :'mona'), 'ecriture', 'membre : commande');
+select test.egal(public.connect_droit(:'mona', :'nils'), null::text, 'le partage ne va que dans un sens');
+update public.core_membres set role = 'lecteur' where user_id = :'nils';
+select test.egal(public.connect_droit(:'nils', :'mona'), 'lecture', 'lecteur du groupe : voit seulement');
+delete from public.core_membres where user_id = :'nils';
+select test.egal(public.connect_droit(:'nils', :'mona'), null::text, 'sorti du groupe : plus rien');
+select test.en_tant_que('nils');
+select test.egal((select count(*) from public.connect_liaisons), 0::bigint, 'sorti du groupe : ne voit plus');
+reset role;
+
 select test.en_tant_que(null);
 select test.refuse($$select count(*) from public.connect_liaisons$$, 'anonyme : rien');
 select test.refuse($$select public.connect_delier('lifx')$$, 'anonyme : ne délie rien');

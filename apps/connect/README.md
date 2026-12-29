@@ -11,11 +11,18 @@ Chaque personne relie ses comptes une fois. Rien ne tourne à la maison : tout p
 | `src/module/` | **tout le reste** : lecture, commandes, cartes, liaison des comptes, styles |
 | `supabase/functions/connect-relais` | la seule partie qui parle aux marques |
 | `supabase/migrations/20261229210000_connect.sql` | `connect_liaisons` : quelle marque est reliée, et la dernière lecture |
+| `supabase/migrations/20261229213000_connect_partage.sql` | le partage avec un groupe Nido |
 
 ## Les accès
 
 Jeton LIFX, jetons Daikin et compte hOn sont dans **Vault**. Le navigateur les envoie une fois et ne peut plus les relire ;
 seul le relais y a accès. « Retirer » les efface, comme la suppression du compte Nido.
+
+## Partager avec son foyer
+
+⚙ puis « Partager avec … » : les membres d’un groupe Nido voient et commandent **tous** les appareils de la personne, y compris ceux
+qu’elle reliera plus tard. C’est une ligne de `core_partages` (type `connect_maison`), vérifiée par la base et par le relais. Les
+codes ne sont partagés avec personne, et seule la personne qui a relié un compte peut le retirer.
 
 ## Les limites des marques
 

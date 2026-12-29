@@ -95,6 +95,7 @@ async function scene(marques: (url: URL, init: RequestInit) => Rep | undefined, 
     }
     if (url.hostname === "base.test") {
       const c = JSON.parse(String(init.body));
+      if (url.pathname.endsWith("connect_droit")) return Promise.resolve(rep({ corps: base.get(`droit:${c.p_user}:${c.p_proprietaire}`) ?? null }));
       const cle = `${c.p_user}:${c.p_marque}`;
       const l = base.get(cle);
       if (url.pathname.endsWith("connect_acces")) return Promise.resolve(rep({ corps: l ? [l] : [] }));
@@ -140,6 +141,25 @@ Deno.test("LIFX : relier, commander, sans jamais rendre le code", () =>
     egal((await demander({ action: "commander", marque: "lifx", appareil: "autre", ordre: { quoi: "allumer", valeur: true } })).status, 404);
     egal((await demander({ action: "commander", marque: "lifx", appareil: "d073d5", ordre: { quoi: "allumer", valeur: true } }, "lea")).status, 404);
   }));
+
+Deno.test("appareils partagés : voir et commander selon le droit, jamais relier à la place de l'autre", () =>
+  scene((url) => url.pathname === "/v1/lights/all" ? { corps: [LAMPE] } : { status: 207, corps: { results: [{ id: "d073d5", status: "ok" }] } },
+    async ({ demander, base }) => {
+      const max = "00000000-0000-0000-0000-0000000000aa";
+      await demander({ action: "relier", marque: "lifx", jeton: "bon" }, max);
+      const lire = { action: "lire", marque: "lifx", proprietaire: max };
+      const allumer = { action: "commander", marque: "lifx", proprietaire: max, appareil: "d073d5", ordre: { quoi: "allumer", valeur: true } };
+      egal([(await demander(lire, "lea")).status, (await demander(allumer, "lea")).status], [403, 403]);
+      base.set(`droit:lea:${max}`, "lecture");
+      egal([(await demander(lire, "lea")).status, (await demander(allumer, "lea")).status], [200, 403]);
+      base.set(`droit:lea:${max}`, "ecriture");
+      const r = await demander(allumer, "lea");
+      egal([r.status, r.corps.appareils[0].allume, JSON.stringify(r.corps).includes("bon")], [200, true, false]);
+      egal(base.get(`${max}:lifx`).appareils[0].allume, true);
+      await demander({ action: "relier", marque: "lifx", jeton: "autre", proprietaire: max }, "lea");
+      egal(JSON.parse(base.get(`${max}:lifx`).secret).jeton, "bon");
+      egal((await demander({ ...lire, proprietaire: "x' or 1" }, "lea")).status, 400);
+    }));
 
 Deno.test("Daikin : connexion, renouvellement du jeton, commande sans relecture", () => {
   let n = 0;

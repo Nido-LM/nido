@@ -28,7 +28,11 @@ export type Ordre =
   | { quoi: 'blanc'; kelvin: number }
   | { quoi: 'mode'; valeur: string }
   | { quoi: 'consigne'; valeur: number }
-export type Liaison = { marque: Marque; etat: 'attente' | 'ok' | 'a_refaire'; appareils: Appareil[]; lu_le: string | null }
+/** `proprietaire` : la personne qui a relié ce compte (soi, ou quelqu'un qui partage ses appareils). */
+export type Liaison = { proprietaire: string; marque: Marque; etat: 'attente' | 'ok' | 'a_refaire'; appareils: Appareil[]; lu_le: string | null }
+
+/** Un groupe Nido d'au moins deux personnes. `partage` : le partage de mes appareils avec lui, s'il existe. */
+export type Groupe = { id: string; nom: string; membres: { id: string; nom: string }[]; partage: string | null }
 
 export const MARQUES: Record<Marque, { nom: string; quoi: string; emoji: string }> = {
   lifx: { nom: 'LIFX', quoi: 'Lampes', emoji: '💡' },
@@ -52,6 +56,9 @@ export class Erreur extends Error {
 
 type Lecture = { appareils: Appareil[]; lu_le: string | null }
 
+/** Type de partage Nido (core_partages) : tous les appareils d'une personne, y compris ceux ajoutés plus tard. */
+const PARTAGE = 'connect_maison'
+
 export type Relais = ReturnType<typeof creerRelais>
 /** Les demandes au serveur, avec le client Supabase de l'appli qui accueille le module. */
 export function creerRelais(client: SupabaseClient) {
@@ -63,8 +70,8 @@ export function creerRelais(client: SupabaseClient) {
     throw new Erreur(lu?.code ?? 'reseau', lu?.message ?? 'Pas de connexion. Réessaie dans un instant.')
   }
   return {
-    lire: (marque: Marque, force = false) => demander<Lecture>({ action: 'lire', marque, force }),
-    commander: (a: Appareil, ordre: Ordre) => demander<Lecture>({ action: 'commander', marque: a.marque, appareil: a.id, ordre }),
+    lire: (l: Liaison, force = false) => demander<Lecture>({ action: 'lire', marque: l.marque, proprietaire: l.proprietaire, force }),
+    commander: (l: Liaison, a: Appareil, ordre: Ordre) => demander<Lecture>({ action: 'commander', marque: l.marque, proprietaire: l.proprietaire, appareil: a.id, ordre }),
     relierLifx: (jeton: string) => demander<Lecture>({ action: 'relier', marque: 'lifx', jeton }),
     relierHon: (email: string, motdepasse: string) => demander<Lecture>({ action: 'relier', marque: 'hon', email, motdepasse }),
     relierDaikin: (client: string, secret: string, retour: string) => demander<{ url: string }>({ action: 'relier', marque: 'daikin', client, secret, retour }),
@@ -74,11 +81,38 @@ export function creerRelais(client: SupabaseClient) {
       if (error) throw new Erreur('base', 'Impossible de retirer ce compte pour le moment.')
     },
     async liaisons(): Promise<Liaison[]> {
-      const { data, error } = await client.from('connect_liaisons').select('marque, etat, appareils, lu_le')
+      const { data, error } = await client.from('connect_liaisons').select('proprietaire:user_id, marque, etat, appareils, lu_le')
       if (error) throw error
-      return data as Liaison[]
+      return data as unknown as Liaison[]
+    },
+    async groupes(uid: string): Promise<Groupe[]> {
+      const [g, p] = await Promise.all([
+        client.from('core_groupes').select('id, nom').order('nom'),
+        client.from('core_partages').select('id, groupe_id').eq('ressource_type', PARTAGE).eq('proprietaire', uid),
+      ])
+      if (g.error || p.error) throw g.error ?? p.error
+      const tous = await Promise.all(g.data.map(async ({ id, nom }) => {
+        const m = await client.rpc('core_membres_du_groupe', { p_groupe: id })
+        const membres = ((m.data ?? []) as { user_id: string; nom: string }[]).map((x) => ({ id: x.user_id, nom: x.nom }))
+        return { id, nom, membres, partage: p.data.find((x) => x.groupe_id === id)?.id ?? null } as Groupe
+      }))
+      return tous.filter((x) => x.membres.length > 1)
+    },
+    async partager(uid: string, g: Groupe): Promise<void> {
+      const { error } = g.partage
+        ? await client.rpc('core_revoquer_partage', { p_partage: g.partage })
+        : await client.rpc('core_partager', { p_type: PARTAGE, p_id: uid, p_groupe: g.id, p_droit: 'ecriture' })
+      if (error) throw new Erreur('base', 'Le partage n’a pas pu être changé. Réessaie.')
     },
   }
+}
+
+/** Tous les appareils à montrer. Le même compte relié par deux personnes ne donne qu'une carte, la sienne d'abord. */
+export function assembler(vues: Liaison[], uid: string): { l: Liaison; a: Appareil }[] {
+  const deja = new Set<string>()
+  return ORDRE_MARQUES.flatMap((m) => vues.filter((v) => v.marque === m && v.etat === 'ok').sort((x, y) => Number(y.proprietaire === uid) - Number(x.proprietaire === uid)))
+    .flatMap((l) => l.appareils.map((a) => ({ l, a })))
+    .filter(({ a }) => !deja.has(`${a.marque}:${a.id}`) && deja.add(`${a.marque}:${a.id}`))
 }
 
 /** Effet attendu d'une commande, affiché tout de suite (le relais fait le même calcul). */

@@ -12,13 +12,13 @@ _(rien)_
 
 ## À faire
 
-- **Essayer avec les vrais comptes** : LIFX, Daikin et hOn n’ont été essayés qu’avec de fausses réponses.
+- **Essayer hOn et Daikin avec les vrais comptes** : LIFX marche depuis le 29/12, les deux autres n’ont eu que de fausses réponses.
 - **Sèche-serviettes Smart Life** (Tuya) : demande un projet développeur Tuya, à prolonger tous les six mois environ.
 - **Alerte « lessive terminée »** quand Nido est fermé : dépend des notifications Web Push du portail.
-- **Partager les appareils avec le foyer** : pour l’instant, chacun relie ses propres comptes.
 - **Rejoindre Homy** : le module est prêt à y être copié (étapes dans `apps/connect/README.md`), avec l’accord de Léa.
 - **Vitesse de ventilation et volets** des clims.
 
 ## Terminé
 
 - **Première version** : lampes LIFX, clims Daikin, machines Candy.
+- **Partager ses appareils avec son groupe Nido** : l’autre voit et commande depuis son compte, sans les codes.

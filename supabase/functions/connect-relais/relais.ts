@@ -8,6 +8,7 @@
 //   { action: "relier", marque: "lifx", jeton }  ·  { action: "relier", marque: "hon", email, motdepasse }
 //   { action: "relier", marque: "daikin", client, secret, retour } → { url } à ouvrir  ·  { action: "retour", code, etat }
 //   { action: "lire", marque, force? } → { appareils }  ·  { action: "commander", marque, appareil, ordre } → { appareils }
+//   Ces deux-là acceptent `proprietaire` : les appareils d'une personne qui les partage (connect_droit le vérifie).
 import {
   adresseDaikin, type Appareil, appliquer, aRefaire, aRelire, autorise, clims, commandeDaikin, CORS, corpsLifx, DAIKIN, defi, estMarque,
   hasard, HON, HON_CLE, lampes, lifxAObei, lireOrdre, machine, type MachineHon, machinesHon, type Marque, Refus, RETOURS,
@@ -241,6 +242,16 @@ async function commander(u: string, marque: Marque, id: unknown, brut: unknown) 
   return { appareils, lu_le: l.lu_le };
 }
 
+/** À qui sont les appareils demandés : à soi, ou à quelqu'un qui les partage avec un droit suffisant. */
+async function proprietaire(u: string, brut: unknown, ecrire: boolean): Promise<string> {
+  if (brut === undefined || brut === u) return u;
+  if (typeof brut !== "string" || !/^[0-9a-f-]{36}$/.test(brut)) throw new Refus(400, "demande", "Demande non reconnue.");
+  const droit = await rpc<string | null>("connect_droit", { p_user: u, p_proprietaire: brut });
+  if (!droit) throw new Refus(403, "partage", "Ces appareils ne sont plus partagés avec toi.");
+  if (ecrire && droit !== "ecriture") throw new Refus(403, "partage", "Tu peux voir ces appareils, mais pas les commander.");
+  return brut;
+}
+
 const champ = (v: unknown, max: number): string => {
   const s = typeof v === "string" ? v.trim() : "";
   if (!s || s.length > max) throw new Refus(400, "demande", "Il manque une information.");
@@ -308,8 +319,8 @@ export async function repondre(req: Request): Promise<Response> {
     if (!estMarque(d.marque)) throw new Refus(400, "demande", "Demande non reconnue.");
     switch (d.action) {
       case "relier": return json(200, await relier(u, d.marque, d));
-      case "lire": return json(200, await lire(u, d.marque, d.force === true));
-      case "commander": return json(200, await commander(u, d.marque, d.appareil, d.ordre));
+      case "lire": return json(200, await lire(await proprietaire(u, d.proprietaire, false), d.marque, d.force === true));
+      case "commander": return json(200, await commander(await proprietaire(u, d.proprietaire, true), d.marque, d.appareil, d.ordre));
     }
     throw new Refus(400, "demande", "Demande non reconnue.");
   } catch (e) {
