@@ -27,7 +27,7 @@
 
 - [Les applis](#les-applis)
 - [Le portail](#le-portail) : [accueil](#mes-applis) · [documents](#documents) · [social](#social) · [IA](#ia) · [suggestions](#suggestion-et-messages) · [réglages](#réglages) · [admin](#admin) · [analytics](#analytics)
-- [dIAy](#diay-la-menuiserie) · [Auto dIAg](#auto-diag-lauto-et-la-moto) · [Parley](#parley-langlais) · [Nido Loisirs](#nido-loisirs-les-balades-à-moto) · [Nido Recettes](#nido-recettes-de-tiktok-à-lassiette) · [Nido Courses](#nido-courses-la-liste-du-foyer) · [Nido Jeux](#nido-jeux-dix-jeux-à-deux) · [Nido Maison](#nido-maison-les-appareils-connectés) · [Nido Banque](#nido-banque-ses-comptes-dans-un-coffre) · [Nido IA](#nido-ia-discuter-sans-panne-de-quota) · [Nido Drive](#nido-drive-ses-fichiers-sur-la-tour) · [Homy](#homy-la-maison) · [Appli pour ordinateur](#lappli-nido-pour-ordinateur)
+- [dIAy](#diay-la-menuiserie) · [Auto dIAg](#auto-diag-lauto-et-la-moto) · [Parley](#parley-langlais) · [Nido Loisirs](#nido-loisirs-les-balades-à-moto) · [Nido Recettes](#nido-recettes-de-tiktok-à-lassiette) · [Nido Courses](#nido-courses-la-liste-du-foyer) · [Nido Jeux](#nido-jeux-dix-jeux-à-deux) · [Nido Connect](#nido-connect-les-appareils-connectés) · [Nido Banque](#nido-banque-ses-comptes-dans-un-coffre) · [Nido IA](#nido-ia-discuter-sans-panne-de-quota) · [Nido Drive](#nido-drive-ses-fichiers-sur-la-tour) · [Homy](#homy-la-maison) · [Appli pour ordinateur](#lappli-nido-pour-ordinateur)
 - [Le socle commun, Nido Core](#le-socle-commun-nido-core) · [Sécurité et vie privée](#sécurité-et-vie-privée) · [Sauvegardes](#sauvegardes)
 - [**Tâches en cours et à venir**](#tâches-en-cours-et-à-venir)
 - [Où est rangé quoi](#où-est-rangé-quoi) · [Mise en ligne](#mise-en-ligne) · [Travailler sur Nido](#travailler-sur-nido)
@@ -43,7 +43,7 @@
 | 🏍️ | **Nido Loisirs** | Loisirs | Balades à moto et lieux à découvrir | [`/loisirs/`](https://diay-ten.vercel.app/loisirs/) | [`apps/loisirs`](apps/loisirs) |
 | 🍳 | **Nido Recettes** | Maison | Un TikTok, un Short ou une page devient une recette en PDF | [`/recettes/`](https://diay-ten.vercel.app/recettes/) | [`apps/recettes`](apps/recettes) |
 | 🛒 | **Nido Courses** | Maison | La liste de courses du foyer, en tuiles | [`/courses/`](https://diay-ten.vercel.app/courses/) | [`apps/courses`](apps/courses) |
-| 💡 | **Nido Maison** | Maison | Lampes, clims et machines à laver au même endroit | [à venir](docs/taches/maison.md) | [`apps/maison`](apps/maison) |
+| 💡 | **Nido Connect** | Maison | Lampes, clims et machines à laver au même endroit | [à venir](docs/taches/connect.md) | [`apps/connect`](apps/connect) |
 | 🎮 | **Nido Jeux** | Loisirs | Dix petits jeux coopératifs à deux, les échecs, le tarot, et un jeu de vie à deux | [`/jeux/`](https://diay-ten.vercel.app/jeux/) | [`apps/jeux`](apps/jeux) |
 | 🏡 | **Homy** | Maison | Le budget de la maison (appli de Léa) | [`/homy/`](https://diay-ten.vercel.app/homy/) | [`apps/homy`](apps/homy) |
 | 🏦 | **Nido Banque** | — | Ses opérations bancaires, chiffrées (version de test) | [nido-banque.vercel.app](https://nido-banque.vercel.app) | [`apps/banque`](apps/banque) |
@@ -242,13 +242,14 @@ Détail : [Nido Recettes](apps/recettes/README.md).
 
 Détail : [Nido Courses](apps/courses/README.md).
 
-## Nido Maison, les appareils connectés
+## Nido Connect, les appareils connectés
 
 - **Une carte par appareil**, sans box ni serveur à la maison : lampes LIFX (marche, intensité, couleur), clims Daikin
   (marche, mode, température), lave-linge et sèche-linge Candy (phase et temps restant).
 - **Chaque compte se relie une fois.** Les accès restent dans le coffre-fort du serveur.
+- **Fait pour rejoindre Homy** un jour, si Léa le veut : tout tient dans un dossier autonome.
 
-Détail et limites des marques : [Nido Maison](apps/maison/README.md).
+Détail et limites des marques : [Nido Connect](apps/connect/README.md).
 
 ## Nido Jeux, dix jeux à deux
 
@@ -376,11 +377,11 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Appli mère (Windows, Mac, Linux)](docs/taches/appli-mere.md) | · | · | 3 | 10 |
 | [Futures applis](docs/taches/futures-applis.md) | · | · | 6 | 1 |
 | [Nido Banque (version de test)](docs/taches/banque.md) | · | · | 6 | 6 |
+| [Nido Connect](docs/taches/connect.md) | · | 1 | 6 | · |
 | [Nido Drive (les fichiers sur la tour)](docs/taches/drive.md) | · | 1 | 6 | · |
 | [Nido IA (discuter avec des agents qui se relaient)](docs/taches/ia.md) | · | 3 | 5 | · |
 | [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 1 | 5 | 16 |
-| [Nido Maison](docs/taches/maison.md) | · | 1 | 5 | · |
-| **Total** | **0** | **10** | **80** | **111** |
+| **Total** | **0** | **10** | **81** | **111** |
 
 ### 🔨 En cours
 
@@ -406,6 +407,12 @@ _Rien pour l’instant._
 - **« Ne plus demander »** (demande de Max, 25/12) : sur les cartes « Ajoute ta clé Gemini » et « Changer de niveau ».
   Choix gardé dans les réglages du compte Nido, réversible dans Nido › Réglages › Notifications.
 
+**Nido Connect**
+
+- **Première version** : lampes LIFX, clims Daikin, machines Candy. Il reste, dans l’ordre : appliquer la migration
+  `20261229210000_connect`, déployer l’Edge Function `connect-relais`, fusionner, créer le projet Vercel (`apps/connect`), ajouter
+  `/connect/` dans `apps/portail/vercel.json`, puis activer l’appli dans Admin › Applis.
+
 **Nido Drive (les fichiers sur la tour)**
 
 - **Un Google Drive maison** (demande de Max, 25/12) : Nextcloud sur la tour en une commande, essayé en local avec de vrais
@@ -428,12 +435,6 @@ _Rien pour l’instant._
 
 - **Tarot, trois règles de Max** : avec le 21 et la main, on chasse le Petit ; en défense, on n'ouvre pas une couleur par
   son roi (sauf seul ou à deux cartes) et on n'entame pas atout à l'aveugle.
-
-**Nido Maison**
-
-- **Première version** : lampes LIFX, clims Daikin, machines Candy. Il reste, dans l’ordre : appliquer la migration
-  `20261229210000_maison`, déployer l’Edge Function `maison-relais`, fusionner, créer le projet Vercel (`apps/maison`), ajouter
-  `/maison/` dans `apps/portail/vercel.json`, puis activer l’appli dans Admin › Applis.
 
 ### 📋 À faire
 
@@ -579,6 +580,18 @@ _Rien pour l’instant._
 </details>
 
 <details>
+<summary><b>Nido Connect</b> · 6</summary>
+
+- **Essayer avec les vrais comptes** : LIFX, Daikin et hOn n’ont été essayés qu’avec de fausses réponses.
+- **Sèche-serviettes Smart Life** (Tuya) : demande un projet développeur Tuya, à prolonger tous les six mois environ.
+- **Alerte « lessive terminée »** quand Nido est fermé : dépend des notifications Web Push du portail.
+- **Partager les appareils avec le foyer** : pour l’instant, chacun relie ses propres comptes.
+- **Rejoindre Homy** : le module est prêt à y être copié (étapes dans `apps/connect/README.md`), avec l’accord de Léa.
+- **Vitesse de ventilation et volets** des clims.
+
+</details>
+
+<details>
 <summary><b>Nido Drive (les fichiers sur la tour)</b> · 6</summary>
 
 - **Vérifier en vrai** : débit de Tailscale Funnel, NextDNS sur l’iPhone, envoi automatique des photos, redémarrage de la tour.
@@ -615,17 +628,6 @@ _Rien pour l’instant._
 
 </details>
 
-<details>
-<summary><b>Nido Maison</b> · 5</summary>
-
-- **Essayer avec les vrais comptes** : LIFX, Daikin et hOn n’ont été essayés qu’avec de fausses réponses.
-- **Sèche-serviettes Smart Life** (Tuya) : demande un projet développeur Tuya, à prolonger tous les six mois environ.
-- **Alerte « lessive terminée »** quand Nido est fermé : dépend des notifications Web Push du portail.
-- **Partager les appareils avec le foyer** : pour l’instant, chacun relie ses propres comptes.
-- **Vitesse de ventilation et volets** des clims.
-
-</details>
-
 <!-- taches:fin -->
 
 ## Où est rangé quoi
@@ -634,7 +636,7 @@ _Rien pour l’instant._
 | --- | --- |
 | [`apps/portail`](apps/portail) | portail (`src/hub`), dIAy (`src/core`, `src/ui`), kit commun (`public/ateliers`) · React |
 | [`apps/auto-diag`](apps/auto-diag) | Auto dIAg · Flutter |
-| [`apps/parley`](apps/parley), [`apps/loisirs`](apps/loisirs), [`apps/recettes`](apps/recettes), [`apps/courses`](apps/courses), [`apps/maison`](apps/maison), [`apps/jeux`](apps/jeux), [`apps/banque`](apps/banque), [`apps/homy`](apps/homy) | une appli par dossier · React |
+| [`apps/parley`](apps/parley), [`apps/loisirs`](apps/loisirs), [`apps/recettes`](apps/recettes), [`apps/courses`](apps/courses), [`apps/connect`](apps/connect), [`apps/jeux`](apps/jeux), [`apps/banque`](apps/banque), [`apps/homy`](apps/homy) | une appli par dossier · React |
 | [`apps/appli-mere`](apps/appli-mere) | appli pour ordinateur · Tauri |
 | [`apps/_modele`](apps/_modele) | point de départ d’une nouvelle appli |
 | [`supabase/migrations`](supabase/migrations) | tout le schéma de la base, une migration par changement |

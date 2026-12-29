@@ -6,21 +6,21 @@
   "redirects": [
     {
       "source": "/",
-      "destination": "/maison/",
+      "destination": "/connect/",
       "permanent": false
     }
   ],
   "rewrites": [
     {
-      "source": "/maison",
+      "source": "/connect",
       "destination": "/index.html"
     },
     {
-      "source": "/maison/",
+      "source": "/connect/",
       "destination": "/index.html"
     },
     {
-      "source": "/maison/:path*",
+      "source": "/connect/:path*",
       "destination": "/:path*"
     }
   ],

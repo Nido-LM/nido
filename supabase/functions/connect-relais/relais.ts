@@ -1,4 +1,4 @@
-// Edge Function « maison-relais » (tout sauf le démarrage, dans index.ts) : parle à LIFX, Daikin et hOn (Candy) pour Nido Maison.
+// Edge Function « connect-relais » (tout sauf le démarrage, dans index.ts) : parle à LIFX, Daikin et hOn (Candy) pour Nido Connect.
 //
 // - Les accès sont dans Vault, lus ici seulement (service_role). Ils ne sont ni renvoyés ni écrits dans les journaux.
 // - Liste fermée de demandes et d'adresses. Les marques ne sont pas interrogées plus souvent que FRAICHEUR.
@@ -6,17 +6,17 @@
 //
 // Demandes (POST, session Nido obligatoire) :
 //   { action: "relier", marque: "lifx", jeton }  ·  { action: "relier", marque: "hon", email, motdepasse }
-//   { action: "relier", marque: "daikin", client, secret } → { url } à ouvrir  ·  { action: "retour", code, etat }
+//   { action: "relier", marque: "daikin", client, secret, retour } → { url } à ouvrir  ·  { action: "retour", code, etat }
 //   { action: "lire", marque, force? } → { appareils }  ·  { action: "commander", marque, appareil, ordre } → { appareils }
 import {
   adresseDaikin, type Appareil, appliquer, aRefaire, aRelire, autorise, clims, commandeDaikin, CORS, corpsLifx, DAIKIN, defi, estMarque,
-  hasard, HON, HON_CLE, lampes, lifxAObei, lireOrdre, machine, type MachineHon, machinesHon, type Marque, Refus, RETOUR,
+  hasard, HON, HON_CLE, lampes, lifxAObei, lireOrdre, machine, type MachineHon, machinesHon, type Marque, Refus, RETOURS,
 } from "./logique.ts";
 
 const NOMS: Record<Marque, string> = { lifx: "LIFX", daikin: "Daikin", hon: "hOn" };
 
 type AccesLifx = { jeton: string };
-type AccesDaikin = { client: string; secret: string; etat?: string; acces?: string; renouvellement?: string; expire?: number };
+type AccesDaikin = { client: string; secret: string; etat?: string; retour?: string; acces?: string; renouvellement?: string; expire?: number };
 type AccesHon = { email: string; motdepasse: string; session?: string; verifieur?: string; cognito?: string; id?: string; expire?: number; machines?: MachineHon[] };
 type Ligne = { etat: string; secret: string; appareils: Appareil[]; lu_le: string | null };
 
@@ -45,11 +45,11 @@ async function rpc<T>(nom: string, corps: unknown): Promise<T> {
   const t = await res.text();
   return (t ? JSON.parse(t) : null) as T;
 }
-const ligne = async (u: string, m: Marque) => (await rpc<Ligne[]>("maison_acces", { p_user: u, p_marque: m }))[0] ?? null;
+const ligne = async (u: string, m: Marque) => (await rpc<Ligne[]>("connect_acces", { p_user: u, p_marque: m }))[0] ?? null;
 const ranger = (u: string, m: Marque, etat: string, acces: unknown) =>
-  rpc("maison_ranger", { p_user: u, p_marque: m, p_etat: etat, p_secret: JSON.stringify(acces) });
+  rpc("connect_ranger", { p_user: u, p_marque: m, p_etat: etat, p_secret: JSON.stringify(acces) });
 const noter = (u: string, m: Marque, etat: string, appareils: Appareil[] | null, lu: boolean) =>
-  rpc("maison_noter", { p_user: u, p_marque: m, p_etat: etat, p_appareils: appareils, p_lu: lu });
+  rpc("connect_noter", { p_user: u, p_marque: m, p_etat: etat, p_appareils: appareils, p_lu: lu });
 
 /* ---------- Appels aux marques ---------- */
 
@@ -249,9 +249,11 @@ const champ = (v: unknown, max: number): string => {
 
 async function relier(u: string, marque: Marque, d: Record<string, unknown>) {
   if (marque === "daikin") {
-    const a: AccesDaikin = { client: champ(d.client, 200), secret: champ(d.secret, 500), etat: hasard() };
+    const retour = RETOURS.find((r) => r === d.retour);
+    if (!retour) throw new Refus(400, "demande", "Cette page ne peut pas relier Daikin.");
+    const a: AccesDaikin = { client: champ(d.client, 200), secret: champ(d.secret, 500), etat: hasard(), retour };
     await ranger(u, "daikin", "attente", a);
-    return { url: adresseDaikin(a.client, a.etat!) };
+    return { url: adresseDaikin(a.client, a.etat!, retour) };
   }
   let appareils: Appareil[];
   try {
@@ -282,8 +284,8 @@ async function relier(u: string, marque: Marque, d: Record<string, unknown>) {
 async function retour(u: string, code: unknown, etat: unknown) {
   const l = await ligne(u, "daikin");
   const a = JSON.parse(l?.secret ?? "{}") as AccesDaikin;
-  if (!l || l.etat !== "attente" || !a.etat || a.etat !== etat) throw new Refus(400, "etat", "Cette connexion Daikin a expiré. Recommence.");
-  const neuf = await garderEtat(u, "daikin", () => jetonDaikin(a, { grant_type: "authorization_code", code: champ(code, 4000), redirect_uri: RETOUR }));
+  if (!l || l.etat !== "attente" || !a.etat || !a.retour || a.etat !== etat) throw new Refus(400, "etat", "Cette connexion Daikin a expiré. Recommence.");
+  const neuf = await garderEtat(u, "daikin", () => jetonDaikin(a, { grant_type: "authorization_code", code: champ(code, 4000), redirect_uri: a.retour! }));
   await ranger(u, "daikin", "ok", neuf);
   return await lire(u, "daikin", true);
 }

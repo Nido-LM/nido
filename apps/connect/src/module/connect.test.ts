@@ -1,7 +1,7 @@
-import { describe, expect, it, vi } from 'vitest'
-
-vi.mock('./supabase', () => ({ supabase: {} }))
-const { appliquer, duree, motsMachine } = await import('./maison')
+// @ts-expect-error : les types de Node ne sont pas installés, seul le test s'en sert.
+import { readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+import { appliquer, duree, motsMachine } from './connect'
 
 const machine = { id: 'a', marque: 'hon', type: 'lavelinge', nom: 'Linge', enligne: true } as const
 const t = Date.UTC(2026, 11, 29, 20)
@@ -28,4 +28,24 @@ it('la consigne ne change que pour le mode en cours', () => {
   const r = appliquer(clim as never, { quoi: 'consigne', valeur: 21 })
   expect([r.consignes!.heating.valeur, r.consignes!.cooling.valeur]).toEqual([21, 20])
   expect(appliquer({ ...clim, mode: 'fanOnly' } as never, { quoi: 'consigne', valeur: 21 }).consignes!.heating.valeur).toBe(20)
+})
+
+describe('le module peut déménager dans une autre appli', () => {
+  const code = import.meta.glob<string>(['./*.ts', './*.tsx', '!./*.test.ts'], { query: '?raw', import: 'default', eager: true })
+  it('n’importe rien hors de son dossier, sauf React et les types de Supabase', () => {
+    expect(Object.keys(code).length).toBeGreaterThan(5)
+    for (const [fichier, texte] of Object.entries(code)) {
+      for (const [, type, de] of texte.matchAll(/^(?:import|export) (type )?(?:[^'\n]*from )?'([^']+)'/gm)) {
+        const permis = /^\.\/[\w.]+$/.test(de) || de === 'react' || (de === '@supabase/supabase-js' && !!type)
+        expect(permis, `${fichier} importe ${de}`).toBe(true)
+      }
+    }
+  })
+  it('ne pose aucun style hors de .nc', () => {
+    const css = readFileSync(new URL('./connect.css', import.meta.url), 'utf8')
+    const regles = css.replace(/\/\*[^]*?\*\//g, '').replace(/@keyframes [\w-]+ \{(?:[^{}]*\{[^{}]*\})+\s*\}/g, '').replace(/@media[^{]+\{/g, '')
+    const selecteurs = [...regles.matchAll(/([^{}]+)\{[^{}]*\}/g)].map((m) => m[1].trim())
+    expect(selecteurs.length).toBeGreaterThan(50)
+    for (const s of selecteurs) expect(s, s).toMatch(/^(\[data-theme='sombre'\] )?(:where\(\.nc\)|\.nc\b)/)
+  })
 })

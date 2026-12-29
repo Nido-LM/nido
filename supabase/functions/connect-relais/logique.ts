@@ -1,8 +1,8 @@
-// Logique pure du relais de la maison, testée par index_test.ts (sans réseau).
+// Logique pure du relais de Nido Connect, testée par index_test.ts (sans réseau).
 
 export const APPLI = "https://diay-ten.vercel.app";
-/** Adresse de retour après la connexion Daikin. À déclarer à l'identique sur leur site développeur. */
-export const RETOUR = `${APPLI}/maison/`;
+/** Pages où Daikin peut renvoyer la personne (liste fermée). À déclarer à l'identique sur leur site développeur. */
+export const RETOURS = [`${APPLI}/connect/`];
 
 export const CORS = {
   "Access-Control-Allow-Origin": APPLI,
@@ -136,9 +136,9 @@ export const DAIKIN = {
   portee: "openid onecta:basic.integration",
 };
 
-export function adresseDaikin(client: string, etat: string): string {
+export function adresseDaikin(client: string, etat: string, retour: string): string {
   const u = new URL(DAIKIN.autoriser);
-  u.search = new URLSearchParams({ response_type: "code", client_id: client, redirect_uri: RETOUR, scope: DAIKIN.portee, state: etat }).toString();
+  u.search = new URLSearchParams({ response_type: "code", client_id: client, redirect_uri: retour, scope: DAIKIN.portee, state: etat }).toString();
   return u.href;
 }
 

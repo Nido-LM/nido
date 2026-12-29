@@ -1,5 +1,5 @@
-/** Ce que l'appli demande au relais (Edge Function maison-relais), et la traduction en mots. */
-import { supabase } from './supabase'
+/** Ce que l'appli demande au relais (Edge Function connect-relais), et la traduction en mots. */
+import type { SupabaseClient } from '@supabase/supabase-js'
 
 export type Marque = 'lifx' | 'daikin' | 'hon'
 export type Consigne = { valeur: number; min: number; max: number; pas: number }
@@ -43,7 +43,6 @@ export const MODES: Record<string, { nom: string; emoji: string }> = {
   dry: { nom: 'Sec', emoji: '💧' },
   fanOnly: { nom: 'Air', emoji: '🌀' },
 }
-export const RETOUR_DAIKIN = 'https://diay-ten.vercel.app/maison/'
 
 export class Erreur extends Error {
   constructor(public code: string, message: string) {
@@ -51,30 +50,35 @@ export class Erreur extends Error {
   }
 }
 
-async function demander<T>(corps: Record<string, unknown>): Promise<T> {
-  const { data, error } = await supabase.functions.invoke('maison-relais', { body: corps })
-  if (!error) return data as T
-  const reponse = (error as { context?: unknown }).context
-  const lu = reponse instanceof Response ? await reponse.json().catch(() => null) : null
-  throw new Erreur(lu?.code ?? 'reseau', lu?.message ?? 'Pas de connexion. Réessaie dans un instant.')
-}
 type Lecture = { appareils: Appareil[]; lu_le: string | null }
 
-export const lire = (marque: Marque, force = false) => demander<Lecture>({ action: 'lire', marque, force })
-export const commander = (a: Appareil, ordre: Ordre) => demander<Lecture>({ action: 'commander', marque: a.marque, appareil: a.id, ordre })
-export const relierLifx = (jeton: string) => demander<Lecture>({ action: 'relier', marque: 'lifx', jeton })
-export const relierHon = (email: string, motdepasse: string) => demander<Lecture>({ action: 'relier', marque: 'hon', email, motdepasse })
-export const relierDaikin = (client: string, secret: string) => demander<{ url: string }>({ action: 'relier', marque: 'daikin', client, secret })
-export const finirDaikin = (code: string, etat: string) => demander<Lecture>({ action: 'retour', code, etat })
-
-export async function delier(marque: Marque): Promise<void> {
-  const { error } = await supabase.rpc('maison_delier', { p_marque: marque })
-  if (error) throw new Erreur('base', 'Impossible de retirer ce compte pour le moment.')
-}
-export async function liaisons(): Promise<Liaison[]> {
-  const { data, error } = await supabase.from('maison_liaisons').select('marque, etat, appareils, lu_le')
-  if (error) throw error
-  return data as Liaison[]
+export type Relais = ReturnType<typeof creerRelais>
+/** Les demandes au serveur, avec le client Supabase de l'appli qui accueille le module. */
+export function creerRelais(client: SupabaseClient) {
+  async function demander<T>(corps: Record<string, unknown>): Promise<T> {
+    const { data, error } = await client.functions.invoke('connect-relais', { body: corps })
+    if (!error) return data as T
+    const reponse = (error as { context?: unknown }).context
+    const lu = reponse instanceof Response ? await reponse.json().catch(() => null) : null
+    throw new Erreur(lu?.code ?? 'reseau', lu?.message ?? 'Pas de connexion. Réessaie dans un instant.')
+  }
+  return {
+    lire: (marque: Marque, force = false) => demander<Lecture>({ action: 'lire', marque, force }),
+    commander: (a: Appareil, ordre: Ordre) => demander<Lecture>({ action: 'commander', marque: a.marque, appareil: a.id, ordre }),
+    relierLifx: (jeton: string) => demander<Lecture>({ action: 'relier', marque: 'lifx', jeton }),
+    relierHon: (email: string, motdepasse: string) => demander<Lecture>({ action: 'relier', marque: 'hon', email, motdepasse }),
+    relierDaikin: (client: string, secret: string, retour: string) => demander<{ url: string }>({ action: 'relier', marque: 'daikin', client, secret, retour }),
+    finirDaikin: (code: string, etat: string) => demander<Lecture>({ action: 'retour', code, etat }),
+    async delier(marque: Marque): Promise<void> {
+      const { error } = await client.rpc('connect_delier', { p_marque: marque })
+      if (error) throw new Erreur('base', 'Impossible de retirer ce compte pour le moment.')
+    },
+    async liaisons(): Promise<Liaison[]> {
+      const { data, error } = await client.from('connect_liaisons').select('marque, etat, appareils, lu_le')
+      if (error) throw error
+      return data as Liaison[]
+    },
+  }
 }
 
 /** Effet attendu d'une commande, affiché tout de suite (le relais fait le même calcul). */

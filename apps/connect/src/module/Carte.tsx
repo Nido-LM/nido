@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
-import { type Appareil, MODES, motsMachine, type Ordre, teinteLampe } from '../lib/maison'
+import { type Appareil, MODES, motsMachine, type Ordre, teinteLampe } from './connect'
 
 type Props = { a: Appareil; ordonner: (o: Ordre) => void }
 
@@ -25,7 +25,7 @@ function useReglage(valeur: number, envoyer: (v: number) => void, delai: number)
 
 function Bouton({ a, ordonner }: Props) {
   return (
-    <button className="marche" role="switch" aria-checked={!!a.allume} aria-label={`${a.nom} : allumer`} disabled={!a.enligne}
+    <button className="nc-marche" role="switch" aria-checked={!!a.allume} aria-label={`${a.nom} : allumer`} disabled={!a.enligne}
       onClick={() => ordonner({ quoi: 'allumer', valeur: !a.allume })}><i /></button>
   )
 }
@@ -38,17 +38,17 @@ function Lampe({ a, ordonner }: Props) {
   const pct = Math.round(lum * 100)
   const c = a.couleur
   return (
-    <section className={`carte ${a.allume && a.enligne ? 'active' : ''}`} style={{ '--c': teinteLampe(a) } as CSSProperties}>
-      <div className="haut">
-        <span className="emoji">💡</span>
-        <div className="mots"><h2>{a.nom}</h2><p className="discret">{!a.enligne ? 'Hors ligne : interrupteur coupé ?' : a.allume ? `Allumée · ${pct} %` : 'Éteinte'}</p></div>
+    <section className={`nc-carte ${a.allume && a.enligne ? 'nc-active' : ''}`} style={{ '--nc-c': teinteLampe(a) } as CSSProperties}>
+      <div className="nc-haut">
+        <span className="nc-emoji">💡</span>
+        <div className="nc-mots"><h2>{a.nom}</h2><p className="nc-discret">{!a.enligne ? 'Hors ligne : interrupteur coupé ?' : a.allume ? `Allumée · ${pct} %` : 'Éteinte'}</p></div>
         <Bouton a={a} ordonner={ordonner} />
       </div>
       {a.enligne && (
         <>
-          <input type="range" min={1} max={100} value={Math.max(1, pct)} aria-label={`${a.nom} : luminosité`} style={{ '--p': `${pct}%` } as CSSProperties}
+          <input type="range" min={1} max={100} value={Math.max(1, pct)} aria-label={`${a.nom} : luminosité`} style={{ '--nc-p': `${pct}%` } as CSSProperties}
             onChange={(e) => regler(Number(e.target.value) / 100)} />
-          <div className="pastilles">
+          <div className="nc-pastilles">
             {BLANCS.map((b) => (
               <button key={b.kelvin} aria-label={b.nom} style={{ background: b.css }} aria-pressed={!!c && c.saturation < 0.05 && Math.abs(c.kelvin - b.kelvin) < 300}
                 onClick={() => ordonner({ quoi: 'blanc', kelvin: b.kelvin })} />
@@ -73,25 +73,25 @@ function Clim({ a, ordonner }: Props) {
   const [temp, regler] = useReglage(cons?.valeur ?? 0, (v) => ordonner({ quoi: 'consigne', valeur: v }), 1000)
   const pas = (sens: number) => cons && regler(Math.min(cons.max, Math.max(cons.min, temp + sens * cons.pas)))
   return (
-    <section className={`carte ${a.allume && a.enligne ? 'active' : ''}`} style={{ '--c': COULEUR_MODE[a.mode ?? ''] ?? '#3b9ee6' } as CSSProperties}>
-      <div className="haut">
-        <span className="emoji">{MODES[a.mode ?? '']?.emoji ?? '❄️'}</span>
-        <div className="mots">
+    <section className={`nc-carte ${a.allume && a.enligne ? 'nc-active' : ''}`} style={{ '--nc-c': COULEUR_MODE[a.mode ?? ''] ?? '#3b9ee6' } as CSSProperties}>
+      <div className="nc-haut">
+        <span className="nc-emoji">{MODES[a.mode ?? '']?.emoji ?? '❄️'}</span>
+        <div className="nc-mots">
           <h2>{a.nom}</h2>
-          <p className="discret">{[!a.enligne ? 'Hors ligne' : a.allume ? MODES[a.mode ?? '']?.nom ?? 'Allumée' : 'Éteinte', a.piece != null && `${degres(a.piece)} dans la pièce`].filter(Boolean).join(' · ')}</p>
+          <p className="nc-discret">{[!a.enligne ? 'Hors ligne' : a.allume ? MODES[a.mode ?? '']?.nom ?? 'Allumée' : 'Éteinte', a.piece != null && `${degres(a.piece)} dans la pièce`].filter(Boolean).join(' · ')}</p>
         </div>
         <Bouton a={a} ordonner={ordonner} />
       </div>
       {a.enligne && (
         <>
           {cons && (
-            <div className="temperature">
+            <div className="nc-temperature">
               <button aria-label="Moins chaud" disabled={temp <= cons.min} onClick={() => pas(-1)}>−</button>
               <output aria-label={`${a.nom} : température demandée`}>{degres(temp)}</output>
               <button aria-label="Plus chaud" disabled={temp >= cons.max} onClick={() => pas(1)}>+</button>
             </div>
           )}
-          <div className="modes" role="radiogroup" aria-label={`${a.nom} : mode`}>
+          <div className="nc-modes" role="radiogroup" aria-label={`${a.nom} : mode`}>
             {(a.modes ?? []).map((m) => (
               <button key={m} role="radio" aria-checked={m === a.mode} onClick={() => m !== a.mode && ordonner({ quoi: 'mode', valeur: m })}>{MODES[m]?.nom ?? m}</button>
             ))}
@@ -106,11 +106,11 @@ function Machine({ a }: { a: Appareil }) {
   const { titre, detail } = motsMachine(a)
   const vif = a.cycle === 'en_cours' || a.cycle === 'termine'
   return (
-    <section className={`carte ${vif ? 'active' : ''}`} style={{ '--c': a.cycle === 'termine' ? '#2f9e5b' : '#4a7fd6' } as CSSProperties}>
-      <div className="haut">
-        <span className={`emoji ${a.cycle === 'en_cours' ? 'remue' : ''}`}>{a.type === 'sechelinge' ? '🌬️' : '🧺'}</span>
-        <div className="mots"><h2>{a.nom}</h2><p className="discret">{detail || (a.type === 'sechelinge' ? 'Sèche-linge' : 'Lave-linge')}</p></div>
-        <strong className="etat">{titre}</strong>
+    <section className={`nc-carte ${vif ? 'nc-active' : ''}`} style={{ '--nc-c': a.cycle === 'termine' ? '#2f9e5b' : '#4a7fd6' } as CSSProperties}>
+      <div className="nc-haut">
+        <span className={`nc-emoji ${a.cycle === 'en_cours' ? 'nc-remue' : ''}`}>{a.type === 'sechelinge' ? '🌬️' : '🧺'}</span>
+        <div className="nc-mots"><h2>{a.nom}</h2><p className="nc-discret">{detail || (a.type === 'sechelinge' ? 'Sèche-linge' : 'Lave-linge')}</p></div>
+        <strong className="nc-etat">{titre}</strong>
       </div>
     </section>
   )

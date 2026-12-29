@@ -1,4 +1,4 @@
-// deno test supabase/functions/maison-relais/
+// deno test supabase/functions/connect-relais/
 import { appliquer, aRelire, clims, commandeDaikin, lampes, lireOrdre, machine, Refus } from "./logique.ts";
 import { repondre } from "./relais.ts";
 
@@ -97,9 +97,9 @@ async function scene(marques: (url: URL, init: RequestInit) => Rep | undefined, 
       const c = JSON.parse(String(init.body));
       const cle = `${c.p_user}:${c.p_marque}`;
       const l = base.get(cle);
-      if (url.pathname.endsWith("maison_acces")) return Promise.resolve(rep({ corps: l ? [l] : [] }));
-      if (url.pathname.endsWith("maison_ranger")) base.set(cle, { appareils: [], lu_le: null, ...l, etat: c.p_etat, secret: c.p_secret });
-      if (url.pathname.endsWith("maison_noter") && l) {
+      if (url.pathname.endsWith("connect_acces")) return Promise.resolve(rep({ corps: l ? [l] : [] }));
+      if (url.pathname.endsWith("connect_ranger")) base.set(cle, { appareils: [], lu_le: null, ...l, etat: c.p_etat, secret: c.p_secret });
+      if (url.pathname.endsWith("connect_noter") && l) {
         base.set(cle, { ...l, etat: c.p_etat, appareils: c.p_appareils ?? l.appareils, lu_le: c.p_lu ? new Date().toISOString() : l.lu_le });
       }
       return Promise.resolve(rep({ status: 204 }));
@@ -146,7 +146,7 @@ Deno.test("Daikin : connexion, renouvellement du jeton, commande sans relecture"
   return scene((url, init) => {
     if (url.pathname === "/v1/oidc/token") {
       const c = new URLSearchParams(String(init.body));
-      if (c.get("grant_type") === "authorization_code" && c.get("redirect_uri") !== "https://diay-ten.vercel.app/maison/") return { status: 400, corps: {} };
+      if (c.get("grant_type") === "authorization_code" && c.get("redirect_uri") !== "https://diay-ten.vercel.app/connect/") return { status: 400, corps: {} };
       if (c.get("grant_type") === "refresh_token" && c.get("refresh_token") !== `r${n}`) return { status: 400, corps: {} };
       n++;
       return { corps: { access_token: `a${n}`, refresh_token: `r${n}`, expires_in: 3600 } };
@@ -154,7 +154,11 @@ Deno.test("Daikin : connexion, renouvellement du jeton, commande sans relecture"
     if (new Headers(init.headers).get("authorization") !== `Bearer a${n}`) return { status: 401, corps: {} };
     return init.method === "PATCH" ? { status: 204 } : { corps: [CLIM] };
   }, async ({ demander, base, appels }) => {
-    const r = await demander({ action: "relier", marque: "daikin", client: "c", secret: "s" });
+    const retour = "https://diay-ten.vercel.app/connect/";
+    egal((await demander({ action: "relier", marque: "daikin", client: "c", secret: "s", retour: "https://ailleurs.test/" })).status, 400);
+    egal(base.size, 0);
+    const r = await demander({ action: "relier", marque: "daikin", client: "c", secret: "s", retour });
+    egal(new URL(r.corps.url).searchParams.get("redirect_uri"), retour);
     const etat = new URL(r.corps.url).searchParams.get("state");
     egal((await demander({ action: "retour", code: "x", etat: "autre" })).corps.code, "etat");
     egal((await demander({ action: "retour", code: "x", etat })).corps.appareils[0].nom, "Chambre");

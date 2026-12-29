@@ -1,0 +1,5 @@
+/* L'enveloppe Nido : fond, police et marges de page. Le module a ses propres styles (module/connect.css). */
+html, body { margin: 0; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { font-family: var(--a-font, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif); background: var(--a-bg, #f6f6f9); color: var(--a-ink, #111118); }
+.page { box-sizing: border-box; max-width: 920px; margin: 0 auto; padding: 24px 16px calc(48px + env(safe-area-inset-bottom)); }
+.attente { margin: 0; padding: 24px; }
