@@ -8,6 +8,11 @@ _(rien)_
 
 ## Mise en prod
 
+- **Applis rangées à son goût et option « Affichage iPhone »** (demande de Max, 29/12) : l’accueil actuel reste par défaut,
+  avec un bouton Ranger (flèches pour déplacer applis et regroupements) ; applis à mettre dans mon menu (appui long ou
+  Réglages › Mes applis) ; option Réglages › Apparence › Affichage iPhone pour l’accueil à icônes, dossiers, dock et mode
+  Modifier. Suit le compte sur tous les appareils. Homy : seule sa vignette change d’aspect en affichage iPhone. Pas de migration.
+
 - **« Ne plus demander » sur les rappels** (demande de Max, 25/12) : la fenêtre « Donne une IA à tes applis » et, dans
   Parley, les cartes « Ajoute ta clé Gemini » et « Changer de niveau » ont un bouton « Ne plus demander ». Le choix suit
   le compte sur tous les appareils et se réaffiche dans Réglages › Notifications › Rappels masqués. Pas de migration.

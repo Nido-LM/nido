@@ -21,6 +21,10 @@ export type Preferences = {
   notifications?: Partial<{ actives: boolean; messages: boolean; amis: boolean; groupes: boolean; jeux: boolean; trophees: boolean; serveur: boolean }>;
   /** Fenêtres de rappel « Ne plus demander » (ex. 'ia-invite', 'parley-niveau'), sur tous les appareils. */
   rappels_masques?: string[];
+  /** Applis (ou regroupements « groupe:<id> ») mises dans le menu et le dock de l'accueil, dans l'ordre. */
+  menu_applis?: string[];
+  /** Accueil façon iPhone (icônes, dossiers, dock) au lieu des cartes ; désactivé par défaut. */
+  accueil_iphone?: boolean;
 };
 
 /** Libellés des rappels qu'on peut masquer (Réglages › Notifications › Rappels masqués). */
