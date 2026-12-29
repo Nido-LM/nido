@@ -16,7 +16,7 @@ const APPS: Record<string, string> = {
 };
 
 /** Dépôt mère Nido : le dossier dépend du workflow qui publie. */
-const DEPOT_MERE = 'MaxMllrd/nido';
+const DEPOT_MERE = 'Nido-LM/nido';
 const WORKFLOWS: Record<string, string> = {
   '.github/workflows/diay-logiciels.yml': 'diay',
   '.github/workflows/auto-diag-logiciels.yml': 'autodiag',
@@ -40,7 +40,7 @@ Deno.serve(async (req) => {
   }
   let folder = Object.entries(APPS).find(([r]) => r.toLowerCase() === repo.toLowerCase())?.[1];
   if (repo.toLowerCase() === DEPOT_MERE.toLowerCase()) {
-    // workflow_ref = « MaxMllrd/nido/.github/workflows/xxx.yml@refs/heads/main »
+    // workflow_ref = « Nido-LM/nido/.github/workflows/xxx.yml@refs/heads/main »
     const fichier = workflowRef.slice(repo.length + 1).split('@')[0];
     folder = WORKFLOWS[fichier];
   }
