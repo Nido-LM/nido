@@ -79,9 +79,27 @@ class AiSettings {
     return this;
   }
 
+  /// Tant que rien n'a été choisi sur cet appareil : le fournisseur dont la clé est
+  /// déjà rangée dans Nido (même ordre que les autres applis), sinon Ollama.
+  static Future<ProviderKind> _defaultKind() async {
+    final get = portalKeyPreview;
+    if (get == null || relayUrl.isEmpty) return ProviderKind.ollama;
+    try {
+      for (final k in [ProviderKind.gemini, ProviderKind.mistral, ProviderKind.openai, ProviderKind.anthropic]) {
+        if (await get(k.name).timeout(const Duration(seconds: 6)) != null) return k;
+      }
+    } catch (_) {
+      // Hors ligne : on ne sait pas, on garde Ollama.
+    }
+    return ProviderKind.ollama;
+  }
+
   static Future<AiSettings> load() async {
     final p = await SharedPreferences.getInstance();
-    final kind = ProviderKind.values.firstWhere((k) => k.name == p.getString('ai.kind'), orElse: () => ProviderKind.ollama);
+    final saved = p.getString('ai.kind');
+    final kind = saved == null
+        ? await _defaultKind()
+        : ProviderKind.values.firstWhere((k) => k.name == saved, orElse: () => ProviderKind.ollama);
     return AiSettings(
       kind: kind,
       baseUrl: p.getString('ai.url.${kind.name}') ?? kind.defaultUrl,
@@ -132,6 +150,47 @@ class AiSettings {
   }
 }
 
+/// Modèles conseillés, du premier choix au dernier (rapides et peu chers d'abord).
+const _preferredModels = {
+  ProviderKind.gemini: [
+    'gemini-flash-latest',
+    'gemini-3.8-flash',
+    'gemini-3.6-flash',
+    'gemini-3.5-flash-lite',
+    'gemini-2.5-flash',
+  ],
+  ProviderKind.mistral: ['mistral-small-latest', 'mistral-large-latest'],
+  ProviderKind.openai: ['gpt-5-mini', 'gpt-4.1-mini'],
+};
+
+/// Modèle à utiliser : celui déjà choisi s'il convient, sinon un modèle conseillé.
+/// Prendre le premier de la liste ne marche pas : par ordre alphabétique, c'est
+/// souvent un modèle qui ne sait pas discuter (images, son, vecteurs…).
+String chooseModel(ProviderKind kind, String current, List<String> models) {
+  if (kind == ProviderKind.gemini) {
+    current = geminiName(current);
+    // Un ancien choix automatique peut être un modèle qui ne discute pas.
+    if (models.isNotEmpty && !models.contains(current)) current = '';
+  }
+  if (current.isNotEmpty || models.isEmpty) return current;
+  for (final m in _preferredModels[kind] ?? const <String>[]) {
+    if (models.contains(m)) return m;
+  }
+  return models.firstWhere((m) => kind == ProviderKind.gemini && m.contains('flash'), orElse: () => models.first);
+}
+
+/// Google liste ses modèles sous la forme « models/gemini-… ».
+String geminiName(String id) => id.startsWith('models/') ? id.substring(7) : id;
+
+final _geminiNotChat =
+    RegExp('embedding|image|imagen|tts|audio|live|robotics|computer-use|veo|lyria|omni');
+
+/// Modèles Google capables de discuter par écrit.
+List<String> geminiChatModels(List<String> ids) => [
+      for (final m in ids.map(geminiName))
+        if ((m.startsWith('gemini-') || m.startsWith('gemma-')) && !_geminiNotChat.hasMatch(m)) m,
+    ];
+
 /// Interface commune à tous les fournisseurs.
 abstract class AiClient {
   Future<List<String>> listModels();
@@ -158,7 +217,9 @@ Stream<String> _sseData(LineResponse res) async* {
 
 String _errorText(int status, String body) {
   try {
-    final j = jsonDecode(body);
+    var j = jsonDecode(body);
+    // Google renvoie parfois l'erreur dans une liste.
+    if (j is List && j.isNotEmpty) j = j.first;
     final e = j is Map ? (j['error'] is Map ? j['error']['message'] : j['error'] ?? j['message']) : null;
     if (e != null) return 'Erreur $status : $e';
   } catch (_) {}
@@ -172,6 +233,7 @@ class OpenAiCompatibleClient implements AiClient {
   final String baseUrl;
   final String apiKey;
   final String name;
+  bool get gemini => name == ProviderKind.gemini.label;
 
   /// Passage par le relais Nido : en-têtes de session au lieu de la clé.
   final Future<Map<String, String>> Function()? relay;
@@ -187,7 +249,7 @@ class OpenAiCompatibleClient implements AiClient {
       final data = jsonDecode(body) as Map<String, dynamic>;
       final list = [for (final m in (data['data'] as List? ?? const [])) '${(m as Map)['id']}'];
       list.sort();
-      return list;
+      return gemini ? geminiChatModels(list) : list;
     } on ClientException {
       throw OllamaException('$name ne répond pas à l\'adresse $baseUrl.');
     } on TimeoutException {
@@ -213,6 +275,8 @@ class OpenAiCompatibleClient implements AiClient {
     await for (final data in _sseData(res)) {
       if (data == '[DONE]') break;
       final j = jsonDecode(data) as Map<String, dynamic>;
+      // Une erreur peut arriver après le début de la réponse.
+      if (j['error'] != null) throw OllamaException(_errorText(res.statusCode, data));
       final choices = j['choices'] as List?;
       if (choices == null || choices.isEmpty) continue;
       final content = ((choices.first as Map)['delta'] as Map?)?['content'];
