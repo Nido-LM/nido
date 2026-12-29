@@ -326,7 +326,12 @@ class CloudSync extends ChangeNotifier {
               if (seen.add('${(e as Map)['date']}|${e['key']}|${e['address']}')) e,
           ]..sort((a, b) => '${b['date']}'.compareTo('${a['date']}'));
         }
-        return {'reports': union('reports'), 'reads': union('reads')};
+        // Un seul test batterie par véhicule : le plus récent.
+        final battery = <String, Object?>{};
+        for (final t in union('battery')) {
+          battery.putIfAbsent('${(t as Map)['key']}', () => t);
+        }
+        return {'reports': union('reports'), 'reads': union('reads'), 'battery': [...battery.values]};
       case 'garage.json':
         if (online is! Map || local is! Map) return online;
         return {

@@ -183,7 +183,8 @@ Diagnostic multimarque avec un adaptateur ELM327, et carnet d’entretien comple
 - **Diagnostic** : lecture et effacement des codes défaut, expliqués en français simple avec les pièces à vérifier et leur
   prix indicatif ; état pour le contrôle technique ; mesures en direct avec courbes ; performances.
 - **Diagnostic complet** : un bouton lit le moteur et les autres calculateurs, compare les mesures aux valeurs normales, cherche un
-  effacement récent ou un kilométrage incohérent, puis donne une note, l'entretien à prévoir et l'évolution. Export PDF.
+  effacement récent ou un kilométrage incohérent, puis donne une note, l'entretien à prévoir et l'évolution. Le rapport PDF contient
+  tout, batterie comprise, et finit par un récapitulatif : majeur, mineur, non testé.
 - **Mini de 2014 et après** (F54 à F60, pas encore essayé sur une vraie voiture) : tous les calculateurs, options cachées à repérer,
   sauvegardes du codage sur le bureau.
 - **Travaux** : entretien à prévoir selon l’âge et les kilomètres, réparations, assistant d’intervention, compte rendu par mail.

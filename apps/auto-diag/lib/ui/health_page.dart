@@ -186,6 +186,7 @@ class _BatteryTestCardState extends State<_BatteryTestCard> {
   bool _measuring = false;
   double? _rest, _crank, _running, _loaded;
   double? _now;
+  String _key = '';
   String? _error;
 
   static const _steps = [
@@ -239,6 +240,9 @@ class _BatteryTestCardState extends State<_BatteryTestCard> {
         case 3:
           _loaded = await _average(6);
       }
+      if (_step == 0) _key = s.codingKey;
+      await s.saveBatteryTest(BatteryTest(DateTime.now(), _key, rest: _rest, crank: _crank, running: _running, loaded: _loaded));
+      if (!mounted) return;
       setState(() => _step++);
     } catch (e) {
       setState(() => _error = 'Mesure impossible : $e. Si l\'adaptateur s\'est déconnecté au démarrage, la tension est descendue très bas.');
@@ -251,9 +255,10 @@ class _BatteryTestCardState extends State<_BatteryTestCard> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final connected = widget.state.conn == ConnState.connected;
-    final verdicts = evaluateBattery(rest: _rest, crankMin: _crank, running: _running, loaded: _loaded);
+    final verdicts = evaluateBattery(rest: _rest, crankMin: _crank, running: _running, loaded: _loaded, smartCharge: HealthContext(const {}, widget.state.vehicle).bmwGroup);
     return Section(
       title: 'Test batterie et alternateur',
+      subtitle: 'Le résultat s\'ajoute au rapport du diagnostic complet fait le même jour, avant ou après.',
       trailing: _step == 0
           ? null
           : TextButton.icon(

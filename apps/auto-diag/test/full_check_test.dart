@@ -6,12 +6,13 @@ import 'package:auto_diag/core/elm327.dart';
 import 'package:auto_diag/core/obd_parser.dart';
 import 'package:auto_diag/core/simulator_transport.dart';
 import 'package:auto_diag/core/uds.dart';
+import 'package:auto_diag/data/battery_test.dart';
+import 'package:auto_diag/data/check_pdf.dart';
 import 'package:auto_diag/data/cloud_sync.dart';
 import 'package:auto_diag/data/full_check.dart';
 import 'package:auto_diag/data/health.dart';
 import 'package:auto_diag/data/known_issues.dart';
 import 'package:auto_diag/data/maintenance.dart';
-import 'package:auto_diag/data/pdf_report.dart';
 import 'package:auto_diag/data/storage.dart';
 import 'package:auto_diag/data/vehicle.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -127,8 +128,10 @@ void main() {
     final v = await s.addVehicle();
     v
       ..make = 'Mini'
-      ..model = '5 portes (F55)'
+      ..model = 'Cooper 1.5 5 portes (F55)'
       ..vin = SimulatorTransport.vin
+      ..fuel = 'Essence'
+      ..year = '2016'
       ..mileage = 70000;
     await s.saveVehicle(v);
     await s.connect();
@@ -144,7 +147,7 @@ void main() {
     expect(r.codes, containsAll(['obd|P0301', '12|130A02', '40|80414B']));
     expect(find(r, 'équivalent P0171')!.detail, contains('74'));
     expect(find(r, 'autre numéro de châssis')!.title, contains('ABS'));
-    expect(r.findings.map((f) => f.area).toSet(), containsAll(Area.values));
+    expect(r.findings.map((f) => f.area).toSet(), containsAll(Area.values.where((a) => a != Area.battery)));
     expect(car.writes, isEmpty);
     expect(car.session, 1);
 
@@ -162,7 +165,19 @@ void main() {
 
     final back = CheckReport.fromJson(r.toJson());
     expect(reportText(back), reportText(r));
-    expect((await buildTextPdf('Diagnostic', reportText(r, vehicle: v))).length, greaterThan(1000));
+
+    // Test batterie fait après : ajouté au dernier rapport, la note suit.
+    expect(s.reports.first.untested.join(), contains('test guidé pas fait'));
+    await s.saveBatteryTest(BatteryTest(DateTime.now(), s.codingKey, rest: 11.9, crank: 9.0, running: 14.1));
+    final full = s.reports.first;
+    expect(full.score, r2.score - 30);
+    expect(full.major.map((f) => f.title), contains('Pendant le démarrage'));
+    expect(full.untested.where((x) => x.startsWith('Batterie')).single, contains('avec consommateurs'));
+    expect(full.tables.map((t) => t.title), containsAll(['Toutes les mesures', 'Tous les autotests', 'Tous les calculateurs', 'Plan d\'entretien']));
+    final pdf = await buildCheckPdf(full, v, evolution: compareReports(full, r), tracks: s.allTracks);
+    expect(pdf.length, greaterThan(5000));
+    final keep = Platform.environment['PDF_ESSAI'];
+    if (keep != null) File(keep).writeAsBytesSync(pdf);
 
     // Arrêt demandé : rien d'enregistré.
     final run = s.runFullCheck(measure: const Duration(milliseconds: 300));
@@ -171,6 +186,28 @@ void main() {
     expect(s.error, contains('arrêté'));
     expect(s.reports, hasLength(2));
     await s.disconnect();
+  });
+
+  test('batterie : démarrage non capté, charge pilotée, test trop ancien', () {
+    final b = batteryPart(BatteryTest(DateTime(2026), 'K', rest: 12.6, crank: 12.5, running: 12.8, loaded: 13.9), mini());
+    expect(b.findings.map((f) => f.level).toSet(), {HealthLevel.ok});
+    expect(b.missing.single, contains('pas été capté'));
+    expect(batteryPart(BatteryTest(DateTime(2026), 'K', running: 12.8), Vehicle(make: 'Seat')).findings.single.level, HealthLevel.alert);
+    final old = buildFullCheck(vehicle: mini(), key: 'K', date: DateTime(2026, 5, 3), battery: BatteryTest(DateTime(2026, 5, 1), 'K', rest: 11));
+    expect(old.findings.where((f) => f.area == Area.battery), isEmpty);
+    expect(old.untested.join(), contains('test guidé pas fait'));
+  });
+
+  test('récapitulatif : majeur, mineur, non testé', () {
+    final d = UdsDtc(1, 2, 3, 0x08, bmw: true);
+    final r = report(
+      scan: ScanResult([], MilStatus(false, 0, monitors: [ReadinessMonitor('Catalyseur', complete: false)]), [], kmSinceClear: 5),
+      modules: [ModuleScan(mod('78'), present: true, dtcs: [d])],
+      due: computeDue(mini(), defaultMiniPlan(), const [], now: DateTime(2026, 12, 29)),
+    );
+    expect(r.major.map((f) => f.title), ['Codes effacés il y a peu']);
+    expect(r.minor, hasLength(2));
+    expect(r.untested.join(), allOf(contains('Catalyseur'), contains('010203')));
   });
 
   test('bilans : enregistrés, relus, fusionnés entre appareils', () async {

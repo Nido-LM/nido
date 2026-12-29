@@ -101,6 +101,12 @@ Diagnostic > Bilan santé > « Lancer le diagnostic complet ». Lecture seule, m
 Le bilan signale aussi des codes effacés il y a peu, un défaut daté au-delà du compteur, un calculateur qui porte un autre
 VIN, l'entretien en retard, et les points faibles connus du modèle. Ce qui n'a pas pu être lu est listé : la note est alors partielle.
 
+5. **Batterie et alternateur** : le test guidé (repos, démarrage, ralenti, consommateurs) s'ajoute au diagnostic fait dans les 24 heures,
+   avant ou après. Il lit des tensions, pas la capacité restante.
+
+Le PDF (`lib/data/check_pdf.dart`) contient toutes les données lues et finit par un récapitulatif : majeur, mineur, puis non testé
+ou pas assez de données.
+
 Les bilans et l'historique des codes de chaque calculateur sont dans `bilans.json`, synchronisé avec le compte. Les essais au
 simulateur n'y vont pas. Règles : `lib/data/full_check.dart` ; captures : `flutter test tool/bilan_captures_test.dart --update-goldens`.
 

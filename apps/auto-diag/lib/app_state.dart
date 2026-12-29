@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'data/pricing.dart';
 import 'data/autotest_store.dart';
+import 'data/battery_test.dart';
 import 'data/coding_store.dart';
 import 'data/desktop_backup.dart';
 import 'data/full_check.dart';
@@ -620,6 +621,8 @@ class AppState extends ChangeNotifier {
         due: computeDue(v, maintenance.planFor(v), maintenance.jobsFor(v.id)),
         notRead: notRead,
         statedKm: statedKm,
+        battery: checks.batteryFor(key),
+        hasPrevious: checks.reportsFor(key).isNotEmpty,
       );
       await checks.add(report);
       return report;
@@ -645,6 +648,13 @@ class AppState extends ChangeNotifier {
         if (!_checksKey.startsWith(CheckStore.demoPrefix)) ...history.tracks.where((t) => t.vehicleKey == _checksKey),
         ...checks.tracksFor(_checksKey),
       ];
+
+  /// Résultat du test batterie guidé : ajouté au dernier diagnostic complet.
+  Future<void> saveBatteryTest(BatteryTest t) async {
+    if (t.key != codingKey) return; // autre véhicule choisi entre-temps
+    await checks.addBattery(t, vehicle);
+    notifyListeners();
+  }
 
   Future<void> removeReport(CheckReport r) async {
     await checks.remove(r);

@@ -10,6 +10,7 @@ import '../core/mode06.dart';
 import '../core/obd_parser.dart';
 import '../core/pids.dart';
 import '../core/uds.dart';
+import 'battery_test.dart';
 import 'dtc_database.dart';
 import 'health.dart';
 import 'history.dart';
@@ -23,6 +24,7 @@ enum Area {
   modules('Autres calculateurs'),
   coherence('Ce que la voiture a gardé en mémoire'),
   measures('Mesures comparées aux valeurs normales'),
+  battery('Batterie et alternateur'),
   selfTests('Autotests de la voiture'),
   service('Entretien');
 
@@ -32,13 +34,16 @@ enum Area {
 
 /// Une constatation du bilan.
 class Finding {
-  const Finding(this.area, this.level, this.title, this.detail, {this.value = '', this.normal = ''});
+  const Finding(this.area, this.level, this.title, this.detail, {this.value = '', this.normal = '', this.todo = false});
   final Area area;
   final HealthLevel level;
   final String title;
   final String detail;
   final String value;
   final String normal;
+
+  /// Simple information, mais à faire ou à vérifier un jour (récapitulatif).
+  final bool todo;
 
   Map<String, dynamic> toJson() => {
         'a': area.name,
@@ -47,6 +52,7 @@ class Finding {
         'd': detail,
         if (value.isNotEmpty) 'v': value,
         if (normal.isNotEmpty) 'n': normal,
+        if (todo) 'x': true,
       };
 
   factory Finding.fromJson(Map<String, dynamic> j) => Finding(
@@ -56,7 +62,48 @@ class Finding {
         '${j['d']}',
         value: '${j['v'] ?? ''}',
         normal: '${j['n'] ?? ''}',
+        todo: j['x'] as bool? ?? false,
       );
+}
+
+/// Un tableau de données brutes du rapport : la première ligne est l'en-tête.
+class ReportTable {
+  const ReportTable(this.title, this.rows);
+  final String title;
+  final List<List<String>> rows;
+
+  Map<String, dynamic> toJson() => {'t': title, 'r': rows};
+  factory ReportTable.fromJson(Map<String, dynamic> j) =>
+      ReportTable('${j['t']}', [for (final r in j['r'] as List) [for (final c in r as List) '$c']]);
+}
+
+/// Ce que la prise de diagnostic ne peut pas voir, quelle que soit la voiture.
+const notTestable = <String>[
+  'Capacité réelle de la batterie : le test de tension ne la mesure pas. Un magasin auto peut le faire avec un testeur.',
+  'Usure des plaquettes, des disques et des pneus.',
+  'Embrayage, amortisseurs, rotules et silentblocs : à sentir pendant un essai sur route.',
+  'Compression du moteur, fuites, bruits, carrosserie, traces d\'accident et corrosion.',
+];
+
+/// Test batterie en constatations, et ce qui manque pour conclure.
+({List<Finding> findings, List<String> missing}) batteryPart(BatteryTest? t, Vehicle v) {
+  if (t == null) {
+    return (findings: const [], missing: const ['Batterie et alternateur : test guidé pas fait. Lance « Test batterie et alternateur », il s\'ajoute tout seul à ce rapport.']);
+  }
+  final list = evaluateBattery(rest: t.rest, crankMin: t.crank, running: t.running, loaded: t.loaded, smartCharge: HealthContext(const {}, v).bmwGroup);
+  final skipped = [
+    if (t.rest == null) 'au repos',
+    if (t.crank == null) 'pendant le démarrage',
+    if (t.running == null) 'au ralenti',
+    if (t.loaded == null) 'avec consommateurs',
+  ];
+  return (
+    findings: [for (final b in list) if (b.level != HealthLevel.info) Finding(Area.battery, b.level, b.title, b.advice, value: b.value, normal: b.normal)],
+    missing: [
+      for (final b in list) if (b.level == HealthLevel.info) 'Batterie, ${b.title.toLowerCase()} : ${b.advice}',
+      if (skipped.isNotEmpty) 'Batterie : mesure non faite ${skipped.join(', ')}.',
+    ],
+  );
 }
 
 class CheckReport {
@@ -72,6 +119,8 @@ class CheckReport {
     this.values = const {},
     this.codes = const [],
     this.read = const [],
+    this.inconclusive = const [],
+    this.tables = const [],
   });
 
   final DateTime date;
@@ -84,6 +133,12 @@ class CheckReport {
 
   /// Ce qui n'a pas pu être vérifié : le bilan ne dit rien dessus.
   final List<String> notRead;
+
+  /// Lu, mais pas assez de données pour conclure.
+  final List<String> inconclusive;
+
+  /// Toutes les données brutes du diagnostic, pour le rapport complet.
+  final List<ReportTable> tables;
   final Map<int, double> values;
 
   /// Codes présents, sous la forme « calculateur|code » (moteur OBD : « obd|P0301 »).
@@ -93,6 +148,30 @@ class CheckReport {
   final List<String> read;
 
   String get scoreLabel => HealthScore(score, const []).label;
+
+  /// Récapitulatif, fait majeur : tout ce qui est anormal, plus les indices
+  /// suspects gardés en mémoire (effacement récent, autre VIN…).
+  List<Finding> get major => [for (final f in priorities) if (f.level == HealthLevel.alert || f.area == Area.coherence) f];
+
+  /// Fait mineur : à surveiller, défauts mémorisés, entretien à faire ou à vérifier.
+  List<Finding> get minor => [
+        for (final f in priorities) if (f.level == HealthLevel.warn && f.area != Area.coherence) f,
+        for (final f in findings) if (f.level == HealthLevel.info && f.todo) f,
+      ];
+
+  /// Rien n'a été oublié en silence : non lu, puis pas assez de données.
+  List<String> get untested => [...notRead, ...inconclusive];
+
+  /// Ajoute ou remplace le test batterie dans un bilan déjà fait.
+  CheckReport withBattery(BatteryTest t, Vehicle v) {
+    final b = batteryPart(t, v);
+    final f = [...findings.where((x) => x.area != Area.battery), ...b.findings];
+    return CheckReport(
+      date: date, key: key, label: label, vin: vin, km: km, score: scoreOf(f), findings: f, notRead: notRead,
+      inconclusive: [...inconclusive.where((x) => !x.startsWith('Batterie')), ...b.missing],
+      values: values, codes: codes, read: read, tables: tables,
+    );
+  }
 
   /// À traiter d'abord : anormal, puis à surveiller.
   List<Finding> get priorities => [
@@ -113,6 +192,8 @@ class CheckReport {
         'values': {for (final e in values.entries) '${e.key}': e.value},
         'codes': codes,
         'read': read,
+        'inconclusive': inconclusive,
+        'tables': [for (final t in tables) t.toJson()],
       };
 
   factory CheckReport.fromJson(Map<String, dynamic> j) => CheckReport(
@@ -127,6 +208,8 @@ class CheckReport {
         values: {for (final e in ((j['values'] as Map?) ?? const {}).entries) int.parse('${e.key}'): (e.value as num).toDouble()},
         codes: [for (final x in (j['codes'] as List? ?? const [])) '$x'],
         read: [for (final x in (j['read'] as List? ?? const [])) '$x'],
+        inconclusive: [for (final x in (j['inconclusive'] as List? ?? const [])) '$x'],
+        tables: [for (final t in (j['tables'] as List? ?? const [])) ReportTable.fromJson(Map<String, dynamic>.from(t as Map))],
       );
 }
 
@@ -166,6 +249,8 @@ CheckReport buildFullCheck({
   List<DueItem> due = const [],
   List<String> notRead = const [],
   int? statedKm,
+  BatteryTest? battery,
+  bool hasPrevious = true,
 }) {
   final db = DtcDatabase.instance;
   final out = <Finding>[];
@@ -204,6 +289,7 @@ CheckReport buildFullCheck({
   final present = modules.where((m) => m.present).toList();
   var maxDtcKm = 0;
   String maxDtcWhere = '';
+  final untranslated = <String>{};
   for (final x in present) {
     final m = x.module;
     if (x.error != null) {
@@ -215,6 +301,7 @@ CheckReport buildFullCheck({
       final k = moduleCodeKey(m, d);
       final info = details[k];
       codes.add(k);
+      if (describeModuleDtc(d, sae: info?.saeCode).startsWith('Code constructeur pas')) untranslated.add('${d.code} (${m.name})');
       if ((info?.mileageKm ?? 0) > maxDtcKm) {
         maxDtcKm = info!.mileageKm!;
         maxDtcWhere = m.name;
@@ -239,6 +326,7 @@ CheckReport buildFullCheck({
           if (info?.occurrences != null) 'Apparu ${info!.occurrences} fois.',
           if (duplicate) 'Déjà compté dans les codes du moteur.',
         ].join(' '),
+        todo: !duplicate,
       ));
     }
   }
@@ -303,6 +391,9 @@ CheckReport buildFullCheck({
     out.add(Finding(Area.measures, c.level, c.title, c.advice, value: c.value, normal: c.normal));
   }
 
+  final power = batteryPart(battery != null && battery.validFor(date) ? battery : null, vehicle);
+  out.addAll(power.findings);
+
   // --- Autotests ----------------------------------------------------------------
   var good = 0;
   for (final t in tests) {
@@ -322,18 +413,100 @@ CheckReport buildFullCheck({
     if (d.state == DueState.overdue) {
       out.add(Finding(Area.service, HealthLevel.warn, '${d.item.name} : en retard', dueSummary(d)));
     } else if (d.state == DueState.soon) {
-      out.add(Finding(Area.service, HealthLevel.info, '${d.item.name} : bientôt', dueSummary(d)));
+      out.add(Finding(Area.service, HealthLevel.info, '${d.item.name} : bientôt', dueSummary(d), todo: true));
     }
   }
   if (never.isNotEmpty) {
     out.add(Finding(Area.service, HealthLevel.info, 'À vérifier sur les factures',
-        '${never.map((d) => d.item.name).join(' ; ')}. L\'âge ou le kilométrage de la voiture les demande, mais rien n\'est enregistré dans l\'appli.'));
+        '${never.map((d) => d.item.name).join(' ; ')}. L\'âge ou le kilométrage de la voiture les demande, mais rien n\'est enregistré dans l\'appli.', todo: true));
   }
   if (due.isNotEmpty && due.every((d) => d.state == DueState.ok)) {
     out.add(const Finding(Area.service, HealthLevel.ok, 'Entretien à jour', 'D\'après ce qui est enregistré dans Travaux.'));
   }
 
+  // --- Pas assez de données pour conclure ---------------------------------------
+  final diesel = vehicle.fuel.toLowerCase().contains('diesel');
+  final expected = <String, List<int>>{
+    'Température du moteur': [0x05],
+    'Température d\'huile': [0x5C],
+    'Corrections du mélange': [0x07],
+    'Débit ou pression d\'air': [0x10, 0x0B],
+    if (!diesel) 'Sonde lambda amont': [0x14, 0x24, 0x34],
+    if (!diesel) 'Sonde lambda aval': [0x15],
+    if (diesel) 'Pression d\'injection': [0x23],
+    'Tension du calculateur moteur': [0x42],
+  };
+  final unclear = <String>[
+    ...power.missing,
+    if (values.isNotEmpty)
+      for (final e in expected.entries)
+        if (!e.value.any(values.containsKey)) '${e.key} : la voiture ne donne pas cette mesure.',
+    for (final f in out)
+      if (f.area == Area.measures && f.level == HealthLevel.info && !f.detail.startsWith('Moteur froid')) '${f.title} (${f.value}) : ${f.detail}',
+    for (final m in scan?.mil?.incomplete ?? const <ReadinessMonitor>[]) 'Autotest « ${m.name} » : la voiture ne l\'a pas encore terminé.',
+    if (silent.isNotEmpty && present.isNotEmpty) 'Sans réponse, absents ou injoignables : ${silent.join(', ')}.',
+    if (untranslated.isNotEmpty) 'Numéros de défaut constructeur sans traduction : ${untranslated.join(', ')}.',
+    if (scan != null && scan.kmSinceClear == null && !values.containsKey(0x30)) 'Effacement récent des codes : la voiture ne donne pas cette information.',
+    if (present.isNotEmpty && maxDtcKm == 0) 'Cohérence du kilométrage : aucun défaut daté pour comparer.',
+    if (present.isNotEmpty && moduleVins.length < 2) 'Numéro de châssis des calculateurs : trop peu de réponses pour comparer.',
+    if (km == null) 'Entretien au kilométrage : renseigne le kilométrage dans Mon garage.',
+    if (!hasPrevious) 'Évolution : premier diagnostic complet de cette voiture, rien à comparer.',
+  ];
+
+  // --- Données brutes -------------------------------------------------------------
+  final ff = scan?.freezeFrame;
+  final tables = <ReportTable>[
+    if (values.isNotEmpty)
+      ReportTable('Toutes les mesures', [
+        ['Mesure', 'Dernière', 'Mini', 'Maxi'],
+        for (final p in pidDefs)
+          if (values[p.pid] != null)
+            [
+              p.name,
+              p.format(values[p.pid]!),
+              for (final pick in [math.min<double>, math.max<double>]) p.format((history[p.pid] ?? [values[p.pid]!]).reduce(pick)),
+            ],
+      ]),
+    if (tests.isNotEmpty)
+      ReportTable('Tous les autotests', [
+        ['Autotest', 'Mesuré', 'Mini', 'Maxi', 'Résultat'],
+        for (final t in tests)
+          ['${t.monitorName}, ${t.testName}', t.fmt(t.value), t.fmt(t.min), t.fmt(t.max), !t.passed ? 'Hors limite' : t.margin < 15 ? 'Proche de la limite' : 'Correct'],
+      ]),
+    if ((scan?.mil?.monitors ?? const []).isNotEmpty)
+      ReportTable('Tests antipollution (contrôle technique)', [
+        ['Test', 'État'],
+        for (final m in scan!.mil!.monitors) [m.name, m.complete ? 'Terminé' : 'Pas terminé'],
+      ]),
+    if (ff != null && ff.values.isNotEmpty)
+      ReportTable('État du moteur au moment du défaut${ff.dtc == null ? '' : ' ${ff.dtc}'}', [
+        ['Mesure', 'Valeur'],
+        for (final e in ff.values.entries)
+          if (pidById[e.key] != null) [pidById[e.key]!.name, pidById[e.key]!.format(e.value)],
+      ]),
+    if (modules.isNotEmpty)
+      ReportTable('Tous les calculateurs', [
+        ['Calculateur', 'Réponse', 'Codes', 'Référence', 'VIN'],
+        for (final x in modules)
+          [
+            '${x.module.address} ${x.module.name}',
+            !x.present ? 'Sans réponse' : x.error != null ? 'Codes non lus' : 'Lu',
+            x.present && x.error == null ? '${x.dtcs.length}' : '-',
+            x.partNumber ?? '-',
+            moduleVins[x.module.address] ?? '-',
+          ],
+      ]),
+    if (due.isNotEmpty)
+      ReportTable('Plan d\'entretien', [
+        ['Opération', 'État', 'Détail'],
+        for (final d in due)
+          [d.item.name, d.lastDone == null && d.state == DueState.overdue ? 'À vérifier' : d.state.label, d.lastDone == null ? 'Aucune date enregistrée' : dueSummary(d)],
+      ]),
+  ];
+
   return CheckReport(
+    inconclusive: unclear,
+    tables: tables,
     date: date,
     key: key,
     label: vehicle.label,
@@ -434,14 +607,19 @@ String reportText(CheckReport r, {Vehicle? vehicle, CheckEvolution? evolution}) 
       b.writeln('${i.title} : ${i.check}');
     }
   }
-  if (r.notRead.isNotEmpty) {
+  void recap(String title, Iterable<String> lines, String none) {
     b
       ..writeln()
-      ..writeln('NON VÉRIFIÉ');
-    for (final n in r.notRead) {
-      b.writeln('- $n');
+      ..writeln(title);
+    if (lines.isEmpty) b.writeln(none);
+    for (final l in lines) {
+      b.writeln('- $l');
     }
   }
+
+  recap('RÉCAPITULATIF : MAJEUR, À REGARDER TOUT DE SUITE', r.major.map((f) => f.title), 'Rien dans ce qui a été lu.');
+  recap('RÉCAPITULATIF : MINEUR, À FAIRE', r.minor.map((f) => f.title), 'Rien dans ce qui a été lu.');
+  recap('NON VÉRIFIÉ OU PAS ASSEZ DE DONNÉES', r.untested, 'Tout ce que l\'appli sait lire a répondu.');
   return b.toString().trimRight();
 }
 
@@ -491,6 +669,18 @@ class CheckStore {
   List<CheckReport> _reports = [];
   List<ModuleRead> _reads = [];
 
+  /// Dernier test batterie de chaque véhicule.
+  Map<String, BatteryTest> _battery = {};
+  BatteryTest? batteryFor(String key) => _battery[key];
+
+  /// Garde le test et complète le dernier bilan s'il date de moins d'un jour.
+  Future<void> addBattery(BatteryTest t, Vehicle v) async {
+    _battery[t.key] = t;
+    final i = _reports.indexWhere((r) => r.key == t.key);
+    if (i >= 0 && t.validFor(_reports[i].date)) _reports[i] = _reports[i].withBattery(t, v);
+    await _save();
+  }
+
   /// Du plus récent au plus ancien.
   List<CheckReport> reportsFor(String key) => _reports.where((r) => r.key == key).toList();
 
@@ -516,6 +706,11 @@ class CheckStore {
     try {
       final reports = [for (final r in (j['reports'] as List? ?? const [])) CheckReport.fromJson(Map<String, dynamic>.from(r as Map))];
       final reads = [for (final r in (j['reads'] as List? ?? const [])) ModuleRead.fromJson(Map<String, dynamic>.from(r as Map))];
+      final battery = {
+        for (final x in (j['battery'] as List? ?? const []))
+          '${(x as Map)['key']}': BatteryTest.fromJson(Map<String, dynamic>.from(x)),
+      };
+      _battery = {for (final e in _battery.entries) if (e.key.startsWith(demoPrefix)) e.key: e.value, ...battery};
       _reports = [..._reports.where((r) => r.key.startsWith(demoPrefix)), ...reports];
       _reads = [..._reads.where((r) => r.key.startsWith(demoPrefix)), ...reads];
     } catch (_) {
@@ -549,6 +744,7 @@ class CheckStore {
       await AppStorage.writeJson(fileName, {
         'reports': [for (final r in reports) r.toJson()],
         'reads': [for (final r in reads) r.toJson()],
+        'battery': [for (final t in _battery.values) if (!t.key.startsWith(demoPrefix)) t.toJson()],
       });
     } catch (_) {}
   }

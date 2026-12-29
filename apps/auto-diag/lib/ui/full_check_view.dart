@@ -7,6 +7,7 @@ import '../data/full_check.dart';
 import '../data/health.dart';
 import '../data/history.dart';
 import '../data/known_issues.dart';
+import '../data/check_pdf.dart';
 import '../data/pdf_report.dart';
 import 'health_page.dart';
 import 'layout.dart';
@@ -89,8 +90,7 @@ class _FullCheckViewState extends State<FullCheckView> {
   Future<void> _pdf(CheckReport r, CheckEvolution? evo) async {
     final messenger = ScaffoldMessenger.of(context);
     try {
-      final text = reportText(r, vehicle: widget.state.vehicle, evolution: evo);
-      final path = await savePdf(await buildTextPdf('Diagnostic complet du ${formatDate(r.date)}', text), 'diagnostic_complet');
+      final path = await savePdf(await buildCheckPdf(r, widget.state.vehicle, evolution: evo, tracks: widget.state.allTracks), 'diagnostic_complet');
       if (path.isNotEmpty) await launchUrl(Uri.file(path));
     } catch (e) {
       messenger.showSnackBar(SnackBar(content: Text('PDF impossible : $e')));
@@ -143,7 +143,7 @@ class _FullCheckViewState extends State<FullCheckView> {
             if (todo.length > 6) Text('Et ${todo.length - 6} autre(s) point(s) plus bas.', style: theme.textTheme.bodySmall),
             const SizedBox(height: 12),
             Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
-              OutlinedButton.icon(onPressed: () => _pdf(r, evo), icon: const Icon(Icons.picture_as_pdf), label: const Text('Enregistrer en PDF')),
+              OutlinedButton.icon(onPressed: () => _pdf(r, evo), icon: const Icon(Icons.picture_as_pdf), label: const Text('Rapport complet en PDF')),
               OutlinedButton.icon(
                 onPressed: () => widget.askAssistant('Voici le diagnostic complet de ma voiture.\n\n${reportText(r, evolution: evo)}\n\n'
                     'Explique-moi simplement son état, ce qui est urgent, ce qui peut attendre, et le budget à prévoir.'),
@@ -183,6 +183,14 @@ class _FullCheckViewState extends State<FullCheckView> {
               ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.visibility_outlined), title: Text(k.title), subtitle: Text(k.check)),
           ],
         ),
+      Section(
+        title: 'Non testé ou pas assez de données',
+        subtitle: 'Le bilan ne dit rien de ces points, ni en bien ni en mal.',
+        children: [
+          for (final n in [...r.untested, ...notTestable])
+            ListTile(contentPadding: EdgeInsets.zero, dense: true, leading: const Icon(Icons.help_outline), title: Text(n)),
+        ],
+      ),
     ]);
   }
 }

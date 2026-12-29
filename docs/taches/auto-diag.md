@@ -25,7 +25,7 @@ _(rien)_
 
 - **Mini de 2014 et après** (PR 86, reprise de l'ancien dépôt) : tous les calculateurs, câble ENET, options à repérer, sauvegardes sur le bureau.
 - **Diagnostic complet** (PR 86) : moteur, mesures, autotests, autres calculateurs, effacement récent, cohérence du kilométrage, entretien,
-  évolution et historique des erreurs de chaque calculateur, export PDF.
+  évolution et historique des erreurs de chaque calculateur, test de la batterie, rapport PDF complet avec récapitulatif (majeur, mineur, non testé).
 
 - **En ligne le 23/12** : PR 52, avec la mise en prod groupée du 23/12 ; détail dans les lignes qui suivent.
 - **Documents du véhicule** (PR 52, sans migration) : carte grise, factures, contrôles techniques, assurance… rangés depuis la fiche du véhicule dans les Documents de Nido (module « autodiag », étiquette du véhicule) ; ouvrir, renommer, corbeille ; aussi visibles dans Nido › Documents.

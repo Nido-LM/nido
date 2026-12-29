@@ -16,7 +16,12 @@ String formatDate(DateTime d) {
 
 /// Les polices PDF standard ne couvrent que le jeu Latin-1 étendu (WinAnsi) :
 /// on remplace les quelques caractères hors de ce jeu.
-String _safe(String s) => s
+String pdfSafe(String s) => s
+    .replaceAll('\u202f', '\u00a0')
+    .replaceAll('λ', 'lambda')
+    .replaceAll('Ω', 'ohm')
+    .replaceAll('œ', 'oe')
+    .replaceAll('Œ', 'Oe')
     .replaceAll('’', "'")
     .replaceAll('≈', '~')
     .replaceAll(RegExp('[\u2013\u2014]'), '-')
@@ -59,7 +64,7 @@ Future<List<int>> buildPdf(List<HistoryEntry> entries, {String? title}) async {
       child: pw.Text('Page ${ctx.pageNumber} / ${ctx.pagesCount}', style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey)),
     ),
     build: (ctx) => [
-      pw.Text(_safe(title ?? 'Rapport de diagnostic'), style: pw.TextStyle(fontSize: 20, fontWeight: pw.FontWeight.bold)),
+      pw.Text(pdfSafe(title ?? 'Rapport de diagnostic'), style: pw.TextStyle(fontSize: 20, fontWeight: pw.FontWeight.bold)),
       pw.SizedBox(height: 12),
       if (buildCodeTracks(entries).isNotEmpty) ...[
         pw.Text('Suivi des codes', style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold)),
@@ -70,8 +75,8 @@ Future<List<int>> buildPdf(List<HistoryEntry> entries, {String? title}) async {
             for (final t in buildCodeTracks(entries))
               [
                 t.code,
-                _safe(t.state.label),
-                _safe(t.lastStatus),
+                pdfSafe(t.state.label),
+                pdfSafe(t.lastStatus),
                 t.firstSeen == null ? '' : formatDate(t.firstSeen!),
                 t.lastSeen == null ? '' : formatDate(t.lastSeen!),
                 '${t.timesSeen}',
@@ -91,12 +96,12 @@ Future<List<int>> buildPdf(List<HistoryEntry> entries, {String? title}) async {
           padding: const pw.EdgeInsets.all(8),
           color: PdfColors.blue50,
           child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-            pw.Text(_safe('${e.cleared ? 'Effacement des codes' : 'Diagnostic'} du ${formatDate(e.date)}'),
+            pw.Text(pdfSafe('${e.cleared ? 'Effacement des codes' : 'Diagnostic'} du ${formatDate(e.date)}'),
                 style: pw.TextStyle(fontWeight: pw.FontWeight.bold)),
-            pw.Text(_safe('Véhicule : ${e.vehicleLabel}${e.vin.isNotEmpty ? ' – VIN ${e.vin}' : ''}')),
+            pw.Text(pdfSafe('Véhicule : ${e.vehicleLabel}${e.vin.isNotEmpty ? ' – VIN ${e.vin}' : ''}')),
             pw.Text('Voyant moteur : ${e.milOn ? 'allumé' : 'éteint'}'),
             if (e.kmWithMil != null || e.kmSinceClear != null || (e.battery ?? '').isNotEmpty)
-              pw.Text(_safe([
+              pw.Text(pdfSafe([
                 if (e.kmWithMil != null) 'Km voyant allumé : ${e.kmWithMil}',
                 if (e.kmSinceClear != null) 'Km depuis le dernier effacement : ${e.kmSinceClear}',
                 if ((e.battery ?? '').isNotEmpty) 'Batterie : ${e.battery}',
@@ -107,27 +112,27 @@ Future<List<int>> buildPdf(List<HistoryEntry> entries, {String? title}) async {
         pw.SizedBox(height: 8),
         if (e.codes.isEmpty) pw.Text('Aucun code défaut.'),
         for (final c in e.codes) ...[
-          pw.Text(_safe(db.lookup(c[0]).phrase), style: pw.TextStyle(fontWeight: pw.FontWeight.bold)),
-          pw.Text(_safe('${c[0]} – ${db.lookup(c[0]).title}')),
-          pw.Text(_safe('${c[1]} · ${c.length > 2 ? c[2] : ''}'), style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey700)),
+          pw.Text(pdfSafe(db.lookup(c[0]).phrase), style: pw.TextStyle(fontWeight: pw.FontWeight.bold)),
+          pw.Text(pdfSafe('${c[0]} – ${db.lookup(c[0]).title}')),
+          pw.Text(pdfSafe('${c[1]} · ${c.length > 2 ? c[2] : ''}'), style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey700)),
           if (db.lookup(c[0]).parts.isNotEmpty)
-            pw.Text(_safe('Pièces à vérifier : ${db.lookup(c[0]).parts.join(', ')}'), style: const pw.TextStyle(fontSize: 10)),
+            pw.Text(pdfSafe('Pièces à vérifier : ${db.lookup(c[0]).parts.join(', ')}'), style: const pw.TextStyle(fontSize: 10)),
           pw.SizedBox(height: 6),
         ],
         if (e.freezeFrame.isNotEmpty) ...[
           pw.SizedBox(height: 4),
-          pw.Text(_safe('Données figées${e.freezeDtc != null ? ' (au moment du défaut ${e.freezeDtc})' : ''}'),
+          pw.Text(pdfSafe('Données figées${e.freezeDtc != null ? ' (au moment du défaut ${e.freezeDtc})' : ''}'),
               style: pw.TextStyle(fontWeight: pw.FontWeight.bold)),
           pw.TableHelper.fromTextArray(
             headers: ['Paramètre', 'Valeur'],
-            data: [for (final f in e.freezeFrame.entries) [_safe(f.key), _safe(f.value)]],
+            data: [for (final f in e.freezeFrame.entries) [pdfSafe(f.key), pdfSafe(f.value)]],
             cellStyle: const pw.TextStyle(fontSize: 9),
             headerStyle: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold),
           ),
         ],
         if (e.incompleteMonitors.isNotEmpty) ...[
           pw.SizedBox(height: 4),
-          pw.Text(_safe('Tests antipollution non terminés : ${e.incompleteMonitors.join(', ')}')),
+          pw.Text(pdfSafe('Tests antipollution non terminés : ${e.incompleteMonitors.join(', ')}')),
         ],
         pw.SizedBox(height: 16),
       ],
@@ -146,10 +151,10 @@ Future<List<int>> buildTextPdf(String title, String body) async {
     pageFormat: PdfPageFormat.a4,
     margin: const pw.EdgeInsets.all(36),
     build: (ctx) => [
-      pw.Text(_safe(title), style: pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold)),
+      pw.Text(pdfSafe(title), style: pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold)),
       pw.SizedBox(height: 12),
       for (final line in body.split('\n'))
-        pw.Text(_safe(line),
+        pw.Text(pdfSafe(line),
             style: line.isNotEmpty && !line.contains(':') && line == line.toUpperCase() && line.trim().length > 3
                 ? pw.TextStyle(fontWeight: pw.FontWeight.bold)
                 : null),
