@@ -52,8 +52,9 @@ class _AssistantPageState extends State<AssistantPage> {
       final m = await s.ai.client().listModels();
       if (!mounted) return;
       setState(() => _models = m);
-      if (s.ai.model.isEmpty && m.isNotEmpty) {
-        s.ai.model = m.first;
+      final model = chooseModel(s.ai.kind, s.ai.model, m);
+      if (model != s.ai.model) {
+        s.ai.model = model;
         await s.saveAi(s.ai);
       }
     } catch (e) {

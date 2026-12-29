@@ -365,7 +365,7 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | --- | :-: | :-: | :-: | :-: |
 | [Portail et Nido Core](docs/taches/portail.md) | · | 2 | 10 | 23 |
 | [dIAy (menuiserie)](docs/taches/diay.md) | · | 1 | 13 | 20 |
-| [Auto dIAg (auto et moto)](docs/taches/auto-diag.md) | · | · | 5 | 12 |
+| [Auto dIAg (auto et moto)](docs/taches/auto-diag.md) | · | · | 5 | 13 |
 | [Parley (anglais)](docs/taches/parley.md) | · | 1 | 4 | 7 |
 | [Nido Loisirs (balades moto)](docs/taches/loisirs.md) | · | · | 6 | 7 |
 | [Nido Recettes](docs/taches/recettes.md) | · | · | 5 | 5 |
@@ -376,7 +376,7 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Nido Drive (les fichiers sur la tour)](docs/taches/drive.md) | · | 1 | 6 | · |
 | [Nido IA (discuter avec des agents qui se relaient)](docs/taches/ia.md) | · | 3 | 5 | · |
 | [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 1 | 5 | 16 |
-| **Total** | **0** | **9** | **79** | **111** |
+| **Total** | **0** | **9** | **79** | **112** |
 
 ### 🔨 En cours
 
@@ -479,7 +479,7 @@ _Rien pour l’instant._
 - **Essai sur une vraie Mini F55** : câble Ford (vLinker FS) d'abord, sinon ENET. Lancer le diagnostic complet, puis envoyer le journal
   de Paramètres > Câble. À confirmer : adressage étendu, km et code standard des défauts, repères de température et de charge.
 - **Mini, la suite** : remise à zéro de l'entretien et batterie neuve par la prise, échéances d'entretien lues dans la voiture,
-  mémoire d'infos secondaire, traduction des numéros de défaut BMW. Commandes à vérifier avant de les coder.
+  mémoire d'infos secondaire, codes BMW manquants (habitacle, freins, airbags, radio). Commandes à vérifier avant de les coder.
 - **Codes défaut sur téléphone** : le tableau des pièces est illisible sur un écran étroit, et la barre du haut déborde une fois connecté.
 
 </details>
