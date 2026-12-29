@@ -72,12 +72,59 @@ Les enregistrements CSV et les rapports PDF sont rangés dans `Documents\AutoDia
 |---|---|
 | ELM327 Bluetooth | Appaire-le dans les paramètres Bluetooth de Windows (code 1234 ou 0000). Il apparaît comme un port COM. |
 | ELM327 USB | Branche-le. Installe le pilote CH340 ou FTDI s'il n'apparaît pas. |
-| Câble Ford (interrupteur HS/MS-CAN) | Mets l'interrupteur sur HS-CAN. Il se pilote comme un ELM327 USB. |
+| Câble Ford / FORScan (vLinker FS, ELM327 HS/MS-CAN) | Se pilote comme un ELM327 USB. S'il a un interrupteur, mets-le sur HS-CAN. |
+| Câble ENET (BMW, Mini) | Prise OBD vers prise réseau du PC. La voiture est trouvée toute seule. |
 | KKL « VAG-COM 409.1 » | Expérimental : ligne K seulement (voitures d'avant 2008 environ), connexion en 5 à 10 s. |
 | VCDS HEX-CAN (copie) | Incompatible, car il ne parle que le langage du logiciel VCDS. |
 
 Mets le contact, moteur arrêté, puis clique sur **Se connecter**. La vitesse du port est
 détectée automatiquement.
+
+## Mini (F54 à F60, dont la F55)
+
+- **Tous les calculateurs** : présence, codes défaut et effacement, par ELM327 / vLinker / OBDLink ou câble ENET.
+- **Options cachées** : la liste est prête, mais la position de chaque option dans le codage dépend de la
+  version du calculateur, et aucune liste publique n'a été trouvée. Le logiciel la repère en comparant deux lectures, avant
+  et après avoir changé l'option avec une autre application. Ensuite, l'option a son interrupteur.
+- Seuls l'habitacle, le tableau de bord, l'écran central et le module de toit peuvent être modifiés.
+- Pas encore essayé sur une vraie Mini.
+
+## Diagnostic complet
+
+Diagnostic > Bilan santé > « Lancer le diagnostic complet ». Lecture seule, moteur chaud et au ralenti.
+
+1. **Codes du moteur** : enregistrés, en attente, permanents.
+2. **Mesures** comparées aux valeurs normales. Repères propres aux BMW et Mini : température, charge de batterie pilotée, Valvetronic.
+3. **Autotests** de la voiture, avec leurs limites.
+4. **Autres calculateurs** (Mini, VAG, Ford) : codes, et sur Mini le kilométrage et le code standard de chaque défaut, si la voiture les donne.
+
+Le bilan signale aussi des codes effacés il y a peu, un défaut daté au-delà du compteur, un calculateur qui porte un autre
+VIN, l'entretien en retard, et les points faibles connus du modèle. Ce qui n'a pas pu être lu est listé : la note est alors partielle.
+
+5. **Batterie et alternateur** : le test guidé (repos, démarrage, ralenti, consommateurs) s'ajoute au diagnostic fait dans les 24 heures,
+   avant ou après. Il lit des tensions, pas la capacité restante.
+
+Le PDF (`lib/data/check_pdf.dart`) contient toutes les données lues et finit par un récapitulatif : majeur, mineur, puis non testé
+ou pas assez de données.
+
+### Codes BMW et Mini
+
+`lib/data/dtc_bmw.dart` traduit environ 580 numéros internes et 570 codes P ou U propres à BMW et Mini, surtout pour le moteur.
+Sources : listes OBD BMW publiques et bulletins Mini publiés par la NHTSA. La base complète de BMW est privée : elle n'est pas reprise.
+Les P1xxx, P3xxx et U1xxx ne prennent leur sens BMW que si le véhicule choisi est une BMW ou une Mini.
+
+Les bilans et l'historique des codes de chaque calculateur sont dans `bilans.json`, synchronisé avec le compte. Les essais au
+simulateur n'y vont pas. Règles : `lib/data/full_check.dart` ; captures : `flutter test tool/bilan_captures_test.dart --update-goldens`.
+
+## Sauvegardes du codage
+
+Avant chaque modification, le logiciel écrit sur le bureau un dossier `save_[voiture]` :
+
+- `first save` : la voiture telle qu'elle était, jamais réécrit ;
+- `temporaire` : l'état juste avant la dernière modification ;
+- `toutes les sauvegardes` : l'état après chaque modification, nommé d'après elle (« ajout … », « retrait … »).
+
+Sans sauvegarde, rien n'est écrit. L'onglet Options retrouve ces fichiers et peut les remettre dans la voiture.
 
 ## Limites connues
 

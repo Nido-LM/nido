@@ -32,8 +32,8 @@ void main() {
   test('plan d\'entretien moto avec la chaîne', () {
     final plan = defaultMotoPlan();
     expect(plan.map((p) => p.id), containsAll(['vidange', 'chaine', 'kit_chaine']));
-    expect(MaintenanceStore().planFor('x', moto: true).any((p) => p.id == 'chaine'), isTrue);
-    expect(MaintenanceStore().planFor('x').any((p) => p.id == 'chaine'), isFalse);
+    expect(MaintenanceStore().planFor(Vehicle(kind: 'moto')).any((p) => p.id == 'chaine'), isTrue);
+    expect(MaintenanceStore().planFor(Vehicle()).any((p) => p.id == 'chaine'), isFalse);
     // La chaîne graissée il y a 900 km sur 1 000 : bientôt, pas en retard.
     final v = Vehicle(id: 'm', kind: 'moto', mileage: 10900, year: '2022');
     final jobs = [Job(vehicleId: 'm', title: 'Chaîne', km: 10000, done: true, planItemIds: ['chaine'], date: DateTime(2026, 12, 15))];

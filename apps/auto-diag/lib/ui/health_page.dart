@@ -5,6 +5,7 @@ import '../core/mode06.dart';
 import '../data/battery_test.dart';
 import '../data/health.dart';
 import '../data/history.dart';
+import 'full_check_view.dart';
 import 'layout.dart';
 
 Color levelColor(HealthLevel l) => switch (l) {
@@ -24,13 +25,17 @@ IconData levelIcon(HealthLevel l) => switch (l) {
 /// Bilan santé : note globale, valeurs comparées aux normales, test batterie
 /// et autotests de la voiture.
 class HealthPage extends StatelessWidget {
-  const HealthPage({super.key, required this.state, required this.goToConnection});
+  const HealthPage({super.key, required this.state, required this.goToConnection, required this.askAssistant});
   final AppState state;
   final VoidCallback goToConnection;
+  final void Function(String question) askAssistant;
 
   @override
   Widget build(BuildContext context) {
     final s = state;
+    final reports = s.reports;
+    // Des mesures refaites depuis le dernier diagnostic complet ?
+    final newer = reports.isEmpty || (s.healthAt?.isAfter(reports.first.date) ?? false);
     final theme = Theme.of(context);
     final connected = s.conn == ConnState.connected;
     final v = s.vehicle;
@@ -50,11 +55,14 @@ class HealthPage extends StatelessWidget {
         FilledButton.icon(onPressed: goToConnection, icon: const Icon(Icons.link), label: const Text('Se connecter d\'abord'))
       else ...[
         FilledButton.icon(
+          onPressed: s.busy ? null : () => s.runFullCheck(),
+          icon: const Icon(Icons.fact_check),
+          label: const Text('Lancer le diagnostic complet'),
+        ),
+        OutlinedButton.icon(
           onPressed: s.busy ? null : () => s.sampleHealth(),
-          icon: s.busy
-              ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-              : const Icon(Icons.favorite),
-          label: const Text('Lancer le bilan (12 s)'),
+          icon: const Icon(Icons.favorite),
+          label: const Text('Mesures seules (12 s)'),
         ),
         OutlinedButton.icon(
           onPressed: s.busy ? null : s.readCodes,
@@ -70,8 +78,10 @@ class HealthPage extends StatelessWidget {
     ]);
 
     final left = <Widget>[
-      if (hasData) _ScoreCard(score: score),
-      Section(
+      if (s.checking) FullCheckProgress(state: s) else if (reports.isEmpty) FullCheckIntro(state: s, connected: connected),
+      if (reports.isNotEmpty && !s.checking) FullCheckView(key: ValueKey(reports.first.date), state: s, reports: reports, askAssistant: askAssistant),
+      if (hasData && reports.isEmpty && !s.checking) _ScoreCard(score: score),
+      if (newer && !s.checking) Section(
         title: 'Valeurs comparées aux normales',
         subtitle: 'Pour des repères fiables : moteur chaud, au ralenti, puis en roulant. Ce sont des valeurs générales, pas celles du constructeur.',
         children: [
@@ -176,6 +186,7 @@ class _BatteryTestCardState extends State<_BatteryTestCard> {
   bool _measuring = false;
   double? _rest, _crank, _running, _loaded;
   double? _now;
+  String _key = '';
   String? _error;
 
   static const _steps = [
@@ -229,6 +240,9 @@ class _BatteryTestCardState extends State<_BatteryTestCard> {
         case 3:
           _loaded = await _average(6);
       }
+      if (_step == 0) _key = s.codingKey;
+      await s.saveBatteryTest(BatteryTest(DateTime.now(), _key, rest: _rest, crank: _crank, running: _running, loaded: _loaded));
+      if (!mounted) return;
       setState(() => _step++);
     } catch (e) {
       setState(() => _error = 'Mesure impossible : $e. Si l\'adaptateur s\'est déconnecté au démarrage, la tension est descendue très bas.');
@@ -241,9 +255,10 @@ class _BatteryTestCardState extends State<_BatteryTestCard> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final connected = widget.state.conn == ConnState.connected;
-    final verdicts = evaluateBattery(rest: _rest, crankMin: _crank, running: _running, loaded: _loaded);
+    final verdicts = evaluateBattery(rest: _rest, crankMin: _crank, running: _running, loaded: _loaded, smartCharge: HealthContext(const {}, widget.state.vehicle).bmwGroup);
     return Section(
       title: 'Test batterie et alternateur',
+      subtitle: 'Le résultat s\'ajoute au rapport du diagnostic complet fait le même jour, avant ou après.',
       trailing: _step == 0
           ? null
           : TextButton.icon(

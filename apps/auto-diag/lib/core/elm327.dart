@@ -1,3 +1,4 @@
+import 'enet_transport.dart';
 import 'mode06.dart';
 import 'uds.dart';
 import 'obd_parser.dart';
@@ -63,6 +64,8 @@ class Elm327 {
   String protocolCode = '';
   ProtocolFamily family = ProtocolFamily.can11;
 
+  bool get enet => transport is EnetTransport;
+
   String get protocolLabel => protocolName(protocolCode);
 
   Future<String> _cmd(String c, {Duration timeout = const Duration(seconds: 5)}) async {
@@ -82,7 +85,9 @@ class Elm327 {
     }
     // La première demande déclenche la recherche automatique du protocole.
     final probe = await _cmd('0100', timeout: const Duration(seconds: 15));
-    throwIfElmError(probe);
+    // Par le câble ENET, le moteur peut ne pas répondre aux demandes OBD
+    // standard : la connexion à la passerelle suffit.
+    if (!enet) throwIfElmError(probe);
     protocolCode = (await _cmd('ATDPN')).trim();
     family = protocolFamilyFromDpn(protocolCode);
   }
@@ -90,10 +95,10 @@ class Elm327 {
   /// Tension de la batterie lue par l'adaptateur (ex. « 12.4V »).
   Future<String> batteryVoltage() async => (await _cmd('ATRV')).trim();
 
-  Future<EcuMessages?> _request(String c, {Duration timeout = const Duration(seconds: 8)}) async {
+  Future<EcuMessages?> _request(String c, {Duration timeout = const Duration(seconds: 8), bool extended = false}) async {
     final raw = await _cmd(c, timeout: timeout);
     try {
-      return parseResponse(raw, family);
+      return parseResponse(raw, family, extended: extended);
     } on ObdException catch (e) {
       if (e.noData) return null;
       rethrow;
@@ -294,7 +299,16 @@ class Elm327 {
   bool get canUds => family == ProtocolFamily.can11;
 
   Future<void> _target(UdsModule m) async {
-    for (final c in ['ATSH${m.txHex}', 'ATCRA${m.rxHex}', 'ATFCSH${m.txHex}', 'ATFCSD300000', 'ATFCSM1', 'ATSTFF']) {
+    final ext = m.ext == null ? null : hexOf([m.ext!]);
+    for (final c in [
+      'ATSH${m.txHex}',
+      'ATCRA${m.rxHex}',
+      'ATFCSH${m.txHex}',
+      'ATFCSD${ext ?? ''}300000',
+      'ATFCSM1',
+      if (ext != null) 'ATCEA$ext',
+      'ATSTFF',
+    ]) {
       final r = await _cmd(c);
       if (r.contains('?')) {
         throw ObdException('L\'adaptateur refuse la commande $c : c\'est probablement une copie d\'ELM327 trop limitée pour les autres calculateurs.');
@@ -304,7 +318,7 @@ class Elm327 {
 
   /// Revient au dialogue OBD standard avec le moteur.
   Future<void> restoreObd() async {
-    for (final c in ['ATCRA', 'ATFCSM0', 'ATSH7DF', 'ATST32']) {
+    for (final c in ['ATCEA', 'ATCRA', 'ATFCSM0', 'ATSH7DF', 'ATST32']) {
       await _cmd(c);
     }
   }
@@ -313,7 +327,11 @@ class Elm327 {
   /// (null s'il ne répond pas). Gère « réponse en attente » (7F xx 78).
   Future<List<int>?> _uds(UdsModule m, String req) async {
     for (var attempt = 0; attempt < 3; attempt++) {
-      final msgs = await _request(req, timeout: const Duration(seconds: 4));
+      // Une demande trop longue pour une trame est découpée par le logiciel :
+      // un ELM327 ne sait pas le faire.
+      final msgs = m.isBmw && !enet && req.length > 12
+          ? await _sendLong(m, bytesOf(req))
+          : await _request(req, timeout: const Duration(seconds: 4), extended: m.isBmw);
       if (msgs == null) return null;
       final list = msgs[m.rxHex] ?? [for (final l in msgs.values) ...l];
       final resp = list.lastWhere((x) => x.isNotEmpty, orElse: () => const []);
@@ -326,12 +344,58 @@ class Elm327 {
     return null;
   }
 
+  /// Envoi d'une longue demande BMW / Mini en plusieurs trames (ISO 15765-2).
+  /// Si une trame se perd, le calculateur rejette tout le message.
+  Future<EcuMessages?> _sendLong(UdsModule m, List<int> data) async {
+    final ext = m.ext!;
+    String frame(List<int> b) => hexOf([ext, ...b, ...List.filled(7 - b.length, 0)]);
+    Future<void> at(String c) async {
+      if ((await _cmd(c)).contains('?')) {
+        throw ObdException('L\'adaptateur refuse la commande $c : il ne peut pas écrire dans cette voiture. Utilise un câble ENET ou un OBDLink.');
+      }
+    }
+
+    try {
+      for (final c in ['ATCEA', 'ATCAF0', 'ATAL', 'ATAT0', 'ATST32']) {
+        await at(c);
+      }
+      final first = await _cmd(frame([0x10 | data.length >> 8, data.length & 0xFF, ...data.take(5)]));
+      // Accord du calculateur : « 640 F1 30 taille-de-bloc délai ».
+      final fc = RegExp('${m.rxHex} F1 3([0-2]) ([0-9A-F]{2}) ([0-9A-F]{2})').firstMatch(first.toUpperCase());
+      if (fc == null || fc[1] != '0') throw ObdException('Le calculateur n\'a pas accepté le début du message : rien n\'a été écrit.');
+      final block = int.parse(fc[2]!, radix: 16);
+      final st = int.parse(fc[3]!, radix: 16);
+      final gap = Duration(milliseconds: st <= 0x7F ? st : 1);
+      // Réponses non attendues entre deux trames : attente courte.
+      if (block == 0) await at('ATST04');
+      var seq = 1;
+      for (var i = 5; i < data.length; i += 6) {
+        final last = i + 6 >= data.length;
+        if (last) await at('ATSTFF');
+        await Future<void>.delayed(gap);
+        final f = frame([0x20 | (seq & 0x0F), ...data.skip(i).take(6)]);
+        if (last) return await _request(f, timeout: const Duration(seconds: 8), extended: true);
+        final r = await _cmd(f);
+        if (block != 0 && seq % block == 0 && !RegExp('${m.rxHex} F1 30').hasMatch(r.toUpperCase())) {
+          throw ObdException('Message interrompu par le calculateur : rien n\'a été écrit.');
+        }
+        seq++;
+      }
+      return null;
+    } finally {
+      for (final c in ['ATCAF1', 'ATAT1', 'ATSTFF', 'ATCEA${hexOf([ext])}']) {
+        await _cmd(c);
+      }
+    }
+  }
+
   static String _ascii(List<int> b) => String.fromCharCodes(b.where((c) => c >= 0x20 && c < 0x7F)).trim();
 
   /// Interroge un calculateur : présence, référence, codes défaut.
   Future<ModuleScan> scanModule(UdsModule m) async {
     try {
       await _target(m);
+      if (m.isBmw) return await _scanBmw(m);
       final id = await _uds(m, '22F187');
       if (id == null) return ModuleScan(m);
       final part = id[0] == 0x62 && id.length > 3 ? _ascii(id.sublist(3)) : null;
@@ -344,6 +408,100 @@ class Elm327 {
     } on ObdException catch (e) {
       if (e.noData) return ModuleScan(m);
       rethrow;
+    }
+  }
+
+  /// BMW / Mini : présence, puis défauts en attente ou confirmés (masque 0C ;
+  /// FF renverrait aussi tous les tests pas encore faits).
+  Future<ModuleScan> _scanBmw(UdsModule m) async {
+    final svk = await _uds(m, '22F101');
+    if (svk == null) return ModuleScan(m);
+    final cafd = svk[0] == 0x62 && svk.length > 3 ? parseCafd(svk.sublist(3)) : null;
+    final part = cafd == null ? null : 'CAFD $cafd';
+    final r = await _uds(m, '19020C');
+    if (r == null) return ModuleScan(m, present: true, partNumber: part, error: 'Pas de réponse à la lecture des codes.');
+    if (r[0] == 0x7F) {
+      return ModuleScan(m, present: true, partNumber: part, error: 'Lecture refusée : ${nrcText(r.length > 2 ? r[2] : 0)}.');
+    }
+    return ModuleScan(m, present: true, partNumber: part, dtcs: parseUdsDtcs(r, bmw: true));
+  }
+
+  /// Plage explorée la première fois pour trouver les blocs de codage.
+  static final bmwBlockIds = [for (var i = 0x3000; i <= 0x30FF; i++) i.toRadixString(16).toUpperCase()];
+
+  /// Lit les blocs de codage d'un calculateur BMW / Mini. Toute erreur
+  /// interrompt la lecture : une sauvegarde partielle serait trompeuse.
+  Future<Map<String, List<int>>> readBlocks(UdsModule m, Iterable<String> ids, {void Function(int done)? progress}) async {
+    await _target(m);
+    final out = <String, List<int>>{};
+    var n = 0;
+    for (final id in ids) {
+      final r = await _uds(m, '22$id') ?? await _uds(m, '22$id');
+      if (r == null) throw ObdException('${m.name} : plus de réponse pendant la lecture du codage (bloc $id). Relance la lecture.');
+      if (r[0] == 0x62 && r.length > 3) {
+        out[id] = r.sublist(3);
+      } else if (r[0] == 0x7F && r.length > 2 && !const {0x31, 0x33}.contains(r[2])) {
+        // 31 : bloc inexistant, 33 : bloc protégé. Le reste est une vraie erreur.
+        throw ObdException('${m.name} : lecture du bloc $id refusée (${nrcText(r[2])}).');
+      }
+      progress?.call(++n);
+    }
+    return out;
+  }
+
+  Future<ModuleIdentity?> readBmwIdentity(UdsModule m, {Iterable<String>? ids, void Function(int done)? progress}) async {
+    await _target(m);
+    final svk = await _uds(m, '22F101');
+    if (svk == null) return null;
+    return ModuleIdentity(m,
+        cafd: svk[0] == 0x62 && svk.length > 3 ? parseCafd(svk.sublist(3)) : null,
+        blocks: miniWritable.contains(m.address) ? await readBlocks(m, ids ?? bmwBlockIds, progress: progress) : const {});
+  }
+
+  /// Écrit un bloc de codage BMW / Mini, puis le relit pour vérifier.
+  Future<String?> writeBlock(UdsModule m, String id, List<int> data) async {
+    if (!m.isBmw || !miniWritable.contains(m.address)) return 'Ce calculateur est en lecture seule.';
+    await _target(m);
+    final now = await _uds(m, '22$id');
+    if (now == null || now[0] != 0x62 || now.length != data.length + 3) {
+      return 'Le bloc $id ne correspond pas à cette voiture : rien n\'a été écrit.';
+    }
+    // Session étendue, puis session de codage si le calculateur l'exige.
+    List<int>? r;
+    for (final session in ['1003', '1041']) {
+      final s = await _uds(m, session);
+      if (s == null || s[0] != 0x50) continue;
+      r = await _uds(m, '2E$id${hexOf(data)}');
+      if (r == null || r[0] != 0x7F || !const {0x7E, 0x7F}.contains(r.length > 2 ? r[2] : 0)) break;
+    }
+    final back = await _uds(m, '22$id');
+    if (back != null && back[0] == 0x62 && hexOf(back.sublist(3)) == hexOf(data)) return null;
+    if (r != null && r[0] == 0x7F) return 'Écriture refusée : ${nrcText(r.length > 2 ? r[2] : 0)}.';
+    return r == null ? 'Le calculateur n\'a pas confirmé l\'écriture.' : 'La relecture ne correspond pas à ce qui a été écrit.';
+  }
+
+  /// Redémarre un calculateur pour qu'il applique son nouveau codage.
+  Future<void> resetModule(UdsModule m) async {
+    try {
+      await _target(m);
+      await _uds(m, '1101');
+    } on ObdException {
+      // Sans effet sur l'écriture : couper puis remettre le contact suffit.
+    }
+  }
+
+  /// VIN demandé à la passerelle d'une BMW ou d'une Mini.
+  Future<String?> readBmwVin() async {
+    final gateway = miniModules.firstWhere((m) => m.address == '10');
+    try {
+      await _target(gateway);
+      final r = await _uds(gateway, '22F190');
+      if (r == null || r[0] != 0x62 || r.length < 20) return null;
+      return _ascii(r.sublist(3));
+    } on ObdException {
+      return null;
+    } finally {
+      await restoreObd();
     }
   }
 
@@ -402,15 +560,23 @@ class Elm327 {
       if ((ext == null || ext[0] == 0x7F) && (snap == null || snap[0] == 0x7F)) {
         return DtcDetails(error: 'Ce calculateur ne donne pas de détails pour ce code.');
       }
+      final bmw = m.isBmw && snap != null ? parseBmwSnapshot(snap) : null;
       return DtcDetails(
-        occurrences: ext == null ? null : parseOccurrences(ext),
-        mileageKm: snap == null ? null : parseSnapshotMileage(snap),
+        saeCode: bmw?.sae,
+        occurrences: ext == null || m.isBmw ? null : parseOccurrences(ext),
+        mileageKm: m.isBmw ? bmw?.km : snap == null ? null : parseSnapshotMileage(snap),
         extendedRaw: ext == null || ext[0] == 0x7F ? '' : hexOf(ext),
         snapshotRaw: snap == null || snap[0] == 0x7F ? '' : hexOf(snap),
       );
     } on ObdException catch (e) {
       return DtcDetails(error: e.message);
     }
+  }
+
+  /// VIN enregistré dans un calculateur (identifiant standard F190), ou null.
+  Future<String?> readModuleVin(UdsModule m) async {
+    final v = (await readUdsText(m, 'F190'))?.toUpperCase();
+    return v != null && RegExp(r'^[A-HJ-NPR-Z0-9]{17}$').hasMatch(v) ? v : null;
   }
 
   /// Lit une valeur brute d'un calculateur (identifiant de donnée sur 4 caractères).

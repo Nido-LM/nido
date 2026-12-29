@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:auto_diag/data/desktop_backup.dart';
 import 'package:auto_diag/data/vag_options.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -83,6 +84,7 @@ void main() {
     TestWidgetsFlutterBinding.ensureInitialized();
     SharedPreferences.setMockInitialValues({});
     AppStorage.override = await Directory.systemTemp.createTemp('autodiag_coding');
+    DesktopBackups.desktopOverride = await Directory.systemTemp.createTemp('autodiag_bureau');
     final s = AppState();
     await s.load();
     s.setCable(CableType.simulator);

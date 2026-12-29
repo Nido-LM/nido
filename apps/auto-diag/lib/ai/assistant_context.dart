@@ -1,6 +1,7 @@
 import '../core/elm327.dart';
 import '../core/mode06.dart';
 import '../core/pids.dart';
+import '../data/full_check.dart';
 import '../data/health.dart';
 import '../data/dtc_database.dart';
 import '../data/history.dart';
@@ -20,6 +21,7 @@ String buildSystemPrompt({
   Map<int, double> liveValues = const {},
   Map<int, List<double>> liveHistory = const {},
   List<MonitorTest> monitorTests = const [],
+  CheckReport? report,
 }) {
   final db = DtcDatabase.instance;
   final b = StringBuffer()
@@ -109,6 +111,12 @@ String buildSystemPrompt({
     b.writeln('Quand la question porte sur un symptôme (broute, fume, consomme, manque de puissance…), '
         'appuie-toi sur ces valeurs : cite celles qui sont anormales ou normales et ce qu\'elles indiquent. '
         'Si une mesure moteur chaud ou en roulant serait plus parlante, dis-le.');
+  }
+  if (report != null) {
+    b.writeln();
+    b.writeln('DERNIER DIAGNOSTIC COMPLET (${report.date.day}/${report.date.month}/${report.date.year})');
+    b.writeln(reportText(report));
+    b.writeln('Ne présente jamais comme sain ce qui figure dans NON VÉRIFIÉ.');
   }
   if (monitorTests.isNotEmpty) {
     b.writeln();

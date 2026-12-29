@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../app_state.dart';
 import 'codes_page.dart';
+import '../core/uds.dart';
 import 'health_page.dart';
+import 'mini_options_page.dart';
 import 'modules_page.dart';
 import 'options_page.dart';
 import 'live_page.dart';
@@ -39,10 +41,10 @@ class DiagnosticPage extends StatelessWidget {
             children: [
               CodesPage(state: state, goToConnection: goToConnection, askAssistant: askAssistant),
               LivePage(state: state, goToConnection: goToConnection),
-              HealthPage(state: state, goToConnection: goToConnection),
+              HealthPage(state: state, goToConnection: goToConnection, askAssistant: askAssistant),
               ModulesPage(state: state, goToConnection: goToConnection, askAssistant: askAssistant),
               PerformancePage(state: state, goToConnection: goToConnection),
-              if (showOptions) OptionsPage(state: state),
+              if (showOptions) isMini(state.vehicle.make) ? MiniOptionsPage(state: state) : OptionsPage(state: state),
             ],
           ),
         ),

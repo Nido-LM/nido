@@ -18,5 +18,10 @@
 	<!-- Rapports PDF et enregistrements choisis par l'utilisateur -->
 	<key>com.apple.security.files.user-selected.read-write</key>
 	<true/>
+	<!-- Dossier save_ des sauvegardes de codage, sur le bureau -->
+	<key>com.apple.security.temporary-exception.files.home-relative-path.read-write</key>
+	<array>
+		<string>/Desktop/</string>
+	</array>
 </dict>
 </plist>

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../app_state.dart';
 import '../core/uds.dart';
@@ -123,7 +124,8 @@ class ModulesPage extends StatelessWidget {
         Text(
           'Compatible : $supportedMakesText. '
           'Les VAG plus anciens utilisent un protocole qu\'un ELM327 ne sait pas parler. Sur Ford, le tableau de bord et '
-          'l\'habitacle sont souvent sur le réseau lent, joignable seulement avec un câble à commutateur.',
+          'l\'habitacle sont souvent sur le réseau lent, joignable seulement avec un câble à commutateur. '
+          'Sur Mini, la première lecture prend quelques minutes : le logiciel copie tout le codage pour les sauvegardes.',
           style: theme.textTheme.bodyMedium,
         ),
         const SizedBox(height: 8),
@@ -201,14 +203,26 @@ class _ModuleCard extends StatelessWidget {
                     icon: const Icon(Icons.info_outline, size: 18),
                     label: const Text('Détails (apparitions, km)'),
                   ),
-                  TextButton.icon(
+                  // L'aide à la réparation part d'un code standard (P0xxx…).
+                  if (!d.bmw) TextButton.icon(
                     onPressed: () => onRepair(d),
                     icon: const Icon(Icons.healing_outlined, size: 18),
                     label: const Text('Aide à la réparation'),
                   ),
                 ]),
                 const SizedBox(height: 4),
-                Text('${ModulesPage.describe(d)} : ${d.faultType}.', style: theme.textTheme.bodyLarge),
+                if (d.bmw && DtcDatabase.instance.lookup(d.base).exact) ...[
+                  Text(DtcDatabase.instance.lookup(d.base).phrase, style: theme.textTheme.bodyLarge),
+                  Text(ModulesPage.describe(d), style: theme.textTheme.bodyMedium),
+                  Text('Pièces à vérifier : ${DtcDatabase.instance.lookup(d.base).parts.join(', ')}', style: theme.textTheme.bodySmall),
+                ] else
+                  Text('${ModulesPage.describe(d)} : ${d.faultType}.', style: theme.textTheme.bodyLarge),
+                if (d.bmw && !DtcDatabase.instance.lookup(d.base).exact)
+                  TextButton.icon(
+                    onPressed: () => launchUrl(Uri.https('www.google.com', '/search', {'q': 'BMW Mini "${d.code}" fault code'}), mode: LaunchMode.externalApplication),
+                    icon: const Icon(Icons.search, size: 18),
+                    label: const Text('Chercher ce code sur Internet'),
+                  ),
               ]),
             ),
           const SizedBox(height: 12),
@@ -252,6 +266,8 @@ Future<void> showDtcDetails(BuildContext context, AppState s, UdsModule m, UdsDt
           if (r == null || r.error != null)
             Text(r?.error ?? s.error ?? 'Lecture impossible.')
           else ...[
+            if (r.saeCode != null)
+              Text('Code standard : ${r.saeCode}, ${DtcDatabase.instance.lookup(r.saeCode!).title}'),
             Text('Nombre d\'apparitions : ${r.occurrences ?? 'non fourni'}'),
             Text('Kilométrage au moment du défaut : ${r.mileageKm != null ? '${r.mileageKm} km' : 'non fourni'}'),
             const SizedBox(height: 12),
@@ -263,7 +279,9 @@ Future<void> showDtcDetails(BuildContext context, AppState s, UdsModule m, UdsDt
             ),
             const SizedBox(height: 8),
             Text(
-              'L\'interprétation des apparitions et du kilométrage suit le format VAG le plus courant : à confirmer sur ta voiture.',
+              m.isBmw
+                  ? 'Kilométrage et code standard lus au format BMW / Mini : à confirmer sur ta voiture.'
+                  : 'L\'interprétation des apparitions et du kilométrage suit le format VAG le plus courant : à confirmer sur ta voiture.',
               style: Theme.of(ctx).textTheme.bodySmall,
             ),
           ],

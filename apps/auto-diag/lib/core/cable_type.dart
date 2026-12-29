@@ -15,9 +15,9 @@ enum CableType {
     defaultBaud: 38400,
   ),
   fordElm327(
-    'Câble Ford (ELM327 avec interrupteur HS/MS-CAN)',
-    'Laisse l\'interrupteur sur HS-CAN pour le moteur. Ce câble se pilote '
-        'comme un ELM327 USB.',
+    'Câble Ford / FORScan (vLinker FS, ELM327 HS/MS-CAN)',
+    'Se pilote comme un ELM327 USB, et sert aussi pour les autres marques. '
+        'S\'il a un interrupteur, laisse-le sur HS-CAN. Le vLinker FS commute tout seul.',
     supported: true,
     defaultBaud: 38400,
   ),
@@ -29,6 +29,14 @@ enum CableType {
         'le pilote FTDI ou CH340 si le port n\'apparaît pas.',
     supported: true,
     defaultBaud: 10400,
+  ),
+  enet(
+    'Câble ENET (BMW et Mini, prise réseau)',
+    'Branche le câble sur la prise OBD et sur la prise réseau du PC (ou un adaptateur '
+        'USB vers Ethernet), puis mets le contact. La voiture est trouvée toute seule. '
+        'Seulement pour les BMW et Mini d\'environ 2008 et après.',
+    supported: true,
+    defaultBaud: 0,
   ),
   hexCanVcds(
     'Câble VCDS HEX-CAN (copie)',
@@ -52,7 +60,7 @@ enum CableType {
   final bool supported;
   final int defaultBaud;
 
-  bool get usesSerialPort => supported && this != CableType.simulator;
+  bool get usesSerialPort => supported && this != CableType.simulator && this != CableType.enet;
 }
 
 /// Vitesses essayées tour à tour quand la vitesse n'est pas connue.

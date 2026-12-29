@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../app_state.dart';
 import '../core/uds.dart';
 import '../data/vag_options.dart';
+import 'backup_card.dart';
 import 'layout.dart';
 
 String _date(DateTime d) =>
@@ -338,6 +339,7 @@ class _OptionsPageState extends State<OptionsPage> {
             ),
           ),
         ]),
+        BackupsSection(state: s),
         Section(
           title: 'Pas encore possible',
           subtitle: 'Ces réglages dépendent de la version exacte de chaque calculateur et ne peuvent pas être écrits de façon sûre avec un ELM327.',
@@ -387,6 +389,7 @@ class _OptionsPageState extends State<OptionsPage> {
       ],
       right: [
         _backupCard(theme),
+        BackupsSection(state: s),
         Section(
           title: 'Fonctions spéciales',
           children: [

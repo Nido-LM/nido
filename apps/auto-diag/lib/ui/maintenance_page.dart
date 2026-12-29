@@ -72,7 +72,7 @@ class MaintenancePage extends StatelessWidget {
         .where((t) => t.vehicleKey == HistoryEntry.keyFor(v))
         .where((t) => t.state == TrackState.active || t.state == TrackState.returned)
         .toList();
-    final plan = state.maintenance.planFor(v.id, moto: v.isMoto);
+    final plan = state.maintenance.planFor(v);
     final jobs = state.maintenance.jobsFor(v.id);
     final due = computeDue(v, plan, jobs);
     final planned = jobs.where((j) => !j.done).toList();
@@ -293,7 +293,7 @@ class MaintenancePage extends StatelessWidget {
         actions: [
           TextButton(
             onPressed: () async {
-              await state.savePlan(state.vehicle.isMoto ? defaultMotoPlan() : defaultPlan());
+              await state.savePlan(defaultPlanFor(state.vehicle));
               if (ctx.mounted) Navigator.pop(ctx, false);
             },
             child: const Text('Valeurs par défaut'),

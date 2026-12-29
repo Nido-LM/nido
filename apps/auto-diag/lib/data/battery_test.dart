@@ -23,7 +23,7 @@ int restChargePercent(double v) {
   return 0;
 }
 
-List<BatteryVerdict> evaluateBattery({double? rest, double? crankMin, double? running, double? loaded}) {
+List<BatteryVerdict> evaluateBattery({double? rest, double? crankMin, double? running, double? loaded, bool smartCharge = false}) {
   final out = <BatteryVerdict>[];
   if (rest != null) {
     final pct = restChargePercent(rest);
@@ -39,7 +39,11 @@ List<BatteryVerdict> evaluateBattery({double? rest, double? crankMin, double? ru
               : 'Batterie déchargée : recharge-la avant de conclure. Si elle se vide encore, cherche une consommation à l\'arrêt.',
     ));
   }
-  if (crankMin != null) {
+  if (crankMin != null && rest != null && crankMin > rest - 0.3) {
+    // Pas de chute de tension : le démarreur n'a pas tourné pendant la mesure.
+    out.add(BatteryVerdict('Pendant le démarrage', 'aucune baisse vue', 'plus de 10 V', HealthLevel.info,
+        'Le démarrage n\'a pas été capté : recommence le test et démarre dans les 5 secondes.'));
+  } else if (crankMin != null) {
     out.add(BatteryVerdict(
       'Pendant le démarrage',
       'minimum ${_v(crankMin)}',
@@ -52,7 +56,19 @@ List<BatteryVerdict> evaluateBattery({double? rest, double? crankMin, double? ru
               : 'Batterie faible (ou démarreur qui force) : prévois son remplacement.',
     ));
   }
-  if (running != null) {
+  if (running != null && smartCharge) {
+    out.add(BatteryVerdict(
+      'Charge au ralenti',
+      _v(running),
+      '12,3 à 15,3 V (charge pilotée)',
+      running < 11.9 || running > 15.6 ? HealthLevel.alert : running < 12.3 || running > 15.3 ? HealthLevel.warn : HealthLevel.ok,
+      running < 12.3
+          ? 'Tension basse moteur tournant : regarde surtout la mesure avec consommateurs.'
+          : running > 15.3
+              ? 'Tension élevée : régulateur d\'alternateur à vérifier.'
+              : 'Correct pour une voiture qui fait varier la charge.',
+    ));
+  } else if (running != null) {
     out.add(BatteryVerdict(
       'Charge au ralenti',
       _v(running),
@@ -81,3 +97,21 @@ List<BatteryVerdict> evaluateBattery({double? rest, double? crankMin, double? ru
 
 /// Lit « 12.6V » → 12.6.
 double? parseVolt(String s) => double.tryParse(RegExp(r'\d+[.,]\d+').firstMatch(s)?.group(0)?.replaceAll(',', '.') ?? '');
+
+/// Un test batterie guidé, gardé pour le diagnostic complet.
+class BatteryTest {
+  BatteryTest(this.date, this.key, {this.rest, this.crank, this.running, this.loaded});
+  final DateTime date;
+  final String key;
+  final double? rest, crank, running, loaded;
+
+  /// Assez récent pour figurer dans un diagnostic fait à [d].
+  bool validFor(DateTime d) => d.difference(date).abs() < const Duration(hours: 24);
+
+  Map<String, dynamic> toJson() => {'date': date.toIso8601String(), 'key': key, 'rest': rest, 'crank': crank, 'running': running, 'loaded': loaded};
+
+  factory BatteryTest.fromJson(Map<String, dynamic> j) {
+    double? d(String k) => (j[k] as num?)?.toDouble();
+    return BatteryTest(DateTime.parse(j['date'] as String), '${j['key']}', rest: d('rest'), crank: d('crank'), running: d('running'), loaded: d('loaded'));
+  }
+}

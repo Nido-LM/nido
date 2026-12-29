@@ -12,6 +12,13 @@ class CodingChange {
   final String label;
   final DateTime at;
 
+  /// Blocs touchés. Une seule valeur sans nom : codage long VAG (0600).
+  static Map<String, String> decode(String s) => s.contains('=')
+      ? {for (final p in s.split(';')) p.split('=').first: p.split('=').last}
+      : {'0600': s};
+  static String encode(Map<String, String> b) =>
+      b.length == 1 && b.containsKey('0600') ? b['0600']! : b.entries.map((e) => '${e.key}=${e.value}').join(';');
+
   Map<String, dynamic> toJson() => {'a': address, 'b': before, 'n': after, 'l': label, 't': at.toIso8601String()};
   factory CodingChange.fromJson(Map<String, dynamic> j) => CodingChange(
       j['a'] as String, j['b'] as String, j['n'] as String, j['l'] as String? ?? '', DateTime.tryParse(j['t'] as String? ?? '') ?? DateTime.now());
@@ -26,6 +33,15 @@ class CodingRecord {
   List<CodingChange> changes = [];
 
   bool get hasBackup => originalAt != null;
+
+  /// Tout le codage d'origine d'un calculateur, bloc par bloc.
+  Map<String, String> originalBlocks(String address) {
+    final o = original[address];
+    if (o == null) return const {};
+    if (o['blocks'] is Map) return Map<String, String>.from(o['blocks'] as Map);
+    final c = o['coding'] as String? ?? ''; // sauvegardes d'avant les Mini
+    return c.isEmpty ? const {} : {'0600': c};
+  }
 
   /// Codage d'origine d'un calculateur (hexadécimal).
   String? originalCoding(String address) => original[address]?['coding'] as String?;
@@ -67,7 +83,16 @@ class CodingStore {
   /// datée est aussi écrite à part pour ne jamais la perdre.
   Future<void> saveOriginal(String vehicleKey, List<Map<String, dynamic>> modules) async {
     final r = recordFor(vehicleKey);
-    if (r.hasBackup) return;
+    if (r.hasBackup) {
+      // Calculateur absent de la première lecture : ajouté, sans toucher aux autres.
+      final missing = modules.where((m) => !r.original.containsKey(m['address'])).toList();
+      if (missing.isEmpty) return;
+      for (final m in missing) {
+        r.original[m['address'] as String] = m;
+      }
+      await save();
+      return;
+    }
     r
       ..originalAt = DateTime.now()
       ..original = {for (final m in modules) m['address'] as String: m};

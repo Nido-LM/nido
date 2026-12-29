@@ -15,7 +15,18 @@ _(rien)_
 - **Modèle 3D du véhicule** (piste gardée de côté) : la refonte utilise la photo, un modèle 3D par modèle de véhicule n'existe pas gratuitement.
 - **Essai du pont OBD de l'appli mère sur une vraie voiture** : le branchement par l'appli mère (Bluetooth classique, Bluetooth basse consommation, USB, câble KKL) est codé mais n'a pas encore été essayé en vrai. Le câble KKL n'a jamais été essayé sur une voiture.
 
+- **Essai sur une vraie Mini F55** : câble Ford (vLinker FS) d'abord, sinon ENET. Lancer le diagnostic complet, puis envoyer le journal
+  de Paramètres > Câble. À confirmer : adressage étendu, km et code standard des défauts, repères de température et de charge.
+- **Mini, la suite** : remise à zéro de l'entretien et batterie neuve par la prise, échéances d'entretien lues dans la voiture,
+  mémoire d'infos secondaire, codes BMW manquants (habitacle, freins, airbags, radio). Commandes à vérifier avant de les coder.
+- **Codes défaut sur téléphone** : le tableau des pièces est illisible sur un écran étroit, et la barre du haut déborde une fois connecté.
+
 ## Terminé
+
+- **Mini de 2014 et après** (PR 86, reprise de l'ancien dépôt) : tous les calculateurs, câble ENET, codes BMW et Mini en français,
+  options réglables directement (Start & Stop, feux de virage…) ou à repérer, sauvegardes sur le bureau.
+- **Diagnostic complet** (PR 86) : moteur, mesures, autotests, autres calculateurs, effacement récent, cohérence du kilométrage, entretien,
+  évolution et historique des erreurs de chaque calculateur, test de la batterie, rapport PDF complet avec récapitulatif (majeur, mineur, non testé).
 
 - **Google Gemini réparé dans l'assistant** (PR 88) : la clé rangée dans Nido est utilisée d'office, le modèle choisi sait discuter, les erreurs de Google sont lisibles.
 - **En ligne le 23/12** : PR 52, avec la mise en prod groupée du 23/12 ; détail dans les lignes qui suivent.
