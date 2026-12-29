@@ -374,8 +374,8 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Nido Banque (version de test)](docs/taches/banque.md) | · | · | 6 | 6 |
 | [Nido Drive (les fichiers sur la tour)](docs/taches/drive.md) | · | 1 | 6 | · |
 | [Nido IA (discuter avec des agents qui se relaient)](docs/taches/ia.md) | · | 3 | 5 | · |
-| [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 1 | 5 | 15 |
-| **Total** | **0** | **9** | **79** | **110** |
+| [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 1 | 5 | 16 |
+| **Total** | **0** | **9** | **79** | **111** |
 
 ### 🔨 En cours
 
@@ -421,8 +421,8 @@ _Rien pour l’instant._
 
 **Nido Jeux (jeux à deux)**
 
-- **Tarot, un ordinateur qui joue comme une personne** : jeu de la carte réentraîné, quatre niveaux bien plus forts et
-  mieux étagés, annonces recalées. Rythme ralenti, avec un temps de réflexion qui varie selon la situation.
+- **Tarot, trois règles de Max** : avec le 21 et la main, on chasse le Petit ; en défense, on n'ouvre pas une couleur par
+  son roi (sauf seul ou à deux cartes) et on n'entame pas atout à l'aveugle.
 
 ### 📋 À faire
 
