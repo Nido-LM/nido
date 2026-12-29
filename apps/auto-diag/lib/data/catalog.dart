@@ -25,7 +25,7 @@ const carCatalog = <String, List<String>>{
   'Mazda': ['2', '3', '5', '6', 'CX-3', 'CX-30', 'CX-5', 'CX-60', 'MX-5', 'MX-30'],
   'Mercedes-Benz': ['Classe A', 'Classe B', 'Classe C', 'Classe E', 'Classe S', 'CLA', 'CLS', 'GLA', 'GLB', 'GLC', 'GLE', 'ML', 'Vito', 'Sprinter', 'Citan', 'EQA', 'EQC'],
   'MG': ['MG3', 'MG4', 'MG5', 'ZS', 'HS', 'Marvel R'],
-  'Mini': ['Mini', 'Clubman', 'Countryman', 'Paceman', 'Cabrio'],
+  'Mini': ['Mini', '3 portes (F56)', '5 portes (F55)', 'Clubman', 'Countryman', 'Paceman', 'Cabrio'],
   'Mitsubishi': ['Space Star', 'Colt', 'ASX', 'Eclipse Cross', 'Outlander', 'L200', 'Pajero'],
   'Nissan': ['Micra', 'Note', 'Juke', 'Qashqai', 'X-Trail', 'Leaf', 'Pulsar', 'Navara', 'NV200', 'Ariya'],
   'Opel': ['Corsa', 'Astra', 'Insignia', 'Meriva', 'Zafira', 'Mokka', 'Crossland', 'Grandland', 'Adam', 'Karl', 'Agila', 'Vectra', 'Combo', 'Vivaro', 'Movano'],

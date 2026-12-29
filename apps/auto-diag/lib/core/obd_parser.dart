@@ -11,6 +11,7 @@ ProtocolFamily protocolFamilyFromDpn(String dpn) {
     case '6':
     case '8':
     case 'B':
+    case 'E': // câble ENET : réponses mises au même format
       return ProtocolFamily.can11;
     case '7':
     case '9':
@@ -32,6 +33,7 @@ const protocolNames = {
   '8': 'ISO 15765-4 CAN (11 bits, 250 kbit/s)',
   '9': 'ISO 15765-4 CAN (29 bits, 250 kbit/s)',
   'A': 'SAE J1939 CAN',
+  'E': 'Ethernet BMW / Mini (câble ENET)',
 };
 
 String protocolName(String dpn) {
@@ -123,13 +125,17 @@ List<int>? _hexBytes(String line) {
 }
 
 /// Découpe la réponse brute en messages par calculateur.
-EcuMessages parseResponse(String raw, ProtocolFamily family) {
+///
+/// [extended] : adressage étendu BMW / Mini. Le premier octet de chaque trame
+/// est l'adresse du testeur (F1), et un message incomplet est refusé, car ces
+/// lectures servent aussi aux sauvegardes.
+EcuMessages parseResponse(String raw, ProtocolFamily family, {bool extended = false}) {
   throwIfElmError(raw);
   final lines = _cleanLines(raw);
   switch (family) {
     case ProtocolFamily.can11:
     case ProtocolFamily.can29:
-      return _parseCan(lines, family);
+      return _parseCan(lines, family, extended: extended);
     case ProtocolFamily.legacy:
       return _parseLegacy(lines);
   }
@@ -139,9 +145,10 @@ class _IsoTpBuffer {
   _IsoTpBuffer(this.expected);
   final int expected;
   final data = <int>[];
+  int next = 1;
 }
 
-EcuMessages _parseCan(List<String> lines, ProtocolFamily family) {
+EcuMessages _parseCan(List<String> lines, ProtocolFamily family, {bool extended = false}) {
   final result = <String, List<List<int>>>{};
   final partial = <String, _IsoTpBuffer>{};
   for (final line in lines) {
@@ -168,6 +175,9 @@ EcuMessages _parseCan(List<String> lines, ProtocolFamily family) {
       bytes.add(v);
     }
     if (!ok || bytes.isEmpty) continue;
+    if (extended) {
+      if (bytes.removeAt(0) != 0xF1 || bytes.isEmpty) continue;
+    }
     final pci = bytes[0] >> 4;
     switch (pci) {
       case 0: // trame unique
@@ -182,6 +192,9 @@ EcuMessages _parseCan(List<String> lines, ProtocolFamily family) {
       case 2: // trame consécutive
         final buf = partial[header];
         if (buf == null) continue;
+        if (extended && bytes[0] & 0x0F != buf.next++ & 0x0F) {
+          throw ObdException('Réponse incomplète : l\'adaptateur a perdu une partie du message.');
+        }
         buf.data.addAll(bytes.sublist(1));
         if (buf.data.length >= buf.expected) {
           result
@@ -192,6 +205,9 @@ EcuMessages _parseCan(List<String> lines, ProtocolFamily family) {
       default:
         continue;
     }
+  }
+  if (extended && partial.isNotEmpty) {
+    throw ObdException('Réponse incomplète : l\'adaptateur a perdu une partie du message.');
   }
   // Messages incomplets : on garde ce qui a été reçu.
   for (final e in partial.entries) {

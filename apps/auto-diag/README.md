@@ -72,12 +72,32 @@ Les enregistrements CSV et les rapports PDF sont rangés dans `Documents\AutoDia
 |---|---|
 | ELM327 Bluetooth | Appaire-le dans les paramètres Bluetooth de Windows (code 1234 ou 0000). Il apparaît comme un port COM. |
 | ELM327 USB | Branche-le. Installe le pilote CH340 ou FTDI s'il n'apparaît pas. |
-| Câble Ford (interrupteur HS/MS-CAN) | Mets l'interrupteur sur HS-CAN. Il se pilote comme un ELM327 USB. |
+| Câble Ford / FORScan (vLinker FS, ELM327 HS/MS-CAN) | Se pilote comme un ELM327 USB. S'il a un interrupteur, mets-le sur HS-CAN. |
+| Câble ENET (BMW, Mini) | Prise OBD vers prise réseau du PC. La voiture est trouvée toute seule. |
 | KKL « VAG-COM 409.1 » | Expérimental : ligne K seulement (voitures d'avant 2008 environ), connexion en 5 à 10 s. |
 | VCDS HEX-CAN (copie) | Incompatible, car il ne parle que le langage du logiciel VCDS. |
 
 Mets le contact, moteur arrêté, puis clique sur **Se connecter**. La vitesse du port est
 détectée automatiquement.
+
+## Mini (F54 à F60, dont la F55)
+
+- **Tous les calculateurs** : présence, codes défaut et effacement, par ELM327 / vLinker / OBDLink ou câble ENET.
+- **Options cachées** : la liste est prête, mais la position de chaque option dans le codage dépend de la
+  version du calculateur, et aucune liste publique n'a été trouvée. Le logiciel la repère en comparant deux lectures, avant
+  et après avoir changé l'option avec une autre application. Ensuite, l'option a son interrupteur.
+- Seuls l'habitacle, le tableau de bord, l'écran central et le module de toit peuvent être modifiés.
+- Pas encore essayé sur une vraie Mini.
+
+## Sauvegardes du codage
+
+Avant chaque modification, le logiciel écrit sur le bureau un dossier `save_[voiture]` :
+
+- `first save` : la voiture telle qu'elle était, jamais réécrit ;
+- `temporaire` : l'état juste avant la dernière modification ;
+- `toutes les sauvegardes` : l'état après chaque modification, nommé d'après elle (« ajout … », « retrait … »).
+
+Sans sauvegarde, rien n'est écrit. L'onglet Options retrouve ces fichiers et peut les remettre dans la voiture.
 
 ## Limites connues
 

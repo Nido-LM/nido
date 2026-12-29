@@ -14,5 +14,13 @@
 	<!-- Rapports PDF et enregistrements choisis par l'utilisateur -->
 	<key>com.apple.security.files.user-selected.read-write</key>
 	<true/>
+	<!-- Réponse de la voiture à la recherche du câble ENET -->
+	<key>com.apple.security.network.server</key>
+	<true/>
+	<!-- Dossier save_ des sauvegardes de codage, sur le bureau -->
+	<key>com.apple.security.temporary-exception.files.home-relative-path.read-write</key>
+	<array>
+		<string>/Desktop/</string>
+	</array>
 </dict>
 </plist>

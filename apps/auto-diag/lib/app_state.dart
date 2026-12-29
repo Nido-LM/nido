@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io' show File;
 
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -6,6 +7,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'data/pricing.dart';
 import 'data/autotest_store.dart';
 import 'data/coding_store.dart';
+import 'data/desktop_backup.dart';
+import 'data/mini_options.dart';
 import 'core/mode06.dart';
 import 'core/uds.dart';
 import 'data/identify.dart';
@@ -17,6 +20,7 @@ import 'data/storage.dart';
 import 'ai/providers.dart';
 import 'core/cable_type.dart';
 import 'core/elm327.dart';
+import 'core/enet_transport.dart';
 import 'core/obd_parser.dart';
 import 'core/ports_native.dart' if (dart.library.js_interop) 'core/ports_web.dart';
 import 'core/simulator_transport.dart';
@@ -148,6 +152,7 @@ class AppState extends ChangeNotifier {
     await maintenance.load();
     await autotests.load();
     await coding.load();
+    await learned.load();
     await live.loadPrefs();
     await history.load();
     refreshPorts();
@@ -234,10 +239,15 @@ class AppState extends ChangeNotifier {
       notifyListeners();
       return;
     }
+    if (cable == CableType.enet && kIsWeb) {
+      error = 'Le câble ENET marche seulement avec le logiciel du PC.';
+      notifyListeners();
+      return;
+    }
     conn = ConnState.connecting;
     notifyListeners();
 
-    final rates = cable == CableType.simulator || cable == CableType.kklVag
+    final rates = cable == CableType.simulator || cable == CableType.kklVag || cable == CableType.enet
         ? [0]
         : (baud == 0 ? autoBaudRates : [baud]);
     Object? lastError;
@@ -245,6 +255,7 @@ class AppState extends ChangeNotifier {
       final Transport t = switch (cable) {
         CableType.simulator => SimulatorTransport(),
         CableType.kklVag => KklTransport(portName!),
+        CableType.enet => EnetTransport(),
         _ => SerialTransport(portName!, baudRate: rate),
       };
       final candidate = Elm327(t, log: _log);
@@ -393,6 +404,12 @@ class AppState extends ChangeNotifier {
       try {
         vin = await e.readVin();
       } catch (_) {}
+      // Mini : la passerelle donne aussi le VIN (indispensable par le câble ENET).
+      if (vin == null && e.canUds && (e.enet || isMini(vehicle.make))) {
+        try {
+          vin = await e.readBmwVin();
+        } catch (_) {}
+      }
       try {
         odo = (await e.readPids(const [0xA6]))[0xA6]?.round();
       } catch (_) {}
@@ -420,9 +437,9 @@ class AppState extends ChangeNotifier {
 
       final make = v.make.isNotEmpty ? v.make : (decodeVin(v17 ?? '').make ?? '');
       final modules = modulesForMake(make);
-      if (modules != null && e.canUds) {
-        engineName = await e.readUdsText(modules.firstWhere((m) => m.address == '01'), 'F197');
-        gearboxName = await e.readUdsText(modules.firstWhere((m) => m.address == '02'), 'F197');
+      if (identical(modules, vagModules) && e.canUds) {
+        engineName = await e.readUdsText(vagModules.firstWhere((m) => m.address == '01'), 'F197');
+        gearboxName = await e.readUdsText(vagModules.firstWhere((m) => m.address == '02'), 'F197');
         try {
           await e.restoreObd();
         } catch (_) {}
@@ -482,10 +499,11 @@ class AppState extends ChangeNotifier {
       for (final x in moduleScans.where((x) => x.present)) {
         moduleProgress = 'Lecture de la fiche : ${x.module.name}…';
         notifyListeners();
-        final id = await e.readIdentity(x.module);
+        final id = await _identity(e, x.module);
         if (id != null) ids.add(id);
       }
       identities = ids;
+      await refreshBackups();
     } catch (err) {
       error = '$err';
     } finally {
@@ -498,7 +516,28 @@ class AppState extends ChangeNotifier {
     }
   }
 
-  String get codingKey => HistoryEntry.keyFor(vehicle);
+  /// Fiche d'un calculateur. Mini : la première lecture cherche les blocs de
+  /// codage (quelques minutes), les suivantes relisent seulement ceux trouvés.
+  Future<ModuleIdentity?> _identity(Elm327 e, UdsModule m) {
+    if (!m.isBmw) return e.readIdentity(m);
+    final known = identities.where((i) => i.module.address == m.address).firstOrNull?.blocks.keys.toList() ??
+        codingRecord.originalBlocks(m.address).keys.toList();
+    final ids = known.isEmpty ? Elm327.bmwBlockIds : known;
+    return e.readBmwIdentity(m, ids: ids, progress: (n) {
+      if (n % 16 != 0) return;
+      moduleProgress = 'Lecture du codage : ${m.name}, $n sur ${ids.length}…';
+      notifyListeners();
+    });
+  }
+
+  bool get _simulated => cable == CableType.simulator;
+
+  /// Le simulateur a ses propres sauvegardes : il ne doit jamais se mélanger
+  /// à celles d'une vraie voiture.
+  Vehicle get _backupVehicle =>
+      _simulated ? Vehicle(id: 'simulateur-${vehicle.id}', make: 'Simulateur', model: vehicle.make) : vehicle;
+
+  String get codingKey => _simulated ? 'SIMULATEUR:${vehicle.id}' : HistoryEntry.keyFor(vehicle);
   CodingRecord get codingRecord => coding.recordFor(codingKey);
 
   /// Exécute une opération sur les calculateurs (arrêt du direct, retour au
@@ -539,53 +578,162 @@ class AppState extends ChangeNotifier {
       for (final m in present.isEmpty ? modules : present) {
         moduleProgress = 'Lecture de la fiche : ${m.name}…';
         notifyListeners();
-        final id = await e.readIdentity(m);
+        final id = await _identity(e, m);
         if (id != null) out.add(id);
       }
       identities = out;
+      await refreshBackups();
     });
   }
 
-  bool get hasCodableModules => identities.any((i) => i.coding != null && i.coding!.isNotEmpty);
+  bool get hasCodableModules => identities.any((i) => i.hasCoding);
 
-  /// Écrit un nouveau codage. Avant la toute première modification, une
-  /// sauvegarde complète de tous les calculateurs est faite.
-  Future<String?> writeModuleCoding(ModuleIdentity id, List<int> newCoding, String label, {bool logChange = true}) async {
-    final before = id.coding;
-    if (before == null) return 'Ce calculateur ne donne pas de codage.';
-    if (!codingRecord.hasBackup) {
-      await coding.saveOriginal(codingKey, [for (final i in identities) i.toJson()]);
+  /// Sauvegardes trouvées sur le bureau pour ce véhicule.
+  List<CodingBackup> backups = [];
+  String? backupFolder;
+
+  Future<void> refreshBackups() async {
+    if (!DesktopBackups.available) return;
+    try {
+      backups = await DesktopBackups.list(_backupVehicle, codingKey);
+      backupFolder = backups.isEmpty ? null : File(backups.first.path).parent.parent.path;
+    } catch (_) {
+      backups = [];
+      backupFolder = null;
     }
-    final res = await _withModules((e) => e.writeCoding(id.module, newCoding));
-    if (res == null) return error ?? 'Échec.';
-    if (!res.ok) return res.error;
-    if (logChange) {
-      await coding.addChange(codingKey, CodingChange(id.module.address, hexOf(before), hexOf(res.coding!), label, DateTime.now()));
-    }
-    identities = [
-      for (final i in identities)
-        i.module.address == id.module.address
-            ? ModuleIdentity(i.module, partNumber: i.partNumber, software: i.software, hardware: i.hardware, name: i.name, coding: res.coding)
-            : i,
-    ];
     notifyListeners();
-    return null;
+  }
+
+  /// Écrit de nouveaux blocs de codage, un calculateur après l'autre.
+  ///
+  /// Sauvegarde d'abord sur le bureau (sans sauvegarde, pas d'écriture). Si une
+  /// écriture échoue, tout ce qui vient d'être écrit est remis comme avant.
+  Future<String?> applyBlocks(Map<String, Map<String, List<int>>> changes, String label, {bool logChange = true}) async {
+    final plan = <(ModuleIdentity, Map<String, List<int>>)>[];
+    for (final e in changes.entries) {
+      final id = identities.where((i) => i.module.address == e.key).firstOrNull;
+      if (id == null) return 'Lis d\'abord les calculateurs (bouton « Lire les calculateurs »).';
+      final diff = {
+        for (final b in e.value.entries)
+          if (id.allBlocks[b.key] != null && hexOf(id.allBlocks[b.key]!) != hexOf(b.value)) b.key: b.value,
+      };
+      if (diff.isEmpty) continue;
+      if (!id.writable) return '${id.module.name} : ce calculateur est en lecture seule.';
+      if (diff.entries.any((b) => id.allBlocks[b.key]!.length != b.value.length)) return '${id.module.name} : longueur de codage différente, rien n\'a été écrit.';
+      plan.add((id, diff));
+    }
+    if (plan.isEmpty) return null;
+    if (!DesktopBackups.available && plan.any((p) => p.$1.module.isBmw)) {
+      return 'Les options de la Mini se modifient avec le logiciel du PC, qui garde les sauvegardes sur le bureau.';
+    }
+    final v = _backupVehicle;
+    final key = codingKey;
+    final failure = await _withModules<String>((e) async {
+      // La voiture branchée est-elle bien celle choisie dans le garage ?
+      if (!_simulated && v.vin.isNotEmpty) {
+        final car = plan.first.$1.module.isBmw ? await e.readBmwVin() : await e.readVin();
+        if (car != null && car.trim().toUpperCase() != v.vin.toUpperCase()) {
+          return 'La voiture branchée n\'est pas « ${v.label} » : choisis la bonne dans Mon garage. Rien n\'a été modifié.';
+        }
+      }
+      if (DesktopBackups.available) {
+        try {
+          await DesktopBackups.before(v, key, identities);
+        } catch (err) {
+          return 'Sauvegarde impossible sur le bureau, rien n\'a été modifié : $err';
+        }
+      }
+      await coding.saveOriginal(key, [for (final i in identities) if (i.hasCoding) i.toJson()]);
+
+      final done = <(ModuleIdentity, String)>[];
+      String? problem;
+      Future<String?> write(ModuleIdentity id, String did, List<int> data) async {
+        if (id.module.isBmw) return e.writeBlock(id.module, did, data);
+        return (await e.writeCoding(id.module, data)).error;
+      }
+
+      outer:
+      for (final (id, blocks) in plan) {
+        for (final b in blocks.entries) {
+          done.add((id, b.key)); // même en cas d'échec : l'état réel est incertain
+          try {
+            problem = await write(id, b.key, b.value);
+          } catch (err) {
+            problem = '$err';
+          }
+          if (problem != null) {
+            problem = '${id.module.name} : $problem';
+            break outer;
+          }
+        }
+      }
+      if (problem != null) {
+        final stuck = <String>{};
+        for (final (id, did) in done.reversed) {
+          try {
+            if (await write(id, did, id.allBlocks[did]!) != null) stuck.add(id.module.name);
+          } catch (_) {
+            stuck.add(id.module.name);
+          }
+        }
+        problem += stuck.isEmpty
+            ? '\nTout a été remis comme avant.'
+            : '\nAttention, retour en arrière non confirmé pour : ${stuck.join(', ')}. Relis les calculateurs, puis restaure « ${BackupKind.temporary.label} ».';
+      }
+      for (final (id, _) in plan) {
+        if (id.module.isBmw) await e.resetModule(id.module);
+      }
+      return problem ?? '';
+    });
+    if (failure == null) return '${error ?? 'Échec.'}\nRelis les calculateurs pour vérifier leur état.';
+    if (failure.isNotEmpty) return failure;
+
+    for (final (id, blocks) in plan) {
+      if (logChange) {
+        await coding.addChange(
+            key,
+            CodingChange(
+                id.module.address,
+                CodingChange.encode({for (final k in blocks.keys) k: hexOf(id.allBlocks[k]!)}),
+                CodingChange.encode({for (final b in blocks.entries) b.key: hexOf(b.value)}),
+                label,
+                DateTime.now()));
+      }
+      identities = [
+        for (final i in identities) i.module.address == id.module.address ? i.withBlocks({...i.allBlocks, ...blocks}) : i,
+      ];
+    }
+    String? warning;
+    if (DesktopBackups.available) {
+      try {
+        await DesktopBackups.after(v, key, identities, label);
+      } catch (e) {
+        warning = 'Modification écrite, mais sa sauvegarde sur le bureau a échoué : $e';
+      }
+    }
+    await refreshBackups();
+    return warning;
+  }
+
+  /// Écrit un nouveau codage long (VAG).
+  Future<String?> writeModuleCoding(ModuleIdentity id, List<int> newCoding, String label, {bool logChange = true}) async {
+    if (id.coding == null) return 'Ce calculateur ne donne pas de codage.';
+    return applyBlocks({id.module.address: {'0600': newCoding}}, label, logChange: logChange);
   }
 
   /// Change un bit du codage (interrupteur d'une option).
   Future<String?> setCodingBit(ModuleIdentity id, int byte, int bit, bool on, String label) {
     final c = List<int>.of(id.coding!);
     c[byte] = on ? c[byte] | (1 << bit) : c[byte] & ~(1 << bit);
-    return writeModuleCoding(id, c, '$label : ${on ? 'activé' : 'désactivé'}');
+    return writeModuleCoding(id, c, '${on ? 'ajout' : 'retrait'} $label');
   }
 
   /// Annule la dernière modification de codage.
   Future<String?> undoLastCoding() async {
     final last = codingRecord.changes.isEmpty ? null : codingRecord.changes.last;
     if (last == null) return 'Aucune modification à annuler.';
-    final id = identities.where((i) => i.module.address == last.address).firstOrNull;
-    if (id == null) return 'Lis d\'abord les calculateurs (bouton « Lire les calculateurs »).';
-    final err = await writeModuleCoding(id, bytesOf(last.before), 'Annulation', logChange: false);
+    final blocks = {for (final e in CodingChange.decode(last.before).entries) e.key: bytesOf(e.value)};
+    final err = await applyBlocks({last.address: blocks}, 'annulation ${last.label}', logChange: false);
     if (err == null) await coding.popChange(codingKey);
     notifyListeners();
     return err;
@@ -595,19 +743,69 @@ class AppState extends ChangeNotifier {
   Future<String?> restoreOriginalCoding() async {
     final r = codingRecord;
     if (!r.hasBackup) return 'Aucune sauvegarde : rien n\'a encore été modifié.';
-    final errors = <String>[];
-    for (final id in identities) {
-      final orig = r.originalCoding(id.module.address);
-      if (orig == null || orig.isEmpty || orig == id.codingHex) continue;
-      final err = await writeModuleCoding(id, bytesOf(orig), 'Retour à l\'origine', logChange: false);
-      if (err != null) errors.add('${id.module.name} : $err');
-    }
-    if (errors.isEmpty) {
+    final err = await applyBlocks({
+      for (final id in identities.where((i) => i.writable))
+        id.module.address: {for (final e in r.originalBlocks(id.module.address).entries) e.key: bytesOf(e.value)},
+    }, 'retour origine', logChange: false);
+    if (err == null) {
       r.changes.clear();
       await coding.save();
     }
     notifyListeners();
-    return errors.isEmpty ? null : errors.join('\n');
+    return err;
+  }
+
+  /// Remet la voiture dans l'état d'une sauvegarde du bureau.
+  Future<String?> restoreBackup(CodingBackup b) async {
+    if (identities.isEmpty) return 'Lis d\'abord les calculateurs.';
+    if (b.vin.isNotEmpty && vehicle.vin.isNotEmpty && b.vin != vehicle.vin) return 'Cette sauvegarde vient d\'une autre voiture.';
+    final changes = <String, Map<String, List<int>>>{};
+    for (final m in b.modules) {
+      final id = identities.where((i) => i.module.address == m.address).firstOrNull;
+      if (id == null) return '${m.name} ne répond pas : rien n\'a été modifié.';
+      if (!m.matches(id)) return '${m.name} a changé de version depuis cette sauvegarde : rien n\'a été modifié.';
+      if (id.writable) changes[m.address] = m.blocks;
+    }
+    return applyBlocks(changes, b.kind == BackupKind.first ? 'retour origine' : 'retour a ${b.label}');
+  }
+
+  /// Positions des options de la Mini repérées sur la voiture.
+  final LearnedOptions learned = LearnedOptions();
+
+  /// Repérage en cours : option et lecture faite avant de la changer.
+  (MiniOption, List<ModuleIdentity>)? learning;
+
+  /// Étape 1 : lire la voiture avant de changer l'option.
+  Future<String?> startLearning(MiniOption o) async {
+    await readIdentities();
+    if (error != null) return error;
+    learning = (o, identities);
+    notifyListeners();
+    return null;
+  }
+
+  /// Étape 2 : relire, comparer et retenir la position de l'option.
+  Future<String?> finishLearning({required bool activated}) async {
+    final (o, before) = learning!;
+    await readIdentities();
+    if (error != null) return error;
+    final r = learnOption(o, before, identities, activated: activated);
+    if (r.found == null) return r.error;
+    await learned.add(r.found!);
+    learning = null;
+    notifyListeners();
+    return null;
+  }
+
+  void cancelLearning() {
+    learning = null;
+    notifyListeners();
+  }
+
+  Future<String?> setMiniOption(MiniOption o, LearnedOption l, bool on) async {
+    final id = identities.where(l.appliesTo).firstOrNull;
+    if (id == null) return 'Lis d\'abord les calculateurs.';
+    return applyBlocks({id.module.address: l.blocksFor(id, on)}, '${on ? 'ajout' : 'retrait'} ${o.name}');
   }
 
   Future<DtcDetails?> dtcDetails(UdsModule m, UdsDtc d) => _withModules((e) => e.readDtcDetails(m, d));
@@ -744,6 +942,10 @@ class AppState extends ChangeNotifier {
 
   Future<void> selectVehicle(String id) async {
     identities = [];
+    learning = null;
+    moduleScans = [];
+    backups = [];
+    backupFolder = null;
     await garage.select(id);
     shop.clear();
     notifyListeners();

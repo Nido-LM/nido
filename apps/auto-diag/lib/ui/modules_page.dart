@@ -123,7 +123,8 @@ class ModulesPage extends StatelessWidget {
         Text(
           'Compatible : $supportedMakesText. '
           'Les VAG plus anciens utilisent un protocole qu\'un ELM327 ne sait pas parler. Sur Ford, le tableau de bord et '
-          'l\'habitacle sont souvent sur le réseau lent, joignable seulement avec un câble à commutateur.',
+          'l\'habitacle sont souvent sur le réseau lent, joignable seulement avec un câble à commutateur. '
+          'Sur Mini, la première lecture prend quelques minutes : le logiciel copie tout le codage pour les sauvegardes.',
           style: theme.textTheme.bodyMedium,
         ),
         const SizedBox(height: 8),
@@ -201,7 +202,8 @@ class _ModuleCard extends StatelessWidget {
                     icon: const Icon(Icons.info_outline, size: 18),
                     label: const Text('Détails (apparitions, km)'),
                   ),
-                  TextButton.icon(
+                  // L'aide à la réparation part d'un code standard (P0xxx…).
+                  if (!d.bmw) TextButton.icon(
                     onPressed: () => onRepair(d),
                     icon: const Icon(Icons.healing_outlined, size: 18),
                     label: const Text('Aide à la réparation'),

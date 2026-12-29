@@ -35,6 +35,15 @@ List<String> serviceResetSteps(String make) {
       'Sur les modèles récents : menu « Réglages » > « Information » > « Huile » > maintenir OK.',
     ];
   }
+  if (m.startsWith('mini')) {
+    return const [
+      'Mini de 2014 et après (F54 à F60). Mets le contact sans démarrer le moteur, portes fermées.',
+      'Maintiens le bouton du compteur journalier (au tableau de bord) jusqu\'à ce que l\'écran d\'entretien s\'affiche, puis relâche.',
+      'Appuie brièvement pour passer d\'un entretien à l\'autre : huile moteur, freins avant, freins arrière, liquide de frein…',
+      'Sur celui que tu viens de faire, maintiens le bouton jusqu\'à la question de remise à zéro, relâche, puis maintiens encore pour confirmer.',
+      'Si la remise à zéro est refusée, l\'entretien n\'est pas encore assez proche de son échéance.',
+    ];
+  }
   return const [
     'Cherche dans les menus de l\'ordinateur de bord une rubrique « Entretien » ou « Service ».',
     'Sinon, la méthode la plus courante : maintenir le bouton du compteur journalier enfoncé en mettant le contact, jusqu\'à ce que l\'indicateur se remette à zéro.',

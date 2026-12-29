@@ -1,5 +1,7 @@
 import 'dart:math';
 
+import 'enet_transport.dart';
+import 'simulated_mini.dart';
 import 'transport.dart';
 
 /// Faux ELM327 qui simule une voiture en CAN 11 bits avec quelques défauts.
@@ -63,7 +65,43 @@ class SimulatorTransport implements Transport {
     '710': [0x01, 0x07, 0x00, 0x43, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00],
   };
 
+  // Fausse Mini : adressage étendu (ATSH6F1 puis ATCEA et l'adresse).
+  final mini = SimulatedMini();
+  int? _ext;
+  bool _raw = false;
+  List<int>? _long;
+  int _longSize = 0;
+
+  /// Comme un vrai ELM327 : refuse une demande trop longue pour une trame, et
+  /// n'ajoute pas l'adresse quand ATCEA est coupé.
+  String _miniReply(String c) {
+    if (c.length > 16 || c.length.isOdd) return '?';
+    var q = [for (var i = 0; i < c.length; i += 2) int.parse(c.substring(i, i + 2), radix: 16)];
+    var to = _ext;
+    if (_raw) {
+      if (q.length != 8) return 'NO DATA';
+      to = q[0];
+      final pci = q[1] >> 4;
+      if (pci == 1) {
+        _longSize = (q[1] & 0x0F) << 8 | q[2];
+        _long = q.sublist(3);
+        return '6${_hex(to)} F1 30 00 00';
+      }
+      if (pci != 2 || _long == null) return 'NO DATA';
+      _long!.addAll(q.sublist(2));
+      if (_long!.length < _longSize) return 'NO DATA';
+      q = _long!.sublist(0, _longSize);
+      _long = null;
+    } else if (q.length > 6) {
+      return '?';
+    }
+    if (to == null) return 'NO DATA';
+    final r = mini.handle(to, q);
+    return r == null ? 'NO DATA' : EnetTransport.frames(r, '6${_hex(to)}', ext: 0xF1);
+  }
+
   String? _udsReply(String c) {
+    if (_header == '6F1') return _miniReply(c);
     if (_header == '7DF' || _header == '7E0') return null;
     final dtcs = _udsDtcs[_header];
     if (dtcs == null) return 'NO DATA';
@@ -304,13 +342,16 @@ class SimulatorTransport implements Transport {
 
   @override
   Future<String> send(String command, {Duration timeout = const Duration(seconds: 5)}) async {
-    await Future<void>.delayed(const Duration(milliseconds: 40));
+    // La fausse Mini répond tout de suite : la recherche des blocs est longue.
+    if (_header != '6F1') await Future<void>.delayed(const Duration(milliseconds: 40));
     final c = command.trim().toUpperCase();
     String r;
     if (c.startsWith('ATSH')) {
       _header = c.substring(4);
       return 'OK\r\r';
     }
+    if (c.startsWith('ATCEA')) _ext = c.length == 7 ? int.parse(c.substring(5), radix: 16) : null;
+    if (c.startsWith('ATCAF')) _raw = c == 'ATCAF0';
     if (!c.startsWith('AT')) {
       final u = _udsReply(c);
       if (u != null) return '$u\r\r';

@@ -7,7 +7,9 @@ import 'package:auto_diag/ai/providers.dart';
 import 'package:auto_diag/app_state.dart';
 import 'package:auto_diag/core/cable_type.dart';
 import 'package:auto_diag/core/simulator_transport.dart';
+import 'package:auto_diag/data/desktop_backup.dart';
 import 'package:auto_diag/data/maintenance.dart';
+import 'package:auto_diag/data/mini_options.dart';
 import 'package:auto_diag/data/storage.dart';
 import 'package:auto_diag/main.dart';
 import 'package:auto_diag/ui/adapter_guide.dart';
@@ -36,6 +38,7 @@ void main() {
     SimulatorTransport.warmStart = true;
     SharedPreferences.setMockInitialValues({'mailTo': 'max@exemple.fr', 'adapterGuideSeen': true});
     AppStorage.override = await tester.runAsync(() => Directory.systemTemp.createTemp('autodiag_shots'));
+    DesktopBackups.desktopOverride = await tester.runAsync(() => Directory.systemTemp.createTemp('autodiag_bureau'));
     tester.view.physicalSize = const Size(3200, 2000);
     tester.view.devicePixelRatio = 2.0;
     addTearDown(tester.view.reset);
@@ -198,6 +201,32 @@ void main() {
     await shot('15_tous_les_calculateurs');
     await tab('Options');
     await shot('16_options_et_fonctions');
+
+    // Mini : options repérées, sauvegardes sur le bureau
+    await tester.runAsync(() async {
+      final mini = await s.addVehicle();
+      mini
+        ..make = 'Mini'
+        ..model = '5 portes (F55)'
+        ..engine = 'Cooper 1.5 136 ch'
+        ..year = '2016';
+      await s.saveVehicle(mini);
+      await s.selectVehicle(mini.id);
+      await s.scanModules();
+      final car = (s.elm!.transport as SimulatorTransport).mini;
+      for (final (n, id) in ['start_stop_memoire', 'vitesse_numerique'].indexed) {
+        final o = miniOptions.firstWhere((o) => o.id == id);
+        await s.startLearning(o);
+        car.blocks[int.parse(o.module, radix: 16)]![0x3000]![5 + n] ^= 0x40;
+        await s.finishLearning(activated: true);
+        await s.setMiniOption(o, s.learned.find(o, s.identities)!, n == 1);
+        await s.setMiniOption(o, s.learned.find(o, s.identities)!, n == 0);
+      }
+    });
+    await tab('Tous les calculateurs');
+    await shot('21_mini_calculateurs');
+    await tab('Options');
+    await shot('22_mini_options');
 
     // Aide à la réparation (P0299 sur la Clio diesel)
     final clio = s.garage.vehicles.firstWhere((x) => x.make == 'Renault');

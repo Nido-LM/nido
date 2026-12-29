@@ -7,13 +7,24 @@
 library;
 
 class UdsModule {
-  const UdsModule(this.address, this.name, this.tx, this.rx, {this.sensitive = false});
+  const UdsModule(this.address, this.name, this.tx, this.rx, {this.sensitive = false, this.ext});
+
+  /// Calculateur BMW / Mini : adresse étendue sur le réseau CAN de diagnostic
+  /// (demande sur 6F1, réponse sur 600 + adresse).
+  const UdsModule.bmw(this.address, this.name, int target, {this.sensitive = false})
+      : tx = 0x6F1,
+        rx = 0x600 + target,
+        ext = target;
 
   /// Adresse VAG (« 03 » = ABS…), affichée comme dans les outils VAG.
   final String address;
   final String name;
   final int tx;
   final int rx;
+
+  /// Adresse étendue (BMW / Mini), sinon null.
+  final int? ext;
+  bool get isBmw => ext != null;
 
   /// Calculateur de sécurité (airbag) : mise en garde avant effacement.
   final bool sensitive;
@@ -54,24 +65,51 @@ const fordModules = <UdsModule>[
   UdsModule('GWM', 'Passerelle', 0x716, 0x71E),
 ];
 
+/// Calculateurs des Mini de 3e génération (F54 à F60, 2014 et après).
+/// Adresses de diagnostic publiques des BMW et Mini de la série F.
+const miniModules = <UdsModule>[
+  UdsModule.bmw('12', 'Moteur', 0x12),
+  UdsModule.bmw('18', 'Boîte de vitesses automatique', 0x18),
+  UdsModule.bmw('29', 'ABS / ESP (freins)', 0x29),
+  UdsModule.bmw('01', 'Airbag et ceintures', 0x01, sensitive: true),
+  UdsModule.bmw('30', 'Direction assistée', 0x30),
+  UdsModule.bmw('10', 'Passerelle', 0x10),
+  UdsModule.bmw('40', 'Boîtier habitacle (éclairage, portes, vitres)', 0x40),
+  UdsModule.bmw('60', 'Tableau de bord', 0x60),
+  UdsModule.bmw('63', 'Écran central (radio, navigation)', 0x63),
+  UdsModule.bmw('78', 'Climatisation', 0x78),
+  UdsModule.bmw('56', 'Module de toit (alarme, bip)', 0x56),
+];
+
+/// Seuls calculateurs de la Mini que le logiciel accepte de modifier : le
+/// confort. Moteur, freins, direction et airbag restent en lecture seule.
+const miniWritable = {'40', '60', '63', '56'};
+
+bool isMini(String make) => make.toLowerCase().trim().startsWith('mini');
+
 /// Marques prises en charge pour le diagnostic de tous les calculateurs.
 List<UdsModule>? modulesForMake(String make) {
   final m = make.toLowerCase().trim();
   const vag = ['seat', 'cupra', 'volkswagen', 'vw', 'skoda', 'škoda', 'audi'];
   if (vag.any(m.startsWith)) return vagModules;
   if (m.startsWith('ford')) return fordModules;
+  if (isMini(m)) return miniModules;
   return null;
 }
 
 /// Marques prises en charge, pour l'affichage.
-const supportedMakesText = 'Seat, Cupra, Volkswagen, Skoda, Audi (environ 2012 et après) et Ford (environ 2008 et après, réseau CAN rapide)';
+const supportedMakesText = 'Seat, Cupra, Volkswagen, Skoda, Audi (environ 2012 et après), Ford (environ 2008 et après, réseau CAN rapide) et Mini (2014 et après)';
 
 /// Code défaut constructeur (3 octets UDS + octet d'état).
 class UdsDtc {
-  UdsDtc(this.b1, this.b2, this.ftb, this.status);
+  UdsDtc(this.b1, this.b2, this.ftb, this.status, {this.bmw = false});
+
+  /// BMW / Mini : le code est un numéro sur 6 caractères, sans lettre.
+  final bool bmw;
   final int b1, b2, ftb, status;
 
   String get base {
+    if (bmw) return hexOf([b1, b2, ftb]);
     const letters = 'PCBU';
     final l = letters[b1 >> 6];
     final d1 = (b1 >> 4) & 0x03;
@@ -80,7 +118,7 @@ class UdsDtc {
   }
 
   /// Code complet à la façon VAG : « C003531 ».
-  String get code => '$base${ftb.toRadixString(16).toUpperCase().padLeft(2, '0')}';
+  String get code => bmw ? base : '$base${ftb.toRadixString(16).toUpperCase().padLeft(2, '0')}';
 
   bool get active => status & 0x01 != 0;
   bool get confirmed => status & 0x08 != 0;
@@ -95,7 +133,7 @@ class UdsDtc {
               ? 'Intermittent'
               : 'Inactif';
 
-  String get faultType => ftbName(ftb);
+  String get faultType => bmw ? 'numéro de défaut BMW / Mini' : ftbName(ftb);
 }
 
 /// Type de défaut (octet « failure type », ISO 15031-6).
@@ -148,12 +186,12 @@ String ftbName(int ftb) => const {
     'type ${ftb.toRadixString(16).toUpperCase().padLeft(2, '0')}';
 
 /// Décode une réponse « 59 02 masque [DTC DTC DTC état]… ».
-List<UdsDtc> parseUdsDtcs(List<int> m) {
+List<UdsDtc> parseUdsDtcs(List<int> m, {bool bmw = false}) {
   final out = <UdsDtc>[];
   if (m.length < 3 || m[0] != 0x59 || m[1] != 0x02) return out;
   for (var i = 3; i + 4 <= m.length; i += 4) {
     if (m[i] == 0 && m[i + 1] == 0 && m[i + 2] == 0) continue;
-    out.add(UdsDtc(m[i], m[i + 1], m[i + 2], m[i + 3]));
+    out.add(UdsDtc(m[i], m[i + 1], m[i + 2], m[i + 3], bmw: bmw));
   }
   return out;
 }
@@ -206,7 +244,7 @@ const udsCodeNames = <String, String>{
 
 /// Fiche d'un calculateur : références et codage (DID 0600 chez VAG).
 class ModuleIdentity {
-  ModuleIdentity(this.module, {this.partNumber, this.software, this.hardware, this.name, this.coding});
+  ModuleIdentity(this.module, {this.partNumber, this.software, this.hardware, this.name, this.coding, this.blocks = const {}, this.cafd});
   final UdsModule module;
   final String? partNumber;
   final String? software;
@@ -215,6 +253,30 @@ class ModuleIdentity {
 
   /// Codage long (octets), null si le calculateur n'en donne pas.
   final List<int>? coding;
+
+  /// Mini : blocs de codage (identifiant sur 4 caractères, octets).
+  final Map<String, List<int>> blocks;
+
+  /// Mini : version exacte des données de codage. Les positions des options
+  /// ne sont valables que pour elle.
+  final String? cafd;
+
+  /// Tout le codage, quel que soit le constructeur (0600 : codage long VAG).
+  Map<String, List<int>> get allBlocks => coding != null && coding!.isNotEmpty ? {'0600': coding!} : blocks;
+
+  bool get hasCoding => allBlocks.isNotEmpty;
+
+  /// Le logiciel accepte-t-il de modifier ce calculateur ?
+  bool get writable => !module.isBmw || miniWritable.contains(module.address);
+
+  ModuleIdentity withBlocks(Map<String, List<int>> b) => ModuleIdentity(module,
+      partNumber: partNumber,
+      software: software,
+      hardware: hardware,
+      name: name,
+      cafd: cafd,
+      coding: coding == null ? null : b['0600'] ?? coding,
+      blocks: coding == null ? b : const {});
 
   String get codingHex => coding == null ? '' : hexOf(coding!);
 
@@ -225,6 +287,8 @@ class ModuleIdentity {
         'hardware': hardware,
         'name': name,
         'coding': codingHex,
+        if (cafd != null) 'cafd': cafd,
+        'blocks': {for (final e in allBlocks.entries) e.key: hexOf(e.value)},
       };
 }
 
@@ -295,4 +359,21 @@ class CodingResult {
   final List<int>? coding;
   final String? error;
   bool get ok => error == null;
+}
+
+/// Version des données de codage (« CAFD ») dans la fiche logicielle d'un
+/// calculateur BMW / Mini (réponse à 22 F101). Chaque entrée fait 8 octets :
+/// type, identifiant (4 octets), version (3 octets) ; 05 = données de codage.
+String? parseCafd(List<int> svk) {
+  if (svk.length < 4) return null;
+  final n = (svk[2] << 8) | svk[3];
+  final start = svk.length - 8 * n;
+  if (n == 0 || start < 7) return null;
+  final out = <String>[];
+  for (var i = start; i + 8 <= svk.length; i += 8) {
+    if (svk[i] != 0x05) continue;
+    final v = svk.sublist(i + 5, i + 8).map((x) => '$x'.padLeft(3, '0')).join('_');
+    out.add('${hexOf(svk.sublist(i + 1, i + 5))}_$v');
+  }
+  return out.isEmpty ? null : out.join('+');
 }
