@@ -317,13 +317,16 @@ String nrcText(int nrc) => switch (nrc) {
 
 /// Détails d'un code défaut constructeur (services 19 04 et 19 06).
 class DtcDetails {
-  DtcDetails({this.occurrences, this.mileageKm, this.extendedRaw = '', this.snapshotRaw = '', this.error});
+  DtcDetails({this.occurrences, this.mileageKm, this.saeCode, this.extendedRaw = '', this.snapshotRaw = '', this.error});
 
   /// Nombre d'apparitions, si le calculateur le donne.
   final int? occurrences;
 
   /// Kilométrage au moment du défaut, si le calculateur le donne.
   final int? mileageKm;
+
+  /// BMW / Mini : code standard (P0171…) correspondant au numéro constructeur.
+  final String? saeCode;
   final String extendedRaw;
   final String snapshotRaw;
   final String? error;
@@ -350,6 +353,27 @@ int? parseSnapshotMileage(List<int> r) {
     }
   }
   return null;
+}
+
+/// Données figées BMW / Mini (19 04) : identifiants 1700 = kilométrage
+/// (3 octets), 1701 = date interne (4 octets), 1702 = code standard (3 octets).
+/// Le même défaut peut avoir plusieurs relevés : on garde le plus récent.
+({int? km, String? sae}) parseBmwSnapshot(List<int> r) {
+  int? km;
+  String? sae;
+  if (r.length < 6 || r[0] != 0x59 || r[1] != 0x04) return (km: null, sae: null);
+  for (var i = 8; i + 7 <= r.length; i++) {
+    // Les deux identifiants à la suite évitent de confondre avec une valeur.
+    if (r[i] != 0x17 || r[i + 1] != 0x00 || r[i + 5] != 0x17 || r[i + 6] != 0x01) continue;
+    final k = (r[i + 2] << 16) | (r[i + 3] << 8) | r[i + 4];
+    if (k != 0xFFFFFF && (km == null || k > km)) km = k;
+    final j = i + 11;
+    if (j + 5 <= r.length && r[j] == 0x17 && r[j + 1] == 0x02) {
+      final a = r[j + 2], b = r[j + 3];
+      if ((a != 0 || b != 0) && (a != 0xFF || b != 0xFF)) sae = UdsDtc(a, b, 0, 0).base;
+    }
+  }
+  return (km: km, sae: sae);
 }
 
 /// Résultat d'une écriture de codage.

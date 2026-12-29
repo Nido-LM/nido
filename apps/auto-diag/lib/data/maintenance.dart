@@ -62,6 +62,39 @@ List<PlanItem> defaultPlan() => [
       PlanItem(id: 'ct', name: 'Contrôle technique', intervalMonths: 24),
     ];
 
+/// Mini essence de 3e génération (F54 à F60) : chaîne de distribution, donc
+/// pas de courroie à changer, et liquide de refroidissement longue durée.
+/// Filtres et bougies d'après le carnet MINI 2017 (États-Unis) : filtre
+/// d'habitacle toutes les 2 vidanges, filtre à air toutes les 4, bougies
+/// toutes les 6, avec une vidange tous les 16 000 km. L'échéance exacte de la
+/// vidange et du liquide de frein est affichée par la voiture.
+List<PlanItem> defaultMiniPlan() {
+  const drop = {'distribution', 'filtre_essence', 'boite', 'liquide_refroidissement'};
+  return [
+    for (final i in defaultPlan())
+      if (!drop.contains(i.id))
+        switch (i.id) {
+          'filtre_habitacle' => i..intervalKm = 30000..intervalMonths = 24,
+          'filtre_air' => i..intervalKm = 60000..intervalMonths = 48,
+          'bougies' => i..intervalKm = 90000..intervalMonths = 72,
+          _ => i,
+        },
+    PlanItem(id: 'mini_chaine', name: 'Chaîne de distribution : écouter les bruits au démarrage à froid (pas de remplacement prévu)', intervalKm: 30000, intervalMonths: 24),
+    PlanItem(id: 'mini_fuites', name: 'Contrôle des fuites (huile, liquide de refroidissement) et du support moteur', intervalKm: 30000, intervalMonths: 24, parts: ['Support moteur']),
+  ];
+}
+
+/// Mini essence de 2014 et après.
+bool isMiniF(Vehicle v) {
+  if (!RegExp(r'^mini\b').hasMatch(v.make.toLowerCase().trim()) || v.fuel.toLowerCase().contains('diesel')) return false;
+  if (RegExp(r'\bF(54|55|56|57|60)\b').hasMatch(v.model.toUpperCase())) return true;
+  final y = parseFrenchDate(v.firstRegistration)?.year ?? parseFrenchDate(v.year)?.year;
+  // En 2014 et 2015, d'anciens modèles étaient encore vendus.
+  return y != null && y >= 2016 && y < 2024 && !v.model.toLowerCase().contains('paceman');
+}
+
+List<PlanItem> defaultPlanFor(Vehicle v) => v.isMoto ? defaultMotoPlan() : isMiniF(v) ? defaultMiniPlan() : defaultPlan();
+
 /// Plan d'entretien indicatif d'une moto : vidanges plus rapprochées, chaîne,
 /// jeu aux soupapes, fourche. À adapter selon le carnet d'entretien.
 List<PlanItem> defaultMotoPlan() => [
@@ -291,7 +324,7 @@ class MaintenanceStore {
   final Map<String, List<PlanItem>> plans = {};
   List<Job> jobs = [];
 
-  List<PlanItem> planFor(String vehicleId, {bool moto = false}) => plans[vehicleId] ?? (moto ? defaultMotoPlan() : defaultPlan());
+  List<PlanItem> planFor(Vehicle v) => plans[v.id] ?? defaultPlanFor(v);
 
   List<Job> jobsFor(String vehicleId) =>
       jobs.where((j) => j.vehicleId == vehicleId).toList()..sort((a, b) => b.date.compareTo(a.date));

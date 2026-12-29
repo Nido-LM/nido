@@ -34,7 +34,7 @@ class CloudSync extends ChangeNotifier {
   final Future<void> Function() onRemoteChange;
 
   /// Fichiers synchronisés.
-  static const names = ['garage.json', 'maintenance.json', 'historique.json'];
+  static const names = ['garage.json', 'maintenance.json', 'historique.json', 'bilans.json'];
   static const _table = 'autodiag_docs';
 
   SupabaseClient? _client;
@@ -317,6 +317,16 @@ class CloudSync extends ChangeNotifier {
         ];
         out.sort((a, b) => '${b['date']}'.compareTo('${a['date']}'));
         return out;
+      case 'bilans.json':
+        if (online is! Map || local is! Map) return online;
+        List union(String k) {
+          final seen = <String>{};
+          return [
+            for (final e in [...?(online[k] as List?), ...?(local[k] as List?)])
+              if (seen.add('${(e as Map)['date']}|${e['key']}|${e['address']}')) e,
+          ]..sort((a, b) => '${b['date']}'.compareTo('${a['date']}'));
+        }
+        return {'reports': union('reports'), 'reads': union('reads')};
       case 'garage.json':
         if (online is! Map || local is! Map) return online;
         return {

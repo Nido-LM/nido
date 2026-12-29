@@ -44,6 +44,8 @@ const List<PidDef> pidDefs = [
   PidDef(0x09, 'Correction de mélange long terme (banc 2)', '%', 1, _trim, min: -25, max: 25, decimals: 1, short: 'Correction LT B2'),
   PidDef(0x14, 'Tension sonde lambda amont (banc 1)', 'V', 2, _o2, min: 0, max: 1.275, decimals: 3, short: 'Lambda amont'),
   PidDef(0x15, 'Tension sonde lambda aval (banc 1)', 'V', 2, _o2, min: 0, max: 1.275, decimals: 3, short: 'Lambda aval'),
+  PidDef(0x24, 'Richesse mesurée, sonde large bande (banc 1)', 'λ', 4, _lambda, min: 0.5, max: 1.5, decimals: 3, short: 'Richesse λ'),
+  PidDef(0x34, 'Richesse mesurée, sonde large bande à courant (banc 1)', 'λ', 4, _lambda, min: 0.5, max: 1.5, decimals: 3, short: 'Richesse λ (courant)'),
   PidDef(0x23, 'Pression de la rampe d\'injection', 'bar', 2, _railBar, min: 0, max: 2000, short: 'Pression rampe'),
   PidDef(0x0A, 'Pression de carburant', 'kPa', 1, _fuelPressure, min: 0, max: 765, short: 'Pression carburant'),
   PidDef(0x2C, 'EGR commandée', '%', 1, _pct, min: 0, max: 100, short: 'EGR'),
@@ -53,6 +55,7 @@ const List<PidDef> pidDefs = [
   PidDef(0x1F, 'Temps depuis le démarrage', 's', 2, _word, min: 0, max: 65535, short: 'Temps moteur'),
   PidDef(0x21, 'Distance parcourue voyant allumé', 'km', 2, _word, min: 0, max: 65535, short: 'Km voyant allumé'),
   PidDef(0x31, 'Distance depuis l\'effacement des codes', 'km', 2, _word, min: 0, max: 65535, short: 'Km depuis effacement'),
+  PidDef(0x30, 'Démarrages à froid depuis l\'effacement des codes', '', 1, _byte, min: 0, max: 255, short: 'Démarrages depuis effacement'),
   PidDef(0xA6, 'Compteur kilométrique', 'km', 4, _odometer, min: 0, max: 999999, decimals: 1, short: 'Compteur'),
 ];
 
@@ -62,6 +65,7 @@ double _byte(List<int> d) => d[0].toDouble();
 double _maf(List<int> d) => (d[0] * 256 + d[1]) / 100;
 double _advance(List<int> d) => d[0] / 2 - 64;
 double _o2(List<int> d) => d[0] / 200;
+double _lambda(List<int> d) => (d[0] * 256 + d[1]) * 2 / 65536;
 double _railBar(List<int> d) => (d[0] * 256 + d[1]) * 10 / 100; // kPa ×10 → bar
 double _fuelPressure(List<int> d) => d[0] * 3.0;
 double _fuelRate(List<int> d) => (d[0] * 256 + d[1]) / 20;

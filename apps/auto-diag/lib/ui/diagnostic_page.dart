@@ -41,7 +41,7 @@ class DiagnosticPage extends StatelessWidget {
             children: [
               CodesPage(state: state, goToConnection: goToConnection, askAssistant: askAssistant),
               LivePage(state: state, goToConnection: goToConnection),
-              HealthPage(state: state, goToConnection: goToConnection),
+              HealthPage(state: state, goToConnection: goToConnection, askAssistant: askAssistant),
               ModulesPage(state: state, goToConnection: goToConnection, askAssistant: askAssistant),
               PerformancePage(state: state, goToConnection: goToConnection),
               if (showOptions) isMini(state.vehicle.make) ? MiniOptionsPage(state: state) : OptionsPage(state: state),

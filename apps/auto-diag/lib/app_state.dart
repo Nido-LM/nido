@@ -8,6 +8,7 @@ import 'data/pricing.dart';
 import 'data/autotest_store.dart';
 import 'data/coding_store.dart';
 import 'data/desktop_backup.dart';
+import 'data/full_check.dart';
 import 'data/mini_options.dart';
 import 'core/mode06.dart';
 import 'core/uds.dart';
@@ -105,9 +106,23 @@ class AppState extends ChangeNotifier {
 
   static const healthPids = [
     0x0C, 0x0D, 0x05, 0x04, 0x06, 0x07, 0x08, 0x09, 0x10, 0x0B,
-    0x0F, 0x46, 0x14, 0x15, 0x42, 0x5C, 0x23, 0x2F, 0x1F,
+    0x0F, 0x46, 0x14, 0x15, 0x24, 0x34, 0x42, 0x5C, 0x23, 0x2F, 0x1F, 0x30,
   ];
-  bool busy = false;
+  bool _busy = false;
+
+  /// Occupé : une lecture, ou le diagnostic complet entre deux lectures.
+  bool get busy => _busy || checking;
+  set busy(bool v) => _busy = v;
+
+  /// Diagnostic complet en cours : étape (1 à [checkSteps]) et son nom.
+  bool checking = false;
+  bool _stopCheck = false;
+  int checkStep = 0;
+  String checkLabel = '';
+  static const checkSteps = 4;
+
+  /// Bilans complets et historique des codes des calculateurs.
+  final CheckStore checks = CheckStore();
   DateTime? lastScan;
 
   /// Synchronisation avec la version en ligne (même compte que dIAy).
@@ -132,6 +147,7 @@ class AppState extends ChangeNotifier {
     await garage.load();
     await maintenance.load();
     await history.load();
+    await checks.load();
     notifyListeners();
   }
 
@@ -151,6 +167,7 @@ class AppState extends ChangeNotifier {
     ai = await AiSettings.load();
     await maintenance.load();
     await autotests.load();
+    await checks.load();
     await coding.load();
     await learned.load();
     await live.loadPrefs();
@@ -471,6 +488,169 @@ class AppState extends ChangeNotifier {
     }
   }
 
+  /// Présence et codes de chaque calculateur, gardés dans l'historique.
+  Future<void> _scanAll(Elm327 e, List<UdsModule> modules) async {
+    for (final m in modules) {
+      moduleProgress = 'Interrogation : ${m.name}…';
+      notifyListeners();
+      moduleScans = [...moduleScans, await e.scanModule(m)];
+    }
+    final now = moduleScanAt = DateTime.now();
+    if (!hasCable) return;
+    await checks.addReads([
+      for (final x in moduleScans)
+        if (x.present && x.error == null) ModuleRead.fromScan(now, codingKey, x),
+    ]);
+  }
+
+  void stopFullCheck() {
+    _stopCheck = true;
+    notifyListeners();
+  }
+
+  /// Diagnostic complet : moteur, mesures, autotests, tous les calculateurs,
+  /// puis bilan comparé à l'entretien et aux diagnostics précédents. Ne modifie
+  /// rien dans la voiture. Une étape impossible est notée « non vérifiée ».
+  /// Renvoie le bilan, ou null ([error] dit pourquoi).
+  Future<CheckReport?> runFullCheck({Duration measure = const Duration(seconds: 12)}) async {
+    final e = elm;
+    if (e == null || busy) return null;
+    checking = true;
+    _stopCheck = false;
+    error = null;
+    scan = null;
+    healthValues = {};
+    healthHistory = {};
+    monitorTests = [];
+    moduleScans = [];
+    final v = vehicle;
+    final key = codingKey;
+    final statedKm = v.mileage;
+    final notRead = <String>[];
+    final details = <String, DtcDetails>{};
+    final vins = <String, String>{};
+
+    bool stopped() {
+      if (_stopCheck) error = 'Diagnostic arrêté : rien n\'a été enregistré.';
+      if (vehicle.id != v.id) error = 'Le véhicule choisi a changé pendant le diagnostic : relance-le.';
+      if (elm != e) error = 'La connexion a été coupée pendant le diagnostic.';
+      return error != null;
+    }
+
+    /// Une étape : son erreur est notée, puis on continue.
+    Future<bool> step(int n, String label, String what, Future<void> Function() run) async {
+      checkStep = n;
+      checkLabel = label;
+      notifyListeners();
+      try {
+        await run();
+      } catch (err) {
+        error = '$err';
+      }
+      if (error != null) notRead.add('$what : $error');
+      error = null;
+      return !stopped();
+    }
+
+    try {
+      if (!_simulated && v.vin.isNotEmpty) {
+        checkLabel = 'Reconnaissance de la voiture';
+        notifyListeners();
+        String? car;
+        try {
+          car = await e.readVin();
+        } catch (_) {}
+        if (car == null && e.canUds && isMini(v.make)) car = await e.readBmwVin();
+        if (car != null && car.trim().toUpperCase() != v.vin.toUpperCase()) {
+          error = 'La voiture branchée n\'est pas « ${v.label} » : choisis la bonne dans Mon garage.';
+          return null;
+        }
+      }
+      if (!await step(1, 'Codes du moteur', 'Codes du moteur', readCodes)) return null;
+      if (!await step(2, 'Mesures du moteur', 'Mesures du moteur', () => sampleHealth(duration: measure))) return null;
+      if (healthValues.isEmpty) {
+        if (!notRead.any((x) => x.startsWith('Mesures'))) notRead.add('Mesures du moteur : la voiture n\'a rien renvoyé.');
+      } else if ((healthValues[0x0C] ?? 0) < 300) {
+        notRead.add('Mesures moteur tournant : le moteur était coupé. Relance le diagnostic moteur chaud, au ralenti.');
+      } else if ((healthValues[0x05] ?? 90) < 75) {
+        notRead.add('Mesures moteur chaud : le moteur était encore froid. Relance le diagnostic après 15 minutes de route.');
+      }
+      if (!await step(3, 'Autotests de la voiture', 'Autotests', readMonitorTests)) return null;
+      final modules = modulesForMake(v.make);
+      final ok = await step(4, 'Tous les calculateurs', 'Autres calculateurs (freins, airbags, habitacle…)', () async {
+        if (modules == null) throw 'disponible seulement pour $supportedMakesText';
+        if (!e.canUds) throw 'impossible avec ce véhicule et cet adaptateur';
+        await live.stop();
+        try {
+          await _scanAll(e, modules);
+          for (final x in moduleScans.where((x) => x.present)) {
+            if (_stopCheck) return;
+            moduleProgress = 'Détails : ${x.module.name}…';
+            notifyListeners();
+            final vin = await e.readModuleVin(x.module);
+            if (vin != null) vins[x.module.address] = vin;
+            for (final d in x.dtcs.take(15)) {
+              details[moduleCodeKey(x.module, d)] = await e.readDtcDetails(x.module, d);
+            }
+          }
+          if (!moduleScans.any((x) => x.present)) throw 'aucun n\'a répondu';
+        } finally {
+          moduleProgress = null;
+          try {
+            await e.restoreObd();
+          } catch (_) {}
+        }
+      });
+      if (!ok) return null;
+      if (scan == null && healthValues.isEmpty && !moduleScans.any((x) => x.present)) {
+        error = 'La voiture ne répond pas : contact mis, adaptateur bien enfoncé, puis réessaie. ${notRead.first}';
+        return null;
+      }
+      final report = buildFullCheck(
+        vehicle: v,
+        key: key,
+        date: DateTime.now(),
+        scan: scan,
+        values: healthValues,
+        history: healthHistory,
+        tests: monitorTests,
+        modules: moduleScans,
+        details: details,
+        moduleVins: vins,
+        due: computeDue(v, maintenance.planFor(v), maintenance.jobsFor(v.id)),
+        notRead: notRead,
+        statedKm: statedKm,
+      );
+      await checks.add(report);
+      return report;
+    } finally {
+      checking = false;
+      checkLabel = '';
+      moduleProgress = null;
+      notifyListeners();
+    }
+  }
+
+  /// Dernier bilan complet du véhicule choisi, et celui d'avant.
+  /// Téléphone ou voiture débranchée : les vrais bilans d'abord, pas la démo.
+  String get _checksKey {
+    final real = HistoryEntry.keyFor(vehicle);
+    return conn == ConnState.connected || checks.reportsFor(real).isEmpty ? codingKey : real;
+  }
+
+  List<CheckReport> get reports => checks.reportsFor(_checksKey);
+
+  /// Historique des codes : moteur, puis chaque calculateur.
+  List<CodeTrack> get allTracks => [
+        if (!_checksKey.startsWith(CheckStore.demoPrefix)) ...history.tracks.where((t) => t.vehicleKey == _checksKey),
+        ...checks.tracksFor(_checksKey),
+      ];
+
+  Future<void> removeReport(CheckReport r) async {
+    await checks.remove(r);
+    notifyListeners();
+  }
+
   /// Scanne tous les calculateurs connus pour la marque du véhicule.
   Future<void> scanModules() async {
     final e = elm;
@@ -487,12 +667,7 @@ class AppState extends ChangeNotifier {
     moduleScans = [];
     notifyListeners();
     try {
-      for (final m in modules) {
-        moduleProgress = 'Interrogation : ${m.name}…';
-        notifyListeners();
-        moduleScans = [...moduleScans, await e.scanModule(m)];
-      }
-      moduleScanAt = DateTime.now();
+      await _scanAll(e, modules);
       // Fiche de chaque calculateur présent (références et codage) : sert à
       // savoir si des options sont disponibles.
       final ids = <ModuleIdentity>[];
@@ -537,7 +712,7 @@ class AppState extends ChangeNotifier {
   Vehicle get _backupVehicle =>
       _simulated ? Vehicle(id: 'simulateur-${vehicle.id}', make: 'Simulateur', model: vehicle.make) : vehicle;
 
-  String get codingKey => _simulated ? 'SIMULATEUR:${vehicle.id}' : HistoryEntry.keyFor(vehicle);
+  String get codingKey => _simulated ? '${CheckStore.demoPrefix}${vehicle.id}' : HistoryEntry.keyFor(vehicle);
   CodingRecord get codingRecord => coding.recordFor(codingKey);
 
   /// Exécute une opération sur les calculateurs (arrêt du direct, retour au
@@ -826,8 +1001,17 @@ class AppState extends ChangeNotifier {
     notifyListeners();
     String? result;
     try {
+      final before = moduleScans.where((x) => x.module.address == m.address).firstOrNull;
       result = await e.clearModule(m);
       final again = await e.scanModule(m);
+      if (hasCable) {
+        final now = DateTime.now();
+        await checks.addReads([
+          if (again.present && again.error == null) ModuleRead.fromScan(now.add(const Duration(milliseconds: 1)), codingKey, again),
+          if (result == null && before != null)
+            ModuleRead.fromScan(now, codingKey, before, cleared: true),
+        ]);
+      }
       moduleScans = [for (final x in moduleScans) x.module.address == m.address ? again : x];
       if (result == null && again.dtcs.isNotEmpty) {
         result = 'Codes effacés, mais ${again.dtcs.length} code(s) revenu(s) aussitôt : le défaut est toujours présent.';
@@ -878,7 +1062,10 @@ class AppState extends ChangeNotifier {
     error = null;
     notifyListeners();
     try {
-      scan = await e.scan();
+      final got = await e.scan();
+      // Aucune réponse n'est pas « aucun défaut » (câble ENET, contact coupé…).
+      if (got.mil == null && got.dtcs.isEmpty) throw ObdException('le calculateur moteur ne répond pas aux demandes OBD standard.');
+      scan = got;
       lastScan = DateTime.now();
       if (hasCable) await history.add(HistoryEntry.fromScan(vehicle, scan!));
       final odo = scan!.odometer;

@@ -41,6 +41,10 @@ class HealthContext {
   final Vehicle vehicle;
 
   bool get diesel => vehicle.fuel.toLowerCase().contains('diesel');
+
+  /// BMW et Mini : charge de batterie pilotée, thermostat piloté et, en
+  /// essence, air dosé par les soupapes (Valvetronic) et non par le papillon.
+  bool get bmwGroup => RegExp(r'^(bmw|mini)\b').hasMatch(vehicle.make.toLowerCase().trim());
   double? get rpm => v[0x0C];
   double? get speed => v[0x0D];
   double? get coolant => v[0x05];
@@ -70,16 +74,18 @@ List<HealthCheck> evaluateLive(Map<int, double> values, Vehicle vehicle, {Map<in
   // Température d'eau
   final t = c.coolant;
   if (t != null) {
-    if (t > 110) {
-      add(0x05, '80 à 105 °C', HealthLevel.alert, 'Surchauffe : arrête-toi, vérifie le niveau de liquide, le ventilateur et la pompe à eau.');
-    } else if (t > 105) {
-      add(0x05, '80 à 105 °C', HealthLevel.warn, 'Un peu chaud : surveille, surtout dans les bouchons (ventilateur, radiateur encrassé).');
+    final hot = c.bmwGroup ? 112 : 105;
+    final range = '80 à $hot °C';
+    if (t > hot + 5) {
+      add(0x05, range, HealthLevel.alert, 'Surchauffe : arrête-toi, vérifie le niveau de liquide, le ventilateur et la pompe à eau.');
+    } else if (t > hot) {
+      add(0x05, range, HealthLevel.warn, 'Un peu chaud : surveille, surtout dans les bouchons (ventilateur, radiateur encrassé).');
     } else if (c.running && t < 70 && (values[0x1F] ?? 0) > 900) {
-      add(0x05, '80 à 105 °C', HealthLevel.warn, 'Moteur toujours froid après 15 min : thermostat probablement bloqué ouvert.');
+      add(0x05, range, HealthLevel.warn, 'Moteur toujours froid après 15 min : thermostat probablement bloqué ouvert.');
     } else if (!c.warm) {
-      add(0x05, '80 à 105 °C une fois chaud', HealthLevel.info, 'Moteur froid : refais le bilan moteur chaud pour des repères fiables.');
+      add(0x05, '$range une fois chaud', HealthLevel.info, 'Moteur froid : refais le bilan moteur chaud pour des repères fiables.');
     } else {
-      add(0x05, '80 à 105 °C', HealthLevel.ok, 'Température de fonctionnement correcte.');
+      add(0x05, range, HealthLevel.ok, 'Température de fonctionnement correcte.');
     }
   }
 
@@ -146,6 +152,9 @@ List<HealthCheck> evaluateLive(Map<int, double> values, Vehicle vehicle, {Map<in
     if (c.diesel) {
       add(0x0B, '95 à 110 kPa (sans dépression)', map < 85 || map > 125 ? HealthLevel.warn : HealthLevel.ok,
           map < 85 || map > 125 ? 'Valeur inhabituelle au ralenti : capteur de pression ou turbo à vérifier.' : 'Pression normale au ralenti.');
+    } else if (c.bmwGroup) {
+      add(0x0B, 'proche de la pression atmosphérique (soupapes Valvetronic)', HealthLevel.info,
+          'Sur ce moteur, l\'air est dosé par les soupapes : la pression au ralenti ne permet pas de chercher une prise d\'air.');
     } else {
       add(0x0B, '25 à 45 kPa', map > 55 ? HealthLevel.warn : HealthLevel.ok,
           map > 55 ? 'Dépression faible : prise d\'air, distribution décalée ou compression faible.' : 'Bonne dépression au ralenti.');
@@ -157,6 +166,18 @@ List<HealthCheck> evaluateLive(Map<int, double> values, Vehicle vehicle, {Map<in
   if (load != null && c.idle && c.warm) {
     add(0x04, '15 à 35 %', load > 45 ? HealthLevel.warn : HealthLevel.ok,
         load > 45 ? 'Charge élevée au ralenti : consommateurs allumés, frottements ou capteur qui dérive.' : 'Charge normale au ralenti.');
+  }
+
+  // Sonde large bande (moteurs récents) : richesse mesurée au ralenti
+  final lambda = values[0x34] ?? values[0x24];
+  if (lambda != null && !c.diesel && c.warm && c.idle) {
+    final off = (lambda - 1).abs();
+    add(values[0x34] != null ? 0x34 : 0x24, '0,95 à 1,05 au ralenti', off > 0.05 ? HealthLevel.warn : HealthLevel.ok,
+        off <= 0.05
+            ? 'Mélange bien dosé.'
+            : lambda > 1
+                ? 'Mélange pauvre : prise d\'air, pression d\'essence ou sonde.'
+                : 'Mélange riche : injecteur qui fuit, pression trop forte ou sonde.');
   }
 
   // Sondes lambda (essence, moteur chaud)
@@ -184,7 +205,14 @@ List<HealthCheck> evaluateLive(Map<int, double> values, Vehicle vehicle, {Map<in
   // Tension
   final volt = values[0x42];
   if (volt != null) {
-    if (c.running) {
+    if (c.running && c.bmwGroup) {
+      add(0x42, '12,3 à 15,3 V moteur tournant (charge pilotée)', volt < 11.9 || volt > 15.6 ? HealthLevel.alert : volt < 12.3 || volt > 15.3 ? HealthLevel.warn : HealthLevel.ok,
+          volt < 12.3
+              ? 'Tension basse moteur tournant : refais la mesure phares allumés. Si elle reste basse, vérifie courroie, alternateur et batterie.'
+              : volt > 15.3
+                  ? 'Tension élevée : régulateur d\'alternateur à vérifier.'
+                  : 'Correct. Cette voiture fait varier la charge pour économiser du carburant : une valeur basse par moments est normale.');
+    } else if (c.running) {
       add(0x42, '13,5 à 14,8 V moteur tournant', volt < 13.0 ? HealthLevel.alert : volt < 13.5 ? HealthLevel.warn : volt > 15.0 ? HealthLevel.alert : HealthLevel.ok,
           volt < 13.5 ? 'Charge insuffisante : courroie, alternateur ou régulateur.' : volt > 15.0 ? 'Surcharge : régulateur d\'alternateur défaillant, la batterie peut souffrir.' : 'Charge correcte.');
     } else {

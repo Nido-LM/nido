@@ -254,6 +254,8 @@ Future<void> showDtcDetails(BuildContext context, AppState s, UdsModule m, UdsDt
           if (r == null || r.error != null)
             Text(r?.error ?? s.error ?? 'Lecture impossible.')
           else ...[
+            if (r.saeCode != null)
+              Text('Code standard : ${r.saeCode}, ${DtcDatabase.instance.lookup(r.saeCode!).title}'),
             Text('Nombre d\'apparitions : ${r.occurrences ?? 'non fourni'}'),
             Text('Kilométrage au moment du défaut : ${r.mileageKm != null ? '${r.mileageKm} km' : 'non fourni'}'),
             const SizedBox(height: 12),
@@ -265,7 +267,9 @@ Future<void> showDtcDetails(BuildContext context, AppState s, UdsModule m, UdsDt
             ),
             const SizedBox(height: 8),
             Text(
-              'L\'interprétation des apparitions et du kilométrage suit le format VAG le plus courant : à confirmer sur ta voiture.',
+              m.isBmw
+                  ? 'Kilométrage et code standard lus au format BMW / Mini : à confirmer sur ta voiture.'
+                  : 'L\'interprétation des apparitions et du kilométrage suit le format VAG le plus courant : à confirmer sur ta voiture.',
               style: Theme.of(ctx).textTheme.bodySmall,
             ),
           ],

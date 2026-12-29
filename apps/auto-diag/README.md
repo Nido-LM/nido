@@ -89,6 +89,21 @@ détectée automatiquement.
 - Seuls l'habitacle, le tableau de bord, l'écran central et le module de toit peuvent être modifiés.
 - Pas encore essayé sur une vraie Mini.
 
+## Diagnostic complet
+
+Diagnostic > Bilan santé > « Lancer le diagnostic complet ». Lecture seule, moteur chaud et au ralenti.
+
+1. **Codes du moteur** : enregistrés, en attente, permanents.
+2. **Mesures** comparées aux valeurs normales. Repères propres aux BMW et Mini : température, charge de batterie pilotée, Valvetronic.
+3. **Autotests** de la voiture, avec leurs limites.
+4. **Autres calculateurs** (Mini, VAG, Ford) : codes, et sur Mini le kilométrage et le code standard de chaque défaut, si la voiture les donne.
+
+Le bilan signale aussi des codes effacés il y a peu, un défaut daté au-delà du compteur, un calculateur qui porte un autre
+VIN, l'entretien en retard, et les points faibles connus du modèle. Ce qui n'a pas pu être lu est listé : la note est alors partielle.
+
+Les bilans et l'historique des codes de chaque calculateur sont dans `bilans.json`, synchronisé avec le compte. Les essais au
+simulateur n'y vont pas. Règles : `lib/data/full_check.dart` ; captures : `flutter test tool/bilan_captures_test.dart --update-goldens`.
+
 ## Sauvegardes du codage
 
 Avant chaque modification, le logiciel écrit sur le bureau un dossier `save_[voiture]` :

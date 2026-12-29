@@ -18,6 +18,12 @@ class SimulatedMini {
     0x40: [[0x80, 0x41, 0x4B, 0x09]],
   };
 
+  /// Km et code standard donnés avec chaque défaut (données figées).
+  final Map<int, (int, int)> snapshots = {0x12: (74210, 0x0171), 0x40: (75980, 0)};
+
+  /// VIN enregistré dans un calculateur, s'il n'est pas celui de la voiture.
+  final Map<int, String> moduleVins = {};
+
   static const present = [0x12, 0x29, 0x01, 0x30, 0x10, 0x40, 0x60, 0x63, 0x78];
 
   int session = 1;
@@ -43,10 +49,18 @@ class SimulatedMini {
         dtcs.remove(address);
         return [0x54];
       case 0x19:
+        final s = snapshots[address];
+        if (q[1] == 0x04 && s != null) {
+          final (km, sae) = s;
+          return [
+            0x59, 0x04, ...q.sublist(2, 5), 0x08, 1, 3, //
+            0x17, 0x00, km >> 16, (km >> 8) & 0xFF, km & 0xFF, 0x17, 0x01, 0, 1, 2, 3, 0x17, 0x02, sae >> 8, sae & 0xFF, 0,
+          ];
+        }
         if (q[1] != 0x02) return no(0x12);
         return [0x59, 0x02, 0xFF, for (final d in dtcs[address] ?? const <List<int>>[]) ...d];
       case 0x22:
-        if (did == 0xF190) return [0x62, 0xF1, 0x90, ...vin.codeUnits];
+        if (did == 0xF190) return [0x62, 0xF1, 0x90, ...(moduleVins[address] ?? vin).codeUnits];
         if (did == 0xF101) {
           return [
             0x62, 0xF1, 0x01, 1, 1, 0, 2, 0x15, 0x06, 0x16, 0, 0, 0, 0, //

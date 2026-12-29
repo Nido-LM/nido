@@ -560,15 +560,23 @@ class Elm327 {
       if ((ext == null || ext[0] == 0x7F) && (snap == null || snap[0] == 0x7F)) {
         return DtcDetails(error: 'Ce calculateur ne donne pas de détails pour ce code.');
       }
+      final bmw = m.isBmw && snap != null ? parseBmwSnapshot(snap) : null;
       return DtcDetails(
-        occurrences: ext == null ? null : parseOccurrences(ext),
-        mileageKm: snap == null ? null : parseSnapshotMileage(snap),
+        saeCode: bmw?.sae,
+        occurrences: ext == null || m.isBmw ? null : parseOccurrences(ext),
+        mileageKm: m.isBmw ? bmw?.km : snap == null ? null : parseSnapshotMileage(snap),
         extendedRaw: ext == null || ext[0] == 0x7F ? '' : hexOf(ext),
         snapshotRaw: snap == null || snap[0] == 0x7F ? '' : hexOf(snap),
       );
     } on ObdException catch (e) {
       return DtcDetails(error: e.message);
     }
+  }
+
+  /// VIN enregistré dans un calculateur (identifiant standard F190), ou null.
+  Future<String?> readModuleVin(UdsModule m) async {
+    final v = (await readUdsText(m, 'F190'))?.toUpperCase();
+    return v != null && RegExp(r'^[A-HJ-NPR-Z0-9]{17}$').hasMatch(v) ? v : null;
   }
 
   /// Lit une valeur brute d'un calculateur (identifiant de donnée sur 4 caractères).

@@ -182,6 +182,10 @@ Diagnostic multimarque avec un adaptateur ELM327, et carnet d’entretien comple
   contrôles techniques…) rangés dans les Documents de Nido.
 - **Diagnostic** : lecture et effacement des codes défaut, expliqués en français simple avec les pièces à vérifier et leur
   prix indicatif ; état pour le contrôle technique ; mesures en direct avec courbes ; performances.
+- **Diagnostic complet** : un bouton lit le moteur et les autres calculateurs, compare les mesures aux valeurs normales, cherche un
+  effacement récent ou un kilométrage incohérent, puis donne une note, l'entretien à prévoir et l'évolution. Export PDF.
+- **Mini de 2014 et après** (F54 à F60, pas encore essayé sur une vraie voiture) : tous les calculateurs, options cachées à repérer,
+  sauvegardes du codage sur le bureau.
 - **Travaux** : entretien à prévoir selon l’âge et les kilomètres, réparations, assistant d’intervention, compte rendu par mail.
 - **Boutique** : pièces recherchées avec le bon véhicule. **Historique** par véhicule, avec export PDF et CSV.
 - **Assistant IA** : un mécanicien virtuel qui connaît le véhicule et ses défauts.
@@ -359,7 +363,7 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | --- | :-: | :-: | :-: | :-: |
 | [Portail et Nido Core](docs/taches/portail.md) | · | 2 | 10 | 23 |
 | [dIAy (menuiserie)](docs/taches/diay.md) | · | 1 | 13 | 20 |
-| [Auto dIAg (auto et moto)](docs/taches/auto-diag.md) | · | · | 2 | 10 |
+| [Auto dIAg (auto et moto)](docs/taches/auto-diag.md) | · | · | 5 | 12 |
 | [Parley (anglais)](docs/taches/parley.md) | · | 1 | 4 | 7 |
 | [Nido Loisirs (balades moto)](docs/taches/loisirs.md) | · | · | 6 | 7 |
 | [Nido Recettes](docs/taches/recettes.md) | · | · | 5 | 5 |
@@ -370,7 +374,7 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Nido Drive (les fichiers sur la tour)](docs/taches/drive.md) | · | 1 | 6 | · |
 | [Nido IA (discuter avec des agents qui se relaient)](docs/taches/ia.md) | · | 3 | 5 | · |
 | [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 1 | 5 | 15 |
-| **Total** | **0** | **9** | **76** | **108** |
+| **Total** | **0** | **9** | **79** | **110** |
 
 ### 🔨 En cours
 
@@ -466,10 +470,15 @@ _Rien pour l’instant._
 </details>
 
 <details>
-<summary><b>Auto dIAg (auto et moto)</b> · 2</summary>
+<summary><b>Auto dIAg (auto et moto)</b> · 5</summary>
 
 - **Modèle 3D du véhicule** (piste gardée de côté) : la refonte utilise la photo, un modèle 3D par modèle de véhicule n'existe pas gratuitement.
 - **Essai du pont OBD de l'appli mère sur une vraie voiture** : le branchement par l'appli mère (Bluetooth classique, Bluetooth basse consommation, USB, câble KKL) est codé mais n'a pas encore été essayé en vrai. Le câble KKL n'a jamais été essayé sur une voiture.
+- **Essai sur une vraie Mini F55** : câble Ford (vLinker FS) d'abord, sinon ENET. Lancer le diagnostic complet, puis envoyer le journal
+  de Paramètres > Câble. À confirmer : adressage étendu, km et code standard des défauts, repères de température et de charge.
+- **Mini, la suite** : remise à zéro de l'entretien et batterie neuve par la prise, échéances d'entretien lues dans la voiture,
+  mémoire d'infos secondaire, traduction des numéros de défaut BMW. Commandes à vérifier avant de les coder.
+- **Codes défaut sur téléphone** : le tableau des pièces est illisible sur un écran étroit, et la barre du haut déborde une fois connecté.
 
 </details>
 
