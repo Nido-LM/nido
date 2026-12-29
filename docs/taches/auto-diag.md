@@ -23,8 +23,8 @@ _(rien)_
 
 ## Terminé
 
-- **Mini de 2014 et après** (PR NUM, reprise de l'ancien dépôt) : tous les calculateurs, câble ENET, options à repérer, sauvegardes sur le bureau.
-- **Diagnostic complet** (PR NUM) : moteur, mesures, autotests, autres calculateurs, effacement récent, cohérence du kilométrage, entretien,
+- **Mini de 2014 et après** (PR 86, reprise de l'ancien dépôt) : tous les calculateurs, câble ENET, options à repérer, sauvegardes sur le bureau.
+- **Diagnostic complet** (PR 86) : moteur, mesures, autotests, autres calculateurs, effacement récent, cohérence du kilométrage, entretien,
   évolution et historique des erreurs de chaque calculateur, export PDF.
 
 - **En ligne le 23/12** : PR 52, avec la mise en prod groupée du 23/12 ; détail dans les lignes qui suivent.
