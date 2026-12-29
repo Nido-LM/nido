@@ -11,14 +11,15 @@ export const CORS = {
   "Vary": "Origin",
 };
 
-export type Marque = "lifx" | "daikin" | "hon";
-export const estMarque = (m: unknown): m is Marque => m === "lifx" || m === "daikin" || m === "hon";
+/** « box » : une box TV Android avec l'appli Nido Box. Pas de site de marque : on ne fait qu'ouvrir des séances. */
+export type Marque = "lifx" | "daikin" | "hon" | "box";
+export const estMarque = (m: unknown): m is Marque => m === "lifx" || m === "daikin" || m === "hon" || m === "box";
 
 /** Un appareil, dit de la même façon quelle que soit la marque. C'est ce que l'appli affiche. */
 export type Appareil = {
   id: string;
   marque: Marque;
-  type: "lampe" | "clim" | "lavelinge" | "sechelinge" | "autre";
+  type: "lampe" | "clim" | "lavelinge" | "sechelinge" | "tele" | "autre";
   nom: string;
   enligne: boolean;
   allume?: boolean;
@@ -65,6 +66,7 @@ export const FRAICHEUR: Record<Marque, { seul: number; force: number }> = {
   daikin: { seul: 15 * 60_000, force: 2 * 60_000 },
   // Le fabricant s'est plaint en 2024 d'interrogations trop fréquentes.
   hon: { seul: 5 * 60_000, force: 60_000 },
+  box: { seul: Infinity, force: Infinity },
 };
 export function aRelire(marque: Marque, luLe: string | null, force: boolean, maintenant = Date.now()): boolean {
   if (!luLe) return true;
@@ -272,4 +274,31 @@ export function autorise(utilisateur: string, maintenant = Date.now()): boolean 
   if (ok) recents.push(maintenant);
   appels.set(utilisateur, recents);
   return ok;
+}
+
+/* ---------- Box TV (appli Nido Box, apps/connect/box) ---------- */
+
+const code = new TextEncoder();
+async function tirer(secret: string, quoi: string): Promise<Uint8Array> {
+  const cle = await crypto.subtle.importKey("raw", code.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return new Uint8Array(await crypto.subtle.sign("HMAC", cle, code.encode(quoi)));
+}
+const hexa = (o: Uint8Array) => Array.from(o, (x) => x.toString(16).padStart(2, "0")).join("");
+
+export const estSecretBox = (s: unknown): s is string => typeof s === "string" && /^[A-Za-z0-9_-]{22}$/.test(s);
+export async function box(secret: string): Promise<Appareil> {
+  return { id: hexa((await tirer(secret, "nom")).slice(0, 8)), marque: "box", type: "tele", nom: "Formuler", enligne: true };
+}
+
+export const DUREE_SEANCE = 10 * 60;
+/** Accès de dix minutes à la box : même calcul que Chiffre.java. Le secret, lui, ne sort jamais d'ici. */
+export async function seanceBox(secret: string, maintenant = Date.now()) {
+  const fin = Math.floor(maintenant / 1000) + DUREE_SEANCE;
+  const seance = `${hexa(crypto.getRandomValues(new Uint8Array(12)))}.${fin}`;
+  return {
+    canal: `box-${hexa((await tirer(secret, "canal")).slice(0, 16))}`,
+    seance,
+    cle: btoa(String.fromCharCode(...(await tirer(secret, `seance|${seance}`)))),
+    fin: fin * 1000,
+  };
 }

@@ -41,6 +41,11 @@
       "permanent": false
     },
     {
+      "source": "/box",
+      "destination": "/connect/nido-box.apk",
+      "permanent": false
+    },
+    {
       "source": "/connect",
       "destination": "/connect/",
       "permanent": false

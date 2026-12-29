@@ -88,6 +88,11 @@ function Compte({ marque, liaison, recevoir, retirer, relais, retour }: Props & 
             {champ('a', 'Client ID')}
             {champ('b', 'Client Secret', { type: 'password' })}
           </>}
+          {marque === 'box' && <Etapes>
+              <li>Sur la box, ouvre le navigateur internet, tape <strong>diay-ten.vercel.app/box</strong> et installe l’appli.</li>
+              <li>Ouvre « Nido Box » et suis ce qui s’affiche à la télé.</li>
+              <li>Scanne le code de la télé avec l’appareil photo de ton téléphone.</li>
+            </Etapes>}
           {marque === 'hon' && <>
             <p className="nc-discret">Le compte de l’appli hOn. Nido lit l’état des machines, il ne les lance pas. Le fabricant n’offre pas d’accès officiel : ça peut s’arrêter de marcher un jour. Choisis un mot de passe que tu n’utilises pas ailleurs.</p>
             {champ('a', 'E-mail hOn', { type: 'email', inputMode: 'email' })}
@@ -95,8 +100,8 @@ function Compte({ marque, liaison, recevoir, retirer, relais, retour }: Props & 
           </>}
           {erreur && <p className="nc-erreur" role="alert">{erreur}</p>}
           <div className="nc-gestes">
-            <button type="button" className="nc-doux" onClick={() => { setOuvert(false); setErreur(''); setV({ a: '', b: '' }) }}>Annuler</button>
-            <button className="nc-principal" disabled={occupe}>{occupe ? 'Connexion…' : marque === 'daikin' ? 'Continuer chez Daikin' : 'Relier'}</button>
+            <button type="button" className="nc-doux" onClick={() => { setOuvert(false); setErreur(''); setV({ a: '', b: '' }) }}>{marque === 'box' ? 'Fermer' : 'Annuler'}</button>
+            {marque !== 'box' && <button className="nc-principal" disabled={occupe}>{occupe ? 'Connexion…' : marque === 'daikin' ? 'Continuer chez Daikin' : 'Relier'}</button>}
           </div>
         </form>
       )}

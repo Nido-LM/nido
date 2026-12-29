@@ -3,12 +3,14 @@
 > 🏠 Vue d’ensemble de Nido, toutes les applis et toutes les tâches : [README principal](../../README.md). Ici : comment marche la page des appareils connectés.
 
 Une carte par appareil : lampes **LIFX**, clims **Daikin** (Onecta), lave-linge et sèche-linge **Candy** (hOn).
-Chaque personne relie ses comptes une fois. Rien ne tourne à la maison : tout passe par le site des marques.
+Et la télécommande d’une **box TV Android** (Formuler). Chaque personne relie ses comptes une fois. Rien ne tourne à la maison,
+sauf une mini-appli sur la box : le reste passe par le site des marques.
 
 | Où | Quoi |
 | --- | --- |
 | `src/App.tsx`, `src/styles.css` | l’enveloppe Nido : connexion, thème, marges de page |
 | `src/module/` | **tout le reste** : lecture, commandes, cartes, liaison des comptes, styles |
+| `box/` | Nido Box, la mini-appli Android de la box TV (Java, sans bibliothèque) ; fabriquée dans `public/nido-box.apk` |
 | `supabase/functions/connect-relais` | la seule partie qui parle aux marques |
 | `supabase/migrations/20261229210000_connect.sql` | `connect_liaisons` : quelle marque est reliée, et la dernière lecture |
 | `supabase/migrations/20261229213000_connect_partage.sql` | le partage avec un groupe Nido |
@@ -34,6 +36,27 @@ codes ne sont partagés avec personne, et seule la personne qui a relié un comp
 
 Les marques ne sont lues que quand la page est ouverte. Après une commande, on affiche l’effet attendu sans relire (quota).
 Le compte à rebours des machines est calculé dans la page.
+
+## La box TV
+
+Un site web ne peut pas parler à un appareil du Wi-Fi. **Nido Box**, installée sur la box, garde donc une connexion sortante vers
+Supabase Realtime, et le téléphone y envoie ses ordres. Aucun port n’est ouvert chez soi.
+
+- **Installer** : `diay-ten.vercel.app/box` dans le navigateur de la box (sinon, le même fichier par clé USB), activer le débogage
+  USB dans les options pour les développeurs, accepter la question d’Android, puis scanner le code affiché.
+- **Appuyer sur les touches** : Android ne le permet qu’avec les droits du débogage. L’appli se connecte au débogage de sa propre box
+  (`Adb.java`) et y lance un petit programme à part (`Injecteur.java`), qui survit à un plantage de l’appli. Après un redémarrage
+  de la box, il est relancé de la même façon.
+- **Qui peut commander** : le code scanné contient le secret de la box. Il part dans Vault et ne revient jamais au navigateur. Le relais
+  en tire des séances de dix minutes, pour la personne et son groupe. Chaque ordre est chiffré et numéroté (`Chiffre.java`,
+  `module/box.ts`) ; la box n’accepte qu’une liste fermée de touches. « Changer le code », sur la box, coupe tous les accès.
+- **Toujours active** : service permanent, relancé au démarrage de la box, après un plantage (quelques secondes) et vérifié toutes
+  les dix minutes. Environ 10 Mo de mémoire.
+- **Limites** : le débogage de la box doit rester activé, donc un autre appareil du Wi-Fi peut demander à s’y connecter ; il
+  faut alors refuser à l’écran. Si la box coupe le réseau en veille, Nido ne peut pas la réveiller. Certains Android 11 oublient
+  l’autorisation à chaque redémarrage : la box la redemande alors une fois.
+- **Fabriquer l’appli** : `box/construire.sh`. La clé de signature n’est pas dans le dépôt ; sans elle, la box refuse la mise à jour.
+  Augmenter `versionCode` et `Veilleur.VERSION` à chaque changement.
 
 ## Rejoindre Homy un jour
 
