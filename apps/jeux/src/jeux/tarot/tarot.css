@@ -44,7 +44,7 @@ body.ta-plein { overflow: hidden; overscroll-behavior: none; }
 .ta-pli { position: absolute; left: 50%; top: 27cqh; z-index: 3; pointer-events: none; }
 .ta-pose { position: absolute; width: 17cqh; height: 30.6cqh; left: -8.5cqh; top: -11.3cqh; transform: translate(var(--px), var(--py)) rotate(var(--r)); animation: ta-pose .34s cubic-bezier(.2, .8, .3, 1) backwards; filter: drop-shadow(0 3px 5px #0006); will-change: transform; }
 @keyframes ta-pose { from { transform: translate(var(--sx), var(--sy)) scale(.75) rotate(calc(var(--r) * 6)); opacity: .3; } }
-.ta-pose.part { animation: ta-pose .34s cubic-bezier(.2, .8, .3, 1) backwards, ta-part calc(380ms * var(--k)) calc(1080ms * var(--k)) cubic-bezier(.5, 0, .8, .5) forwards; }
+.ta-pose.part { animation: ta-pose .34s cubic-bezier(.2, .8, .3, 1) backwards, ta-part calc(380ms * var(--k)) calc(1680ms * var(--k)) cubic-bezier(.5, 0, .8, .5) forwards; }
 @keyframes ta-part { to { transform: translate(var(--gx), var(--gy)) scale(.3); opacity: 0; } }
 .ta-pose.fort::after { content: ''; position: absolute; inset: -2px; border-radius: 9%/5%; box-shadow: 0 0 0 2.5px #ffd86b; }
 
