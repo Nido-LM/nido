@@ -110,7 +110,7 @@ Future<List<int>> buildCheckPdf(CheckReport r, Vehicle vehicle, {CheckEvolution?
               x.firstSeen == null ? '-' : formatDate(x.firstSeen!),
               x.lastSeen == null ? '-' : formatDate(x.lastSeen!),
               x.clearedOn.isEmpty ? 'Non' : '${x.clearedOn.length} fois',
-              RegExp(r'^[PCBU]').hasMatch(x.code) ? DtcDatabase.instance.lookup(x.code).title : '-',
+              DtcDatabase.instance.lookup(x.code).exact || RegExp(r'^[PCBU]').hasMatch(x.code) ? DtcDatabase.instance.lookup(x.code).title : 'Pas encore traduit',
             ],
         ]),
       ],

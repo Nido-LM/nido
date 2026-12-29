@@ -107,6 +107,12 @@ VIN, l'entretien en retard, et les points faibles connus du modèle. Ce qui n'a 
 Le PDF (`lib/data/check_pdf.dart`) contient toutes les données lues et finit par un récapitulatif : majeur, mineur, puis non testé
 ou pas assez de données.
 
+### Codes BMW et Mini
+
+`lib/data/dtc_bmw.dart` traduit environ 580 numéros internes et 570 codes P ou U propres à BMW et Mini, surtout pour le moteur.
+Sources : listes OBD BMW publiques et bulletins Mini publiés par la NHTSA. La base complète de BMW est privée : elle n'est pas reprise.
+Les P1xxx, P3xxx et U1xxx ne prennent leur sens BMW que si le véhicule choisi est une BMW ou une Mini.
+
 Les bilans et l'historique des codes de chaque calculateur sont dans `bilans.json`, synchronisé avec le compte. Les essais au
 simulateur n'y vont pas. Règles : `lib/data/full_check.dart` ; captures : `flutter test tool/bilan_captures_test.dart --update-goldens`.
 

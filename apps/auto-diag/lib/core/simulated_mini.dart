@@ -7,7 +7,10 @@ class SimulatedMini {
     0x40: {
       0x3000: [for (var i = 0; i < 40; i++) i],
       0x3001: [0x00, 0x11, 0x22],
+      0x3023: [0x00, 0x00],
+      0x3050: [0x01],
       0x3062: List.filled(90, 0x32),
+      0x3070: List.filled(140, 0x10),
     },
     0x60: {0x3000: [for (var i = 0; i < 24; i++) 0x80 + i]},
     0x63: {0x3003: [1, 2, 3, 4]},
@@ -23,6 +26,9 @@ class SimulatedMini {
 
   /// VIN enregistré dans un calculateur, s'il n'est pas celui de la voiture.
   final Map<int, String> moduleVins = {};
+
+  /// Type de codage donné par un calculateur, s'il n'est pas inventé.
+  final Map<int, List<int>> cafds = {0x40: [0x17, 0xBE]};
 
   static const present = [0x12, 0x29, 0x01, 0x30, 0x10, 0x40, 0x60, 0x63, 0x78];
 
@@ -65,7 +71,7 @@ class SimulatedMini {
           return [
             0x62, 0xF1, 0x01, 1, 1, 0, 2, 0x15, 0x06, 0x16, 0, 0, 0, 0, //
             0x01, 0, 0, 0x0F, address, 1, 0, 0, //
-            0x05, 0, 0, 0x17, address, 5, 12, 3,
+            0x05, 0, 0, ...(cafds[address] ?? [0x17, address]), 5, 12, 3,
           ];
         }
         final b = blocks[address]?[did];

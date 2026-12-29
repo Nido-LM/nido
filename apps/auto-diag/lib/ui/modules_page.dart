@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../app_state.dart';
 import '../core/uds.dart';
@@ -210,7 +211,18 @@ class _ModuleCard extends StatelessWidget {
                   ),
                 ]),
                 const SizedBox(height: 4),
-                Text('${ModulesPage.describe(d)} : ${d.faultType}.', style: theme.textTheme.bodyLarge),
+                if (d.bmw && DtcDatabase.instance.lookup(d.base).exact) ...[
+                  Text(DtcDatabase.instance.lookup(d.base).phrase, style: theme.textTheme.bodyLarge),
+                  Text(ModulesPage.describe(d), style: theme.textTheme.bodyMedium),
+                  Text('Pièces à vérifier : ${DtcDatabase.instance.lookup(d.base).parts.join(', ')}', style: theme.textTheme.bodySmall),
+                ] else
+                  Text('${ModulesPage.describe(d)} : ${d.faultType}.', style: theme.textTheme.bodyLarge),
+                if (d.bmw && !DtcDatabase.instance.lookup(d.base).exact)
+                  TextButton.icon(
+                    onPressed: () => launchUrl(Uri.https('www.google.com', '/search', {'q': 'BMW Mini "${d.code}" fault code'}), mode: LaunchMode.externalApplication),
+                    icon: const Icon(Icons.search, size: 18),
+                    label: const Text('Chercher ce code sur Internet'),
+                  ),
               ]),
             ),
           const SizedBox(height: 12),

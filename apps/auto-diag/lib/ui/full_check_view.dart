@@ -252,7 +252,7 @@ class _TrackTile extends StatelessWidget {
       leading: Icon(Icons.history, color: color),
       title: Text('${t.code} : ${t.state.label.toLowerCase()}'),
       subtitle: Text([
-        if (RegExp(r'^[PCBU]').hasMatch(t.code) && info.exact) info.title,
+        if (info.exact) info.title,
         if (t.ecu.isNotEmpty) t.ecu,
         'lu ${t.timesSeen} fois${t.firstSeen == null ? '' : ', la première le ${formatDate(t.firstSeen!)}'}',
         if (t.clearedOn.isNotEmpty) 'effacé ${t.clearedOn.length} fois',

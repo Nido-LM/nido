@@ -83,6 +83,12 @@ void main() {
     await shot('25_diagnostic_complet_suite');
     await tester.drag(page, const Offset(0, -900));
     await shot('26_diagnostic_complet_fin');
+    await tester.runAsync(s.scanModules);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Options').first);
+    await shot('28_options_mini');
+    await tester.tap(find.text('Bilan santé').first);
+    await tester.pumpAndSettle();
     // Téléphone : la page Codes défaut et la barre du haut débordent, sans rapport avec cette page.
     final onError = FlutterError.onError;
     FlutterError.onError = (d) => '${d.exception}'.contains('overflowed') ? debugPrint('Débordement ignoré') : onError?.call(d);

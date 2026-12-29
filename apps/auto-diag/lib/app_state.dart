@@ -30,6 +30,7 @@ import 'core/transport.dart';
 import 'data/history.dart';
 import 'data/garage.dart';
 import 'data/maintenance.dart';
+import 'data/dtc_database.dart';
 import 'data/vehicle.dart';
 import 'live_controller.dart';
 
@@ -76,6 +77,13 @@ class AppState extends ChangeNotifier {
 
   /// Véhicule sélectionné (fiche vide si le garage est vide).
   Vehicle get vehicle => garage.selected ?? _empty;
+
+  /// Les codes P1xxx, P3xxx et U1xxx n'ont pas le même sens selon la marque.
+  @override
+  void notifyListeners() {
+    DtcDatabase.instance.bmw = isBmwGroup(vehicle);
+    super.notifyListeners();
+  }
 
   /// Données en direct.
   final LiveController live = LiveController();

@@ -98,8 +98,8 @@ void main() {
       expect((await elm.scanModule(module('18'))).present, isFalse);
 
       final body = (await elm.readBmwIdentity(module('40')))!;
-      expect(body.cafd, '00001740_005_012_003');
-      expect(body.blocks.keys, ['3000', '3001', '3062']);
+      expect(body.cafd, '000017BE_005_012_003');
+      expect(body.blocks.keys, ['3000', '3001', '3023', '3050', '3062', '3070']);
       expect(body.blocks['3062'], hasLength(90));
 
       final data = List.of(body.blocks['3062']!)..[68] = 0x64;
@@ -188,6 +188,15 @@ void main() {
     await s.refreshBackups();
     expect(await s.restoreBackup(s.backups.firstWhere((b) => b.label.startsWith('retrait'))), isNull);
     expect(car.blocks[0x40]![0x3000], origin);
+
+    // Option à position publiée : réglée sans repérage, puis annulée.
+    final window = miniOptions.firstWhere((o) => o.id == 'vitres_porte');
+    final pub = s.learned.find(window, s.identities)!;
+    expect(pub.published, 3);
+    expect(await s.setMiniOption(window, pub, true), isNull);
+    expect(car.blocks[0x40]![0x3050], [0x00]);
+    expect(await s.undoLastCoding(), isNull);
+    expect(car.blocks[0x40]![0x3050], [0x01]);
 
     // Une autre version de calculateur bloque l'import.
     final b = s.backups.firstWhere((b) => b.kind == BackupKind.first);

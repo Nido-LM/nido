@@ -2,16 +2,16 @@
 // position dans le codage.
 //
 // La liste vient des options publiées par BimmerCode pour ces Mini
-// (bimmercode.app/vehicles/f56) et par Carista. Aucune source publique ne donne
-// leur position exacte dans le codage, qui change selon la version du
-// calculateur. Le logiciel ne devine donc pas : il la repère en comparant deux
-// lectures de la voiture, avant et après avoir changé l'option.
+// (bimmercode.app/vehicles/f56) et par Carista. La position de quelques-unes est
+// publiée par des passionnés ([publishedOptions]). Pour les autres, le logiciel
+// ne devine pas : il la repère en comparant deux lectures de la voiture, avant
+// et après avoir changé l'option.
 
 import '../core/uds.dart';
 import 'storage.dart';
 
 class MiniOption {
-  const MiniOption(this.id, this.module, this.category, this.name, this.description);
+  const MiniOption(this.id, this.module, this.category, this.name, this.description, {this.already = ''});
   final String id;
 
   /// Adresse du calculateur (« 40 » = habitacle, « 60 » = tableau de bord…).
@@ -19,6 +19,9 @@ class MiniOption {
   final String category;
   final String name;
   final String description;
+
+  /// Comment l'obtenir sans rien modifier, si la voiture sait déjà le faire.
+  final String already;
 }
 
 const miniOptions = <MiniOption>[
@@ -29,6 +32,9 @@ const miniOptions = <MiniOption>[
   MiniOption('alerte_carburant', '60', 'Tableau de bord', 'Seuil d\'alerte carburant', 'Change l\'autonomie à laquelle l\'alerte apparaît.'),
   MiniOption('moyennes', '60', 'Tableau de bord', 'Remise à zéro des moyennes', 'Choisit quand la consommation moyenne repart à zéro.'),
   MiniOption('bip_marche_arriere', '60', 'Tableau de bord', 'Bip en marche arrière', 'Un signal sonore quand tu passes la marche arrière.'),
+  MiniOption('retour_maison', '40', 'Éclairage', 'Feux qui restent allumés en partant (home coming)', 'Les feux éclairent encore le chemin quelques secondes après avoir quitté la voiture.',
+      already: 'À essayer d\'abord : coupe le contact, puis fais un appel de phares. La durée se règle dans les réglages d\'éclairage de la voiture.'),
+  MiniOption('feux_virage', '40', 'Éclairage', 'Antibrouillards qui éclairent les virages', 'L\'antibrouillard du côté où tu tournes s\'allume à basse vitesse. Il faut des antibrouillards avant.'),
   MiniOption('accueil_duree', '40', 'Éclairage', 'Durée de l\'éclairage d\'accueil', 'Combien de temps les feux restent allumés quand tu déverrouilles.'),
   MiniOption('accueil_nuit', '40', 'Éclairage', 'Éclairage d\'accueil seulement la nuit', 'Ne s\'allume plus en plein jour.'),
   MiniOption('poignees_marche_arriere', '40', 'Éclairage', 'Poignées éclairées en marche arrière', 'Éclaire le sol sur les côtés pendant la manœuvre.'),
@@ -36,11 +42,14 @@ const miniOptions = <MiniOption>[
   MiniOption('clignotements_fermeture', '40', 'Verrouillage', 'Clignotements à la fermeture', 'Nombre de clignotements quand tu verrouilles.'),
   MiniOption('clignotements_ouverture', '40', 'Verrouillage', 'Clignotements à l\'ouverture', 'Nombre de clignotements quand tu déverrouilles.'),
   MiniOption('bip_verrouillage', '56', 'Verrouillage', 'Bip au verrouillage', 'Seulement si la voiture a l\'alarme.'),
+  MiniOption('klaxon_moteur', '40', 'Verrouillage', 'Klaxon si tu verrouilles moteur tournant', 'Deux coups de klaxon quand tu fermes la voiture sans couper le moteur.'),
   MiniOption('deverrouillage_auto', '40', 'Verrouillage', 'Déverrouillage automatique des portes', 'Les portes se déverrouillent quand tu coupes le contact.'),
   MiniOption('retros_fermeture', '40', 'Rétroviseurs et vitres', 'Rabattre les rétroviseurs à la fermeture', 'En maintenant le bouton de la clé. Il faut des rétroviseurs électriques rabattables.'),
   MiniOption('retros_vitesse', '40', 'Rétroviseurs et vitres', 'Déplier les rétroviseurs selon la vitesse', 'Vitesse à laquelle ils se déplient tout seuls.'),
-  MiniOption('retro_trottoir', '40', 'Rétroviseurs et vitres', 'Rétroviseur vers le trottoir en marche arrière', 'Le rétroviseur passager s\'incline pour voir la roue.'),
+  MiniOption('retro_trottoir', '40', 'Rétroviseurs et vitres', 'Rétroviseur vers le trottoir en marche arrière', 'Le rétroviseur passager s\'incline pour voir la roue.',
+      already: 'À essayer d\'abord : mets le bouton de réglage des rétroviseurs côté conducteur, puis passe la marche arrière.'),
   MiniOption('vitres_telecommande', '40', 'Rétroviseurs et vitres', 'Fermer les vitres avec la télécommande', 'En maintenant le bouton de fermeture.'),
+  MiniOption('vitres_porte', '40', 'Rétroviseurs et vitres', 'Vitres qui continuent de monter porte ouverte', 'La montée automatique ne s\'arrête plus quand tu ouvres la porte.'),
   MiniOption('vitres_delai', '40', 'Rétroviseurs et vitres', 'Délai de fermeture des vitres', 'Temps d\'appui avant que les vitres bougent.'),
   MiniOption('essuie_final', '40', 'Essuie-glaces', 'Coup de balai final', 'Un dernier passage quelques secondes après le lave-glace.'),
   MiniOption('essuie_cycles', '40', 'Essuie-glaces', 'Nombre de passages après lavage', 'De 1 à 5 passages.'),
@@ -68,11 +77,15 @@ class LearnedByte {
 
 /// Position repérée d'une option, valable pour une version de calculateur.
 class LearnedOption {
-  LearnedOption(this.option, this.module, this.cafd, this.bytes);
+  LearnedOption(this.option, this.module, this.cafd, this.bytes, {this.published = 0});
   final String option;
   final String module;
   final String cafd;
   final List<LearnedByte> bytes;
+
+  /// Position publiée, pas repérée sur cette voiture : nombre d'auteurs qui la
+  /// donnent. 0 : repérée sur la voiture.
+  final int published;
 
   bool appliesTo(ModuleIdentity id) =>
       id.module.address == module && id.cafd == cafd && bytes.every((b) => b.index < (id.blocks[b.block]?.length ?? 0));
@@ -103,6 +116,51 @@ class LearnedOption {
       };
   factory LearnedOption.fromJson(Map<String, dynamic> j) => LearnedOption(j['option'] as String, j['module'] as String, j['cafd'] as String,
       [for (final b in j['bytes'] as List) LearnedByte.fromJson(b as Map<String, dynamic>)]);
+}
+
+/// Positions publiées par des passionnés de codage (fiches E-Sys de Almaretto,
+/// ekfxisid et Bundang_Thunder, github.com/packetpilot/bmw-f), pour les
+/// calculateurs « habitacle » 000017BE et « tableau de bord » 0000141F des Mini
+/// F54 à F57. Jamais essayées avec ce logiciel sur une vraie voiture.
+const _bdc = '000017BE', _kombi = '0000141F';
+const publishedOptions = <String, (String, int, List<LearnedByte>)>{
+  'start_stop_memoire': (_bdc, 3, [LearnedByte('3023', 0, 0x20, 0x00, 0x20)]),
+  'start_stop_off': (_bdc, 3, [LearnedByte('3023', 0, 0x10, 0x00, 0x10)]),
+  'poignees_marche_arriere': (_bdc, 3, [LearnedByte('3070', 128, 0x01, 0x00, 0x01)]),
+  'vitres_porte': (_bdc, 3, [LearnedByte('3050', 0, 0x01, 0x01, 0x00)]),
+  'klaxon_moteur': (_bdc, 2, [LearnedByte('3040', 0, 0x04, 0x00, 0x04)]),
+  'vitesse_numerique': (_kombi, 1, [LearnedByte('3000', 1, 0x02, 0x00, 0x02)]),
+};
+
+/// Position publiée de [o] pour ce calculateur, ou null si sa version ou ses
+/// données ne correspondent pas.
+LearnedOption? publishedFor(MiniOption o, ModuleIdentity id) {
+  final cafd = id.cafd;
+  if (id.module.address != o.module || cafd == null || cafd.contains('+')) return null;
+  LearnedOption? build(String version, int authors, List<LearnedByte> bytes) {
+    if (!cafd.startsWith('${version}_')) return null;
+    final l = LearnedOption(o.id, o.module, cafd, bytes, published: authors);
+    return l.appliesTo(id) ? l : null;
+  }
+
+  if (o.id == 'feux_virage') {
+    final fog = id.blocks['3063'], out = id.blocks['3062'], left = id.blocks['3066'];
+    if (fog == null || out == null || left == null || fog.length < 79 || out.length < 144 || left.length < 81) return null;
+    // Les virages reprennent les sorties des antibrouillards, lues sur la
+    // voiture. Si elles sont vides, égales, ou si celles des virages servent
+    // déjà à autre chose, la fiche publiée ne va pas avec cette voiture.
+    final l = fog[65] & 0x3F, r = fog[78] & 0x3F, nowL = out[130] & 0x3F, nowR = out[143] & 0x3F;
+    if (l == 0 || r == 0 || l == r || !((nowL == 0 && nowR == 0) || (nowL == l && nowR == r))) return null;
+    return build(_bdc, 1, [
+      LearnedByte('3062', 130, 0x3F, 0, l),
+      LearnedByte('3062', 143, 0x3F, 0, r),
+      const LearnedByte('3066', 0, 0x01, 0, 1),
+      const LearnedByte('3066', 80, 0x01, 0, 1),
+      const LearnedByte('3073', 218, 0x02, 0, 2),
+    ]);
+  }
+  final p = publishedOptions[o.id];
+  return p == null ? null : build(p.$1, p.$2, p.$3);
 }
 
 /// Au-delà, plusieurs options ont sans doute été changées à la fois.
@@ -142,7 +200,8 @@ class LearnedOptions {
   final List<LearnedOption> items = [];
 
   LearnedOption? find(MiniOption o, List<ModuleIdentity> ids) =>
-      items.where((l) => l.option == o.id && ids.any(l.appliesTo)).firstOrNull;
+      items.where((l) => l.option == o.id && ids.any(l.appliesTo)).firstOrNull ??
+      ids.map((id) => publishedFor(o, id)).nonNulls.firstOrNull;
 
   Future<void> load() async {
     items.clear();

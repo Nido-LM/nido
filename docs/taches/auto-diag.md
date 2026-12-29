@@ -23,7 +23,8 @@ _(rien)_
 
 ## Terminé
 
-- **Mini de 2014 et après** (PR 86, reprise de l'ancien dépôt) : tous les calculateurs, câble ENET, options à repérer, sauvegardes sur le bureau.
+- **Mini de 2014 et après** (PR 86, reprise de l'ancien dépôt) : tous les calculateurs, câble ENET, codes BMW et Mini en français,
+  options réglables directement (Start & Stop, feux de virage…) ou à repérer, sauvegardes sur le bureau.
 - **Diagnostic complet** (PR 86) : moteur, mesures, autotests, autres calculateurs, effacement récent, cohérence du kilométrage, entretien,
   évolution et historique des erreurs de chaque calculateur, test de la batterie, rapport PDF complet avec récapitulatif (majeur, mineur, non testé).
 

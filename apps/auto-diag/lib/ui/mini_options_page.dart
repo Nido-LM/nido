@@ -13,11 +13,14 @@ class MiniOptionsPage extends StatelessWidget {
 
   static const _care = 'Contact mis, moteur arrêté, batterie bien chargée. Ne débranche rien pendant l\'écriture.';
 
+  static String _source(LearnedOption l) => 'Position publiée par ${l.published == 1 ? 'un seul passionné' : '${l.published} passionnés'}, '
+      'jamais essayée avec ce logiciel sur une vraie Mini. Vérifie l\'effet sur la voiture, et annule si ce n\'est pas le bon.';
+
   Future<void> _toggle(BuildContext context, MiniOption o, LearnedOption l, bool on) async {
     final ok = await confirmDialog(
       context,
       '${on ? 'Activer' : 'Désactiver'} : ${o.name}',
-      '${state.codingRecord.hasBackup ? '' : 'C\'est ta première modification : la voiture telle qu\'elle est va être sauvegardée sur ton bureau avant.\n\n'}$_care',
+      '${state.codingRecord.hasBackup ? '' : 'C\'est ta première modification : la voiture telle qu\'elle est va être sauvegardée sur ton bureau avant.\n\n'}${l.published > 0 ? '${_source(l)}\n\n' : ''}$_care',
       'Écrire',
     );
     if (!ok || !context.mounted) return;
@@ -67,6 +70,8 @@ class MiniOptionsPage extends StatelessWidget {
     );
   }
 
+  static String _text(MiniOption o) => o.already.isEmpty ? o.description : '${o.description} ${o.already}';
+
   Widget _tile(BuildContext context, ThemeData theme, MiniOption o) {
     const pad = EdgeInsets.symmetric(horizontal: 20, vertical: 6);
     final l = state.learned.find(o, state.identities);
@@ -77,7 +82,7 @@ class MiniOptionsPage extends StatelessWidget {
       return SwitchListTile(
         contentPadding: pad,
         title: Text(o.name, style: theme.textTheme.titleMedium),
-        subtitle: Text(on == null ? '${o.description} Réglée sur une autre valeur que celles repérées.' : o.description),
+        subtitle: Text(on == null ? '${_text(o)} Réglée sur une autre valeur que celles connues.' : _text(o)),
         value: on ?? false,
         onChanged: busy ? null : (v) => _toggle(context, o, l, v),
       );
@@ -86,7 +91,7 @@ class MiniOptionsPage extends StatelessWidget {
     return ListTile(
       contentPadding: pad,
       title: Text(o.name, style: theme.textTheme.titleMedium),
-      subtitle: Text(present ? o.description : '${o.description} Le calculateur concerné n\'a pas répondu sur cette voiture.'),
+      subtitle: Text(present ? _text(o) : '${_text(o)} Le calculateur concerné n\'a pas répondu sur cette voiture.'),
       trailing: present
           ? OutlinedButton(onPressed: busy || state.learning != null ? null : () => _learn(context, o), child: const Text('Repérer'))
           : null,
@@ -114,8 +119,8 @@ class MiniOptionsPage extends StatelessWidget {
       ],
       right: [
         Section(title: 'Pourquoi « Repérer » ?', children: [
-          const Text('L\'endroit où chaque option est rangée dépend de la version exacte des calculateurs, et je n\'en ai trouvé aucune liste publique. '
-              'Plutôt que d\'écrire au hasard, le logiciel trouve l\'endroit en comparant la voiture avant et après un changement. '
+          const Text('Les options avec un interrupteur se règlent directement : leur position est publiée par des passionnés. '
+              'Pour les autres, je n\'ai trouvé aucune source fiable. Plutôt que d\'écrire au hasard, le logiciel trouve l\'endroit en comparant la voiture avant et après un changement. '
               'Une fois repérée, l\'option se règle ici directement.'),
         ]),
         Section(title: 'Retour en arrière', children: [

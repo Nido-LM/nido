@@ -222,14 +222,14 @@ String moduleCodeKey(UdsModule m, UdsDtc d) => '${m.address}|${d.code}';
 /// voiture (Mini), seulement s'il est connu de la base.
 String describeModuleDtc(UdsDtc d, {String? sae}) {
   final db = DtcDatabase.instance;
-  if (sae != null) {
+  if (sae != null && !(d.bmw && db.lookup(d.base).exact)) {
     final i = db.lookup(sae);
     if (i.exact) return '${i.phrase} (équivalent $sae)';
   }
   final known = udsCodeNames[d.base];
   if (known != null) return '$known : ${d.faultType}';
   final info = db.lookup(d.base);
-  if (!d.bmw && info.exact) return '${info.title} : ${d.faultType}';
+  if (info.exact) return d.bmw ? info.phrase : '${info.title} : ${d.faultType}';
   return sae == null ? 'Code constructeur pas encore traduit' : 'Code constructeur pas encore traduit (équivalent $sae)';
 }
 

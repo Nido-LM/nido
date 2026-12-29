@@ -269,3 +269,6 @@ String? normalizePlate(String raw) {
   if (fni != null) return '${fni[1]} ${fni[2]} ${fni[3]}';
   return null;
 }
+
+/// BMW ou Mini : codes et repères propres à la marque.
+bool isBmwGroup(Vehicle v) => RegExp(r'^(bmw|mini)\b').hasMatch(v.make.toLowerCase().trim());

@@ -44,7 +44,7 @@ class HealthContext {
 
   /// BMW et Mini : charge de batterie pilotée, thermostat piloté et, en
   /// essence, air dosé par les soupapes (Valvetronic) et non par le papillon.
-  bool get bmwGroup => RegExp(r'^(bmw|mini)\b').hasMatch(vehicle.make.toLowerCase().trim());
+  bool get bmwGroup => isBmwGroup(vehicle);
   double? get rpm => v[0x0C];
   double? get speed => v[0x0D];
   double? get coolant => v[0x05];

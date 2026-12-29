@@ -5,6 +5,7 @@
 // propres à une marque (P1xxx, P3xxx, B1xxx, C1xxx, U1xxx…) ont un sens qui
 // change selon le constructeur : ils reçoivent une description de famille.
 
+import 'dtc_bmw.dart';
 import 'dtc_extra.dart';
 import 'dtc_model.dart';
 
@@ -17,6 +18,9 @@ class DtcDatabase {
   static final DtcDatabase instance = DtcDatabase._();
 
   final Map<String, DtcInfo> _codes = {};
+
+  /// Le véhicule choisi est une BMW ou une Mini.
+  bool bmw = false;
 
   int get size => _codes.length;
 
@@ -32,6 +36,12 @@ class DtcDatabase {
     final code = rawCode.trim().toUpperCase();
     final known = _codes[code];
     if (known != null) return known;
+    // Numéro à 6 caractères : toujours BMW ou Mini. P1xxx, P3xxx, U1xxx : leur
+    // sens dépend de la marque, donc seulement pour une BMW ou une Mini.
+    if (bmw || RegExp(r'^[0-9A-F]{6}$').hasMatch(code)) {
+      final own = bmwCodes[code];
+      if (own != null) return own;
+    }
     return _fallback(code);
   }
 
