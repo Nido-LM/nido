@@ -1,0 +1,51 @@
+// @ts-expect-error : les types de Node ne sont pas installés, seul le test s'en sert.
+import { readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+import { appliquer, duree, motsMachine } from './connect'
+
+const machine = { id: 'a', marque: 'hon', type: 'lavelinge', nom: 'Linge', enligne: true } as const
+const t = Date.UTC(2026, 11, 29, 20)
+
+describe('machine', () => {
+  it('fait le compte à rebours entre deux lectures', () => {
+    const m = { ...machine, cycle: 'en_cours', phase: 'Rinçage', fin: new Date(t + 65 * 60_000).toISOString() } as const
+    expect(motsMachine(m, t).titre).toBe('1 h 05')
+    expect(motsMachine(m, t + 30 * 60_000).titre).toBe('35 min')
+    expect(motsMachine(m, t + 70 * 60_000).titre).toBe('Bientôt fini')
+    expect(motsMachine(m, t).detail).toContain('Rinçage · fini vers')
+  })
+  it('dit terminé, prête ou éteinte', () => {
+    expect(motsMachine({ ...machine, cycle: 'termine', fin: null }, t).titre).toBe('Terminé')
+    expect(motsMachine({ ...machine, cycle: 'pret' }, t).titre).toBe('Prête')
+    expect(motsMachine({ ...machine, cycle: 'pret', enligne: false }, t).titre).toBe('Éteinte')
+  })
+  it('écrit les durées', () => expect([duree(5), duree(60), duree(125)]).toEqual(['5 min', '1 h', '2 h 05']))
+})
+
+it('la consigne ne change que pour le mode en cours', () => {
+  const c = { valeur: 20, min: 10, max: 30, pas: 0.5 }
+  const clim = { id: 'c', marque: 'daikin', type: 'clim', nom: 'Chambre', enligne: true, mode: 'heating', consignes: { heating: c, cooling: c } } as const
+  const r = appliquer(clim as never, { quoi: 'consigne', valeur: 21 })
+  expect([r.consignes!.heating.valeur, r.consignes!.cooling.valeur]).toEqual([21, 20])
+  expect(appliquer({ ...clim, mode: 'fanOnly' } as never, { quoi: 'consigne', valeur: 21 }).consignes!.heating.valeur).toBe(20)
+})
+
+describe('le module peut déménager dans une autre appli', () => {
+  const code = import.meta.glob<string>(['./*.ts', './*.tsx', '!./*.test.ts'], { query: '?raw', import: 'default', eager: true })
+  it('n’importe rien hors de son dossier, sauf React et les types de Supabase', () => {
+    expect(Object.keys(code).length).toBeGreaterThan(5)
+    for (const [fichier, texte] of Object.entries(code)) {
+      for (const [, type, de] of texte.matchAll(/^(?:import|export) (type )?(?:[^'\n]*from )?'([^']+)'/gm)) {
+        const permis = /^\.\/[\w.]+$/.test(de) || de === 'react' || (de === '@supabase/supabase-js' && !!type)
+        expect(permis, `${fichier} importe ${de}`).toBe(true)
+      }
+    }
+  })
+  it('ne pose aucun style hors de .nc', () => {
+    const css = readFileSync(new URL('./connect.css', import.meta.url), 'utf8')
+    const regles = css.replace(/\/\*[^]*?\*\//g, '').replace(/@keyframes [\w-]+ \{(?:[^{}]*\{[^{}]*\})+\s*\}/g, '').replace(/@media[^{]+\{/g, '')
+    const selecteurs = [...regles.matchAll(/([^{}]+)\{[^{}]*\}/g)].map((m) => m[1].trim())
+    expect(selecteurs.length).toBeGreaterThan(50)
+    for (const s of selecteurs) expect(s, s).toMatch(/^(\[data-theme='sombre'\] )?(:where\(\.nc\)|\.nc\b)/)
+  })
+})
