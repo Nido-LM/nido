@@ -136,7 +136,7 @@ export function gagnant(e: Etat): number {
 export function passage(e: Etat): { p: Passage; ms: number } | null {
   if (e.phase === 'chien') return { p: 'prendre-chien', ms: 6000 }
   if (e.phase === 'passee') return { p: 'redonner', ms: 2200 }
-  if (e.phase === 'jeu' && e.pli.length === e.n) return { p: 'ramasser', ms: 1500 }
+  if (e.phase === 'jeu' && e.pli.length === e.n) return { p: 'ramasser', ms: 2100 }
   return null
 }
 

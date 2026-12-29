@@ -9,7 +9,7 @@ import { auHasard } from './table'
 const A = (n: number) => 55 + n
 const pose = (...l: [number, number][]) => l.map(([j, c]) => ({ j, c }))
 /** Table à 4, le joueur 0 prend. */
-const table = (tombees: number[] = []): Table => ({ n: 4, attaque: [true, false, false, false], preneur: 0, tombees: Uint8Array.from({ length: 78 }, (_, c) => +tombees.includes(c)), vides: new Uint8Array(20) })
+const table = (tombees: number[] = []): Table => ({ n: 4, attaque: [true, false, false, false], preneur: 0, tombees: Uint8Array.from({ length: 78 }, (_, c) => +tombees.includes(c)), vides: new Uint8Array(20), menees: new Uint8Array(8) })
 const choix = (j: number, main: number[], pli: { j: number; c: number }[], t = table()) => sensees(j, main, jouables(main, pli), pli, t, (k) => t.attaque[k] === t.attaque[j])
 
 describe('l’ordinateur ne fait pas de coup absurde', () => {

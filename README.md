@@ -369,8 +369,8 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Nido Banque (version de test)](docs/taches/banque.md) | · | · | 6 | 6 |
 | [Nido Drive (les fichiers sur la tour)](docs/taches/drive.md) | · | 1 | 6 | · |
 | [Nido IA (discuter avec des agents qui se relaient)](docs/taches/ia.md) | · | 3 | 5 | · |
-| [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 3 | 5 | 12 |
-| **Total** | **0** | **11** | **76** | **105** |
+| [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 1 | 5 | 15 |
+| **Total** | **0** | **9** | **76** | **108** |
 
 ### 🔨 En cours
 
@@ -416,11 +416,8 @@ _Rien pour l’instant._
 
 **Nido Jeux (jeux à deux)**
 
-- **Jeux favoris** : en haut de l'accueil, un « + » vert pour choisir ses jeux ; la liste suit le compte d'un appareil à l'autre.
-- **Tarot, plus lisible et plus vivant** : réglages refaits, 30 secondes pour jouer (l'ordinateur joue à ta place, ou une
-  carte au hasard, ou sans limite), points de chaque camp pendant la donne, adversaires tirés au sort avec un prénom
-  actuel et un portrait inventé.
-- **Tarot, ordinateur plus logique** : ne gâche plus le 21, met le Petit à l'abri, prend avec de meilleures mains.
+- **Tarot, un ordinateur qui joue comme une personne** : jeu de la carte réentraîné, quatre niveaux bien plus forts et
+  mieux étagés, annonces recalées. Rythme ralenti, avec un temps de réflexion qui varie selon la situation.
 
 ### 📋 À faire
 

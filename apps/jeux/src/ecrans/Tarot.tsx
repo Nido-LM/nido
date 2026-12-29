@@ -40,7 +40,7 @@ export function Tarot({ nom, avatar, quitter }: { nom: string; avatar?: string; 
   useEffect(() => () => table?.detruire(), [table])
   const ouvrir = (monde: Monde) => {
     ranger({ monde })
-    const t = new Table({ monde, moi: { nom, avatar: avatar ?? '' }, penser, sauver: (m) => ranger({ monde: m }), vitesse: () => [1.5, 1, 0.45][courant.current.vitesse] ?? 1, delai: () => courant.current.delai })
+    const t = new Table({ monde, moi: { nom, avatar: avatar ?? '' }, penser, sauver: (m) => ranger({ monde: m }), vitesse: () => VITESSES[courant.current.vitesse]?.k ?? 1, delai: () => courant.current.delai })
     if (import.meta.env.DEV) (window as unknown as { __tarot: Table }).__tarot = t // pour les tests automatiques en local
     setTable(t)
   }
