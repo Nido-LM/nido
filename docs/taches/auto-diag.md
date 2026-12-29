@@ -17,6 +17,7 @@ _(rien)_
 
 ## Terminé
 
+- **Google Gemini réparé dans l'assistant** (PR 88) : la clé rangée dans Nido est utilisée d'office, le modèle choisi sait discuter, les erreurs de Google sont lisibles.
 - **En ligne le 23/12** : PR 52, avec la mise en prod groupée du 23/12 ; détail dans les lignes qui suivent.
 - **Documents du véhicule** (PR 52, sans migration) : carte grise, factures, contrôles techniques, assurance… rangés depuis la fiche du véhicule dans les Documents de Nido (module « autodiag », étiquette du véhicule) ; ouvrir, renommer, corbeille ; aussi visibles dans Nido › Documents.
 - **Photo du véhicule synchronisée** (même PR) : « Ma photo » est rangée dans les Documents de Nido et suit le compte sur le PC, le téléphone et la version en ligne ; changée ou retirée sur un appareil, elle l'est partout ; hors ligne, l'envoi attend le retour du réseau.
