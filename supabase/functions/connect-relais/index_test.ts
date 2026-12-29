@@ -1,5 +1,5 @@
 // deno test supabase/functions/connect-relais/
-import { appliquer, aRelire, clims, commandeDaikin, lampes, lireOrdre, machine, Refus } from "./logique.ts";
+import { appliquer, aRelire, box, clims, commandeDaikin, lampes, lireOrdre, machine, Refus, seanceBox } from "./logique.ts";
 import { repondre } from "./relais.ts";
 
 function egal(a: unknown, b: unknown) {
@@ -231,3 +231,30 @@ Deno.test("hOn : connexion, session rejouée sans mot de passe, accès refusé m
 });
 
 Deno.test("une lampe éteinte au mur est dite hors ligne", () => egal(lampes([{ ...LAMPE, connected: false }])[0].enligne, false));
+
+Deno.test("box TV : même canal et même clé que l'appli de la box (Chiffre.java)", async () => {
+  const s = await seanceBox("AAAAAAAAAAAAAAAAAAAAAA", 0);
+  egal([s.canal, s.fin, s.seance.endsWith(".600")], ["box-0cd40373617eb891e339c5aebc39365d", 600_000, true]);
+  egal(s.canal.includes((await box("AAAAAAAAAAAAAAAAAAAAAA")).id), false);
+});
+
+Deno.test("box TV : relier et ouvrir une séance selon le droit, sans jamais rendre le secret", () =>
+  scene(() => undefined, async ({ demander, base, appels }) => {
+    const max = "00000000-0000-0000-0000-0000000000aa";
+    const secret = "AbCdEfGhIjKlMnOpQrStUv";
+    egal((await demander({ action: "relier", marque: "box", secret: "court" }, max)).status, 400);
+    egal((await demander({ action: "seance", marque: "box" }, max)).status, 404);
+    const r = await demander({ action: "relier", marque: "box", secret }, max);
+    egal([r.status, r.corps.appareils[0].type, JSON.stringify(r.corps).includes(secret)], [200, "tele", false]);
+    egal((await demander({ action: "lire", marque: "box", force: true }, max)).corps.appareils.length, 1);
+    const s = await demander({ action: "seance", marque: "box" }, max);
+    egal([s.status, atob(s.corps.cle).length, JSON.stringify(s.corps).includes(secret)], [200, 32, false]);
+    const deLea = { action: "seance", marque: "box", proprietaire: max };
+    egal((await demander(deLea, "lea")).status, 403);
+    base.set(`droit:lea:${max}`, "lecture");
+    egal((await demander(deLea, "lea")).status, 403);
+    base.set(`droit:lea:${max}`, "ecriture");
+    egal((await demander(deLea, "lea")).corps.canal, s.corps.canal);
+    egal((await demander({ action: "seance", marque: "lifx" }, max)).status, 400);
+    egal(appels, []);
+  }));

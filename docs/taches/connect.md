@@ -8,13 +8,19 @@ _(rien)_
 
 ## Mise en prod
 
-_(rien)_
+- **Télécommande de la box TV Formuler** (touches, souris, texte) : appliquer la migration `connect_box`, redéployer `connect-relais`,
+  fusionner, puis premier essai sur la vraie box. Essayée seulement sur un Android 11 simulé.
 
 ## À faire
 
 - **Essayer hOn et Daikin avec les vrais comptes** : LIFX marche depuis le 29/12, les deux autres n’ont eu que de fausses réponses.
 - **Sèche-serviettes Smart Life** (Tuya) : demande un projet développeur Tuya, à prolonger tous les six mois environ.
 - **Alerte « lessive terminée »** quand Nido est fermé : dépend des notifications Web Push du portail.
+- **Meuble TV motorisé** (vérin qui sort et rentre la télé) : pas de Wi-Fi, donc un petit module qui appuie sur ses boutons, côté basse
+  tension seulement. Sortie en deux appuis : départ, puis arrêt après une durée réglable, comptée par le module lui-même.
+  Garder les boutons d’origine. En attente du modèle (photos).
+- **Bouton commun « Télé »** : allume ou éteint la télé (Samsung) et la Formuler, et sort ou range le meuble. Après les deux autres ;
+  voir d’abord si la Formuler commande la télé par le câble HDMI (CEC).
 - **Rejoindre Homy** : le module est prêt à y être copié (étapes dans `apps/connect/README.md`), avec l’accord de Léa.
 - **Vitesse de ventilation et volets** des clims.
 

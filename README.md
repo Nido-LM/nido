@@ -43,7 +43,7 @@
 | 🏍️ | **Nido Loisirs** | Loisirs | Balades à moto et lieux à découvrir | [`/loisirs/`](https://diay-ten.vercel.app/loisirs/) | [`apps/loisirs`](apps/loisirs) |
 | 🍳 | **Nido Recettes** | Maison | Un TikTok, un Short ou une page devient une recette en PDF | [`/recettes/`](https://diay-ten.vercel.app/recettes/) | [`apps/recettes`](apps/recettes) |
 | 🛒 | **Nido Courses** | Maison | La liste de courses du foyer, en tuiles | [`/courses/`](https://diay-ten.vercel.app/courses/) | [`apps/courses`](apps/courses) |
-| 💡 | **Nido Connect** | Maison | Lampes, clims et machines à laver au même endroit | [`/connect/`](https://diay-ten.vercel.app/connect/) | [`apps/connect`](apps/connect) |
+| 💡 | **Nido Connect** | Maison | Lampes, clims, machines à laver et box TV au même endroit | [`/connect/`](https://diay-ten.vercel.app/connect/) | [`apps/connect`](apps/connect) |
 | 🎮 | **Nido Jeux** | Loisirs | Dix petits jeux coopératifs à deux, les échecs, le tarot, et un jeu de vie à deux | [`/jeux/`](https://diay-ten.vercel.app/jeux/) | [`apps/jeux`](apps/jeux) |
 | 🏡 | **Homy** | Maison | Le budget de la maison (appli de Léa) | [`/homy/`](https://diay-ten.vercel.app/homy/) | [`apps/homy`](apps/homy) |
 | 🏦 | **Nido Banque** | — | Ses opérations bancaires, chiffrées (version de test) | [nido-banque.vercel.app](https://nido-banque.vercel.app) | [`apps/banque`](apps/banque) |
@@ -244,8 +244,9 @@ Détail : [Nido Courses](apps/courses/README.md).
 
 ## Nido Connect, les appareils connectés
 
-- **Une carte par appareil**, sans box ni serveur à la maison : lampes LIFX (marche, intensité, couleur), clims Daikin
+- **Une carte par appareil**, sans serveur à la maison : lampes LIFX (marche, intensité, couleur), clims Daikin
   (marche, mode, température), lave-linge et sèche-linge Candy (phase et temps restant).
+- **Télécommande de la box TV** (Formuler) : touches, souris et texte, depuis n’importe où. Une mini-appli s’installe sur la box.
 - **Chaque compte se relie une fois.** Les accès restent dans le coffre-fort du serveur.
 - **À deux** : un interrupteur partage ses appareils avec son groupe Nido, qui les voit et les commande sans avoir les codes.
 - **Fait pour rejoindre Homy** un jour, si Léa le veut : tout tient dans un dossier autonome.
@@ -378,11 +379,11 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Appli mère (Windows, Mac, Linux)](docs/taches/appli-mere.md) | · | · | 3 | 10 |
 | [Futures applis](docs/taches/futures-applis.md) | · | · | 6 | 1 |
 | [Nido Banque (version de test)](docs/taches/banque.md) | · | · | 6 | 6 |
-| [Nido Connect](docs/taches/connect.md) | · | · | 5 | 2 |
+| [Nido Connect](docs/taches/connect.md) | · | 1 | 7 | 2 |
 | [Nido Drive (les fichiers sur la tour)](docs/taches/drive.md) | · | 1 | 6 | · |
 | [Nido IA (discuter avec des agents qui se relaient)](docs/taches/ia.md) | · | 3 | 5 | · |
 | [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 1 | 5 | 16 |
-| **Total** | **0** | **9** | **80** | **113** |
+| **Total** | **0** | **10** | **82** | **113** |
 
 ### 🔨 En cours
 
@@ -407,6 +408,11 @@ _Rien pour l’instant._
 
 - **« Ne plus demander »** (demande de Max, 25/12) : sur les cartes « Ajoute ta clé Gemini » et « Changer de niveau ».
   Choix gardé dans les réglages du compte Nido, réversible dans Nido › Réglages › Notifications.
+
+**Nido Connect**
+
+- **Télécommande de la box TV Formuler** (touches, souris, texte) : appliquer la migration `connect_box`, redéployer `connect-relais`,
+  fusionner, puis premier essai sur la vraie box. Essayée seulement sur un Android 11 simulé.
 
 **Nido Drive (les fichiers sur la tour)**
 
@@ -575,11 +581,16 @@ _Rien pour l’instant._
 </details>
 
 <details>
-<summary><b>Nido Connect</b> · 5</summary>
+<summary><b>Nido Connect</b> · 7</summary>
 
 - **Essayer hOn et Daikin avec les vrais comptes** : LIFX marche depuis le 29/12, les deux autres n’ont eu que de fausses réponses.
 - **Sèche-serviettes Smart Life** (Tuya) : demande un projet développeur Tuya, à prolonger tous les six mois environ.
 - **Alerte « lessive terminée »** quand Nido est fermé : dépend des notifications Web Push du portail.
+- **Meuble TV motorisé** (vérin qui sort et rentre la télé) : pas de Wi-Fi, donc un petit module qui appuie sur ses boutons, côté basse
+  tension seulement. Sortie en deux appuis : départ, puis arrêt après une durée réglable, comptée par le module lui-même.
+  Garder les boutons d’origine. En attente du modèle (photos).
+- **Bouton commun « Télé »** : allume ou éteint la télé (Samsung) et la Formuler, et sort ou range le meuble. Après les deux autres ;
+  voir d’abord si la Formuler commande la télé par le câble HDMI (CEC).
 - **Rejoindre Homy** : le module est prêt à y être copié (étapes dans `apps/connect/README.md`), avec l’accord de Léa.
 - **Vitesse de ventilation et volets** des clims.
 

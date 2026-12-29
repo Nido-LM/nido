@@ -12,6 +12,12 @@ select public.connect_ranger(:'mona', 'lifx', 'ok', '{"jeton":"secret-2"}');
 select test.egal((select secret from public.connect_acces(:'mona', 'lifx')), '{"jeton":"secret-2"}', 'le serveur lit le dernier accès');
 select test.egal((select count(*) from vault.secrets where name like 'connect:%'), 1::bigint, 'un seul secret par marque');
 
+-- La box TV se range comme une marque ; une marque inconnue est refusée.
+select public.connect_ranger(:'mona', 'box', 'ok', '{"secret":"s"}');
+delete from public.connect_liaisons where marque = 'box';
+select test.egal((select count(*) from vault.secrets where name like '%:box'), 0::bigint, 'box retirée : son secret part aussi');
+select test.refuse(format($$select public.connect_ranger(%L, 'autre', 'ok', 'x')$$, :'mona'), 'marque inconnue');
+
 select test.en_tant_que('mona');
 select test.egal((select appareils from public.connect_liaisons), '[{"id":"a"}]'::jsonb, 'mona voit ses appareils');
 select test.refuse($$select secret_id from public.connect_liaisons$$, 'lire la référence du secret');

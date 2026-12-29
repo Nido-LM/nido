@@ -4,7 +4,8 @@ import { useServeur } from './serveur'
 import { type Appareil, appliquer, assembler, creerRelais, Erreur, type Groupe, type Liaison, MARQUES, type Marque, type Ordre, ORDRE_MARQUES } from './connect'
 import { Carte } from './Carte'
 import { Comptes } from './Comptes'
-import { CLE_RETOUR } from './retour'
+import { Tele } from './Tele'
+import { CLE_BOX, CLE_RETOUR } from './retour'
 import './connect.css'
 
 const cle = (l: Pick<Liaison, 'proprietaire' | 'marque'>) => `${l.proprietaire}:${l.marque}`
@@ -26,6 +27,7 @@ export function NidoConnect({ client, uid, retour, titre = 'Connect' }: Props) {
   const [groupes, setGroupes] = useState<Groupe[]>([])
   const [info, setInfo] = useState('')
   const [comptes, setComptes] = useState(false)
+  const [tele, setTele] = useState<{ nom: string; proprietaire: string } | null>(null)
   const [force, setForce] = useState(false)
   const [, minute] = useState(0)
   /** Commandes en route par compte : une lecture arrivée entre-temps ne doit pas ramener l'ancien état à l'écran. */
@@ -78,6 +80,18 @@ export function NidoConnect({ client, uid, retour, titre = 'Connect' }: Props) {
       (e) => setInfo(message(e)),
     )
   }, [recevoir, relais])
+
+  useEffect(() => {
+    const secret = sessionStorage.getItem(CLE_BOX)
+    if (!secret) return
+    sessionStorage.removeItem(CLE_BOX)
+    // Un lien reçu ne doit pas pouvoir brancher la télécommande sur la box de quelqu'un d'autre sans qu'on le voie.
+    if (!confirm('Relier la box TV affichée à l’écran ?')) return
+    relais.relierBox(secret).then(
+      (r) => { recevoir('box', { ...r, etat: 'ok' }); setTele({ nom: r.appareils[0].nom, proprietaire: uid }) },
+      (e) => setInfo(message(e)),
+    )
+  }, [recevoir, relais, uid])
 
   const ordonner = async (l: Liaison, a: Appareil, ordre: Ordre) => {
     const m = cle(l)
@@ -139,9 +153,10 @@ export function NidoConnect({ client, uid, retour, titre = 'Connect' }: Props) {
           <Comptes {...comptesProps} />
         </>
       ) : appareils.length ? (
-        <div className="nc-cartes">{appareils.map(({ l, a }) => <Carte key={`${a.marque}:${a.id}`} a={a} ordonner={(o) => void ordonner(l, a, o)} />)}</div>
+        <div className="nc-cartes">{appareils.map(({ l, a }) => <Carte key={`${a.marque}:${a.id}`} a={a} ordonner={(o) => void ordonner(l, a, o)} ouvrir={() => setTele({ nom: a.nom, proprietaire: l.proprietaire })} />)}</div>
       ) : <p className="nc-discret">Aucun appareil trouvé sur tes comptes.</p>}
 
+      {tele && <Tele {...tele} client={client} relais={relais} fermer={() => setTele(null)} />}
       {comptes && <Comptes feuille {...comptesProps} fermer={() => setComptes(false)} retirer={(m) => setVues((v) => v?.filter((x) => x.marque !== m || x.proprietaire !== uid) ?? v)} />}
     </div>
   )

@@ -1,4 +1,5 @@
-// Edge Function « connect-relais » (tout sauf le démarrage, dans index.ts) : parle à LIFX, Daikin et hOn (Candy) pour Nido Connect.
+// Edge Function « connect-relais » (tout sauf le démarrage, dans index.ts) : parle à LIFX, Daikin et hOn (Candy) pour Nido Connect,
+// et ouvre les séances de la box TV (qui, elle, reçoit ses ordres en direct par Supabase Realtime, chiffrés).
 //
 // - Les accès sont dans Vault, lus ici seulement (service_role). Ils ne sont ni renvoyés ni écrits dans les journaux.
 // - Liste fermée de demandes et d'adresses. Les marques ne sont pas interrogées plus souvent que FRAICHEUR.
@@ -8,17 +9,19 @@
 //   { action: "relier", marque: "lifx", jeton }  ·  { action: "relier", marque: "hon", email, motdepasse }
 //   { action: "relier", marque: "daikin", client, secret, retour } → { url } à ouvrir  ·  { action: "retour", code, etat }
 //   { action: "lire", marque, force? } → { appareils }  ·  { action: "commander", marque, appareil, ordre } → { appareils }
-//   Ces deux-là acceptent `proprietaire` : les appareils d'une personne qui les partage (connect_droit le vérifie).
+//   { action: "relier", marque: "box", secret }  ·  { action: "seance", marque: "box" } → { canal, seance, cle, fin }
+//   lire, commander et seance acceptent `proprietaire` : les appareils d'une personne qui les partage (connect_droit le vérifie).
 import {
-  adresseDaikin, type Appareil, appliquer, aRefaire, aRelire, autorise, clims, commandeDaikin, CORS, corpsLifx, DAIKIN, defi, estMarque,
-  hasard, HON, HON_CLE, lampes, lifxAObei, lireOrdre, machine, type MachineHon, machinesHon, type Marque, Refus, RETOURS,
+  adresseDaikin, type Appareil, appliquer, aRefaire, aRelire, autorise, box, clims, commandeDaikin, CORS, corpsLifx, DAIKIN, defi, estMarque, estSecretBox,
+  hasard, HON, HON_CLE, lampes, lifxAObei, lireOrdre, machine, type MachineHon, machinesHon, type Marque, Refus, RETOURS, seanceBox,
 } from "./logique.ts";
 
-const NOMS: Record<Marque, string> = { lifx: "LIFX", daikin: "Daikin", hon: "hOn" };
+const NOMS: Record<Marque, string> = { lifx: "LIFX", daikin: "Daikin", hon: "hOn", box: "La box TV" };
 
 type AccesLifx = { jeton: string };
 type AccesDaikin = { client: string; secret: string; etat?: string; retour?: string; acces?: string; renouvellement?: string; expire?: number };
 type AccesHon = { email: string; motdepasse: string; session?: string; verifieur?: string; cognito?: string; id?: string; expire?: number; machines?: MachineHon[] };
+type AccesBox = { secret: string };
 type Ligne = { etat: string; secret: string; appareils: Appareil[]; lu_le: string | null };
 
 const json = (status: number, corps: unknown) =>
@@ -174,6 +177,7 @@ const listeHon = async (a: AccesHon) => machinesHon(await hon(a, "/unified-api/v
 /* ---------- Lire et commander ---------- */
 
 async function lireMarque(u: string, marque: Marque, l: Ligne): Promise<Appareil[]> {
+  if (marque === "box") return l.appareils;
   const acces = JSON.parse(l.secret);
   if (marque === "lifx") return lampes(await lifx(acces, "/lights/all"));
   if (marque === "daikin") return clims(await daikin(await accesDaikin(u, acces), "/v1/gateway-devices"));
@@ -234,13 +238,16 @@ async function commander(u: string, marque: Marque, id: unknown, brut: unknown) 
     } else if (marque === "daikin") {
       const c = commandeDaikin(a, ordre);
       await daikin(await accesDaikin(u, JSON.parse(l.secret)), c.chemin, c.corps);
-    } else throw new Refus(400, "demande", "Les machines se lancent depuis hOn.");
+    } else throw new Refus(400, "demande", marque === "box" ? "La box se commande avec sa télécommande." : "Les machines se lancent depuis hOn.");
   });
   // On n'interroge pas la marque à nouveau (quota) : on note l'effet attendu, la prochaine lecture dira le vrai.
   const appareils = l.appareils.map((x) => (x.id === a.id ? appliquer(x, ordre) : x));
   await noter(u, marque, "ok", appareils, false);
   return { appareils, lu_le: l.lu_le };
 }
+
+/** De quoi parler à la box pendant dix minutes. Demandé par une personne qui a le droit de commander. */
+const seance = async (u: string) => await seanceBox((JSON.parse((await liaison(u, "box")).secret) as AccesBox).secret);
 
 /** À qui sont les appareils demandés : à soi, ou à quelqu'un qui les partage avec un droit suffisant. */
 async function proprietaire(u: string, brut: unknown, ecrire: boolean): Promise<string> {
@@ -272,6 +279,11 @@ async function relier(u: string, marque: Marque, d: Record<string, unknown>) {
       const a: AccesLifx = { jeton: champ(d.jeton, 200) };
       if (!/^[\x21-\x7e]+$/.test(a.jeton)) throw new Refus(400, "demande", "Ce code ne ressemble pas à un code LIFX.");
       appareils = lampes(await lifx(a, "/lights/all"));
+      await ranger(u, marque, "ok", a);
+    } else if (marque === "box") {
+      if (!estSecretBox(d.secret)) throw new Refus(400, "demande", "Ce code ne vient pas de l'appli Nido Box. Scanne-le à nouveau.");
+      const a: AccesBox = { secret: d.secret };
+      appareils = [await box(a.secret)];
       await ranger(u, marque, "ok", a);
     } else {
       // Mot de passe pris tel quel : une espace peut en faire partie.
@@ -321,6 +333,8 @@ export async function repondre(req: Request): Promise<Response> {
       case "relier": return json(200, await relier(u, d.marque, d));
       case "lire": return json(200, await lire(await proprietaire(u, d.proprietaire, false), d.marque, d.force === true));
       case "commander": return json(200, await commander(await proprietaire(u, d.proprietaire, true), d.marque, d.appareil, d.ordre));
+      case "seance":
+        if (d.marque === "box") return json(200, await seance(await proprietaire(u, d.proprietaire, true)));
     }
     throw new Refus(400, "demande", "Demande non reconnue.");
   } catch (e) {

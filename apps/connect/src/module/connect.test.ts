@@ -1,6 +1,7 @@
 // @ts-expect-error : les types de Node ne sont pas installés, seul le test s'en sert.
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { chiffrer, dechiffrer, ouvrirCle } from './box'
 import { appliquer, assembler, duree, motsMachine } from './connect'
 
 const machine = { id: 'a', marque: 'hon', type: 'lavelinge', nom: 'Linge', enligne: true } as const
@@ -34,6 +35,15 @@ it('un appareil relié par les deux personnes n’a qu’une carte, la sienne', 
   const l = (proprietaire: string, ids: string[], etat = 'ok') => ({ proprietaire, marque: 'hon', etat, lu_le: null, appareils: ids.map((id) => ({ ...machine, id })) }) as never
   expect(assembler([l('max', ['a', 'b']), l('lea', ['a'])], 'lea').map((x) => `${x.l.proprietaire}:${x.a.id}`)).toEqual(['lea:a', 'max:b'])
   expect(assembler([l('max', ['a'], 'attente')], 'lea')).toEqual([])
+})
+
+it('un message pour la box ne s’ouvre qu’avec la bonne clé et la bonne séance', async () => {
+  const cle = (c: string, seance = 's.1') => ouvrirCle({ seance, cle: btoa(c.repeat(32)) })
+  const p = await chiffrer(await cle('a'), { q: 'texte', v: 'été', n: 1 })
+  expect(JSON.stringify(p)).not.toContain('texte')
+  expect(await dechiffrer(await cle('a'), p.d)).toEqual({ q: 'texte', v: 'été', n: 1 })
+  await expect(dechiffrer(await cle('b'), p.d)).rejects.toThrow()
+  await expect(dechiffrer(await cle('a', 's.2'), p.d)).rejects.toThrow()
 })
 
 describe('le module peut déménager dans une autre appli', () => {
