@@ -68,14 +68,15 @@ ordinateur, bouton ☰ sur téléphone, pastilles rouges quand il y a du nouveau
 avec des onglets en haut de page. **Serveur** s’ajoute pour ceux qui y ont accès.
 
 ### Accueil (Mes applis)
-- Écran **façon iPhone** : grandes icônes arrondies, date et salutation, petits widgets (nombre d’applis, nouveautés du Social).
-- Vignettes de **regroupement** en dossiers : **Atelier** (dIAy + Auto dIAg), **Détente** (Jeux, Parley, Loisirs) et **Cuisine**
-  (Recettes et Courses). Le dossier ouvre l’espace du regroupement, avec un bouton par appli. Homy et Banque restent seules.
-- **Appui long** (ou clic droit) sur une icône : ouvrir, la mettre dans **mon menu**, la masquer, ou passer en mode **Modifier**
-  (les icônes tremblent, on les range en les faisant glisser, « − » masque une appli).
-- Les applis mises dans mon menu apparaissent dans le **dock** en bas de l’accueil et dans le menu (rubrique « Mes applis »).
-- Le tout se règle aussi dans **Réglages › Mes applis** (ordre, étoile « dans mon menu », afficher ou masquer) et suit le compte sur tous les appareils.
-- Téléchargement du logiciel complet de dIAy et d’Auto dIAg, pour Windows ou Mac, dans l’espace Atelier.
+- Applis rangées par **catégorie** (Bricolage, Maison, Loisirs…). Une catégorie vide ne s’affiche pas.
+- Vignettes de **regroupement** : **Atelier** (dIAy + Auto dIAg), **Détente** (Jeux, Parley, Loisirs) et **Cuisine**
+  (Recettes et Courses). Un bouton par appli l’ouvre directement ; la vignette ouvre l’espace du regroupement. Homy et Banque restent seules.
+- Bouton **Ranger** : des flèches pour déplacer applis et regroupements ; les catégories suivent l’ordre choisi.
+- Recherche, applis à **masquer** ou réafficher, applis à mettre **dans mon menu** (rubrique « Mes applis » du menu).
+  Tout se règle aussi dans **Réglages › Mes applis** et suit le compte sur tous les appareils.
+- Option **Affichage iPhone** (Réglages › Apparence) : grandes icônes arrondies, dossiers, widgets, dock des applis
+  de mon menu, appui long pour les actions rapides et mode Modifier pour ranger en faisant glisser.
+- Téléchargement du logiciel complet de dIAy et d’Auto dIAg, pour Windows ou Mac.
 
 ### Documents
 - Un coffre **privé** commun à toutes les applis : PDF, images, textes, tableurs, traces GPX… 20 Mo par fichier, 150 Mo par personne.
@@ -396,10 +397,10 @@ _Rien pour l’instant._
 
 **Portail et Nido Core**
 
-- **Accueil façon iPhone et applis rangées à son goût** (demande de Max, 29/12) : nouvelle page d’accueil (icônes arrondies,
-  dossiers pour Atelier, Détente et Cuisine, widgets, dock), appui long pour mettre une appli dans son menu ou la masquer,
-  mode Modifier pour ranger en glissant, et Réglages › Mes applis avec l’ordre, l’étoile « dans mon menu » et l’affichage.
-  Suit le compte sur tous les appareils. Homy : seule sa vignette change d’aspect, rien dans l’appli. Pas de migration.
+- **Applis rangées à son goût et option « Affichage iPhone »** (demande de Max, 29/12) : l’accueil actuel reste par défaut,
+  avec un bouton Ranger (flèches pour déplacer applis et regroupements) ; applis à mettre dans mon menu (appui long ou
+  Réglages › Mes applis) ; option Réglages › Apparence › Affichage iPhone pour l’accueil à icônes, dossiers, dock et mode
+  Modifier. Suit le compte sur tous les appareils. Homy : seule sa vignette change d’aspect en affichage iPhone. Pas de migration.
 - **« Ne plus demander » sur les rappels** (demande de Max, 25/12) : la fenêtre « Donne une IA à tes applis » et, dans
   Parley, les cartes « Ajoute ta clé Gemini » et « Changer de niveau » ont un bouton « Ne plus demander ». Le choix suit
   le compte sur tous les appareils et se réaffiche dans Réglages › Notifications › Rappels masqués. Pas de migration.

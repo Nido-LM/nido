@@ -10,7 +10,7 @@ import { CodeDoubleAuth, ReglageDoubleAuth, useAssurance } from './DoubleAuth';
 import { Confidentialite } from './Groupes';
 import { BandeauJeux } from './Jeux';
 import { Bulles, notifActive, prefsNotifs, ReglagesNotifications, useNotifications } from './Notifications';
-import { ongletDe, regroupement, type Regroupement } from './regroupements';
+import { ongletDe, regrouper, regroupement, type Regroupement } from './regroupements';
 import { Accueil, IconeTuile } from './Accueil';
 import { deplacer, positionsPour, tuiles, type Tuile } from './tuiles';
 import { BandeauTrophee, SocialPage, useNotifsSocial, type OngletSocial } from './Social';
@@ -23,6 +23,7 @@ import { Avatar, Segmented, Toggle, fmtDate } from './ui';
 import {
   shareWithApps,
   ACCENTS,
+  groupByCategorie,
   CATEGORIES,
   PROVIDERS,
   applyPrefs,
@@ -573,7 +574,7 @@ function Nav({
    Mes applis
    ========================================================================= */
 
-/** Accueil : l'écran façon iPhone (Accueil.tsx), ou l'espace d'un regroupement (#atelier, #detente…). */
+/** Accueil : classique par défaut, façon iPhone si l'option « Affichage iPhone » est cochée, ou l'espace d'un regroupement (#atelier, #detente…). */
 function AppsPage(props: {
   apps: (App & { masquee: boolean })[];
   appPrefs: AppPref[];
@@ -590,6 +591,8 @@ function AppsPage(props: {
     return (
       <EspacePage groupe={espace} apps={espace.membres.flatMap((m) => props.apps.filter((a) => !a.masquee && a.id === m.id))} onHide={props.onHide} />
     );
+  if (!props.profile?.preferences.accueil_iphone)
+    return <AccueilClassique apps={props.apps} appPrefs={props.appPrefs} name={props.name} profile={props.profile} onHide={props.onHide} onApps={props.onApps} />;
   return (
     <div className="p-page a-page">
       <Accueil
@@ -605,6 +608,212 @@ function AppsPage(props: {
         social={props.social}
       />
     </div>
+  );
+}
+
+function greeting() {
+  const h = new Date().getHours();
+  return h < 5 ? 'Bonne nuit' : h < 12 ? 'Bonjour' : h < 18 ? 'Bon après-midi' : 'Bonsoir';
+}
+
+/** Range les vignettes par catégorie, les catégories dans l'ordre de leur première vignette (ordre choisi par l'utilisateur). */
+function parCategorieDansLOrdre<T extends Pick<App, 'id' | 'categorie'>>(vignettes: T[]) {
+  const groupes = groupByCategorie(vignettes);
+  const rang = (ids: T[]) => Math.min(...ids.map((v) => vignettes.indexOf(v)));
+  return [...groupes].sort((a, b) => rang(a.apps) - rang(b.apps));
+}
+
+/** Accueil classique (par défaut) : cartes par catégorie, avec un mode « Ranger » pour déplacer applis et regroupements. */
+function AccueilClassique({
+  apps,
+  appPrefs,
+  name,
+  profile,
+  onHide,
+  onApps,
+}: {
+  apps: (App & { masquee: boolean })[];
+  appPrefs: AppPref[];
+  name: string;
+  profile: Profile | null;
+  onHide: (id: string, hidden: boolean) => void;
+  onApps: (changes: AppPref[]) => void;
+}) {
+  const visible = apps.filter((a) => !a.masquee);
+  const hidden = apps.filter((a) => a.masquee);
+  const [showHidden, setShowHidden] = useState(false);
+  const [q, setQ] = useState('');
+  const shown = q ? visible.filter((a) => `${a.nom} ${a.atelier} ${a.description}`.toLowerCase().includes(q.toLowerCase())) : visible;
+  // Accueil allégé : les applis d'un regroupement (Atelier, Détente, Cuisine) partagent une vignette.
+  // Pendant une recherche, on montre les applis une par une.
+  const vignettes = regrouper(shown).map((v) =>
+    v.type === 'app' || v.apps.length === 1
+      ? { id: v.type === 'app' ? v.app.id : v.apps[0].id, categorie: v.type === 'app' ? v.app.categorie : v.groupe.categorie, v }
+      : { id: `groupe:${v.groupe.id}`, categorie: v.groupe.categorie, v },
+  );
+  const [ranger, setRanger] = useState(false);
+  // Déplacer une vignette d'un cran dans l'ordre global. En mode « Ranger », la grille est d'un seul tenant ;
+  // ensuite, les catégories suivent l'ordre choisi (une catégorie se place à sa première vignette).
+  const ordre = tuiles(visible);
+  const deplacerTuile = (id: string, sens: -1 | 1) => {
+    const i = ordre.findIndex((t) => t.id === id);
+    const j = i + sens;
+    if (i < 0 || j < 0 || j >= ordre.length) return;
+    const changes = positionsPour(deplacer(ordre, i, j), apps, appPrefs);
+    if (changes.length) onApps(changes);
+  };
+  const today = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+
+  return (
+    <div className="p-page">
+      <header className="p-hero">
+        <p className="p-date">{today}</p>
+        <h1>
+          {greeting()}
+          {name && (
+            <>
+              , <span className="p-grad">{name}</span>
+            </>
+          )}{' '}
+          {profile?.avatar || '👋'}
+        </h1>
+        <p className="p-sub">Que veux-tu ouvrir aujourd’hui ?</p>
+        {visible.length > 1 && !q && (
+          <button className={`p-btn p-ranger-btn${ranger ? '' : ' ghost'}`} onClick={() => setRanger((r) => !r)} aria-pressed={ranger}>
+            {ranger ? 'Terminé' : '⇄ Ranger'}
+          </button>
+        )}
+      </header>
+      {ranger && <p className="p-ranger-aide">Utilise les flèches pour déplacer une appli ou un regroupement. L’ordre suit ton compte sur tous tes appareils.</p>}
+
+      {visible.length > 4 && !ranger && (
+        <input className="p-search" type="search" placeholder="Rechercher une appli…" value={q} onChange={(e) => setQ(e.target.value)} />
+      )}
+
+      {apps.length === 0 ? (
+        <div className="p-grid">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="p-card p-card-skeleton" />
+          ))}
+        </div>
+      ) : visible.length === 0 ? (
+        <div className="p-empty">
+          <p>Toutes tes applis sont masquées.</p>
+          <button className="p-btn" onClick={() => setShowHidden(true)}>
+            Voir les applis masquées
+          </button>
+        </div>
+      ) : (
+        <div className="p-cats">
+          {(ranger
+            ? [{ categorie: { id: 'tout', label: '', emoji: '' } as ReturnType<typeof groupByCategorie>[number]['categorie'], apps: vignettes }]
+            : parCategorieDansLOrdre(q ? shown.map((a) => ({ id: a.id, categorie: a.categorie, v: { type: 'app' as const, app: a } })) : vignettes)
+          ).map((g, gi, all) => (
+            <section key={g.categorie.id} className="p-cat" aria-labelledby={all.length > 1 && !ranger ? `cat-${g.categorie.id}` : undefined}>
+              {/* Une seule catégorie : le titre n'apporte rien, la grille suffit. */}
+              {all.length > 1 && !ranger && (
+                <h2 className="p-cat-title" id={`cat-${g.categorie.id}`}>
+                  <span aria-hidden>{g.categorie.emoji}</span> {g.categorie.label}
+                  <small>{g.apps.length}</small>
+                </h2>
+              )}
+              <div className="p-grid">
+                {g.apps.map(({ id, v }, i) => {
+                  const index = all.slice(0, gi).reduce((n, x) => n + x.apps.length, 0) + i;
+                  const fleches =
+                    ranger && !q
+                      ? { avant: i > 0 ? () => deplacerTuile(id, -1) : undefined, apres: i < g.apps.length - 1 ? () => deplacerTuile(id, 1) : undefined }
+                      : undefined;
+                  return v.type === 'app' ? (
+                    <AppCard key={id} app={v.app} index={index} onHide={() => onHide(v.app.id, true)} fleches={fleches} />
+                  ) : (
+                    <GroupeCard key={id} groupe={v.groupe} apps={v.apps} index={index} fleches={fleches} />
+                  );
+                })}
+              </div>
+            </section>
+          ))}
+        </div>
+      )}
+
+      {hidden.length > 0 && (
+        <section className="p-hidden">
+          <button className="p-hidden-toggle" onClick={() => setShowHidden(!showHidden)} aria-expanded={showHidden}>
+            <IconEyeOff /> {hidden.length} appli{hidden.length > 1 ? 's' : ''} masquée{hidden.length > 1 ? 's' : ''}
+            <span className={`p-chev ${showHidden ? 'up' : ''}`} aria-hidden>
+              ›
+            </span>
+          </button>
+          {showHidden && (
+            <div className="p-chips">
+              {hidden.map((a) => (
+                <button key={a.id} className="p-chip" onClick={() => onHide(a.id, false)} title="Réafficher cette appli">
+                  <span aria-hidden>{a.icone}</span> {a.nom} <span className="p-chip-add">+ Réafficher</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+    </div>
+  );
+}
+
+/** Vignette d'un regroupement : un onglet par appli (ouvre l'appli), la vignette ouvre l'espace du regroupement. */
+type Fleches = { avant?: () => void; apres?: () => void };
+
+/** Flèches du mode « Ranger » posées sur une carte de l'accueil classique. */
+function FlechesRanger({ f, nom }: { f?: Fleches; nom: string }) {
+  if (!f) return null;
+  return (
+    <div className="p-card-ranger" role="group" aria-label={`Déplacer ${nom}`}>
+      <button className="p-icon-btn" onClick={f.avant} disabled={!f.avant} aria-label={`Avancer ${nom}`}>
+        ←
+      </button>
+      <button className="p-icon-btn" onClick={f.apres} disabled={!f.apres} aria-label={`Reculer ${nom}`}>
+        →
+      </button>
+    </div>
+  );
+}
+
+function GroupeCard({ groupe, apps, index, fleches }: { groupe: Regroupement; apps: App[]; index: number; fleches?: Fleches }) {
+  const seule = apps.length === 1 ? apps[0] : null;
+  const ouvrir = () => (seule ? openApp(seule) : (location.hash = groupe.id));
+  return (
+    <article className="p-card p-card-groupe" style={{ '--c': groupe.couleur, '--cl': groupe.couleurClaire, '--i': index } as CSSProperties}>
+      <button className="p-card-hit" onClick={ouvrir} aria-label={seule ? `Ouvrir ${seule.nom}` : `Ouvrir l’espace ${groupe.nom}`} />
+      <FlechesRanger f={fleches} nom={groupe.nom} />
+      <div className={`p-card-media p-card-media-groupe n${Math.min(apps.length, 3)}`}>
+        {apps.slice(0, 3).map((a) =>
+          a.miniature ? <img key={a.id} src={a.miniature} alt="" loading="lazy" /> : <span key={a.id} className="p-card-big-icon">{a.icone}</span>,
+        )}
+      </div>
+      <div className="p-card-body">
+        <div className="p-card-title">
+          <span className="p-card-icon" aria-hidden>
+            {groupe.icone}
+          </span>
+          <div>
+            <h2>{groupe.nom}</h2>
+            <small>{seule ? seule.nom : `${apps.length} applis`}</small>
+          </div>
+          <span className="p-card-go" aria-hidden>
+            {seule ? '↗' : '›'}
+          </span>
+        </div>
+        <p>{groupe.description}</p>
+        {!seule && (
+          <div className="p-card-dl p-card-onglets" role="group" aria-label={`Applis de ${groupe.nom}`}>
+            {apps.map((a) => (
+              <button key={a.id} className="p-pill" onClick={() => openApp(a)} title={`Ouvrir ${a.nom}`}>
+                <span aria-hidden>{a.icone}</span> {ongletDe(groupe, a.id)}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    </article>
   );
 }
 
@@ -655,7 +864,7 @@ function AppName({ name }: { name: string }) {
 
 const PLATFORM_LABEL: Record<Platform, string> = { windows: 'Windows', mac: 'Mac' };
 
-function AppCard({ app, index, onHide, onglet }: { app: App; index: number; onHide: () => void; onglet?: string }) {
+function AppCard({ app, index, onHide, onglet, fleches }: { app: App; index: number; onHide: () => void; onglet?: string; fleches?: Fleches }) {
   const folder = app.logiciel ?? undefined;
   const mine = visitorPlatform();
   const [dls, setDls] = useState<Partial<Record<Platform, Download>> | undefined>(undefined);
@@ -677,6 +886,7 @@ function AppCard({ app, index, onHide, onglet }: { app: App; index: number; onHi
 
   return (
     <article className="p-card" style={{ '--c': app.couleur, '--cl': app.couleurClaire, '--i': index } as CSSProperties}>
+      <FlechesRanger f={fleches} nom={app.nom} />
       <button className="p-card-hit" onClick={() => openApp(app)} aria-label={`Ouvrir ${app.nom}`} />
       <div className="p-card-media">
         {app.miniature ? <img src={app.miniature} alt="" loading="lazy" /> : <span className="p-card-big-icon">{app.icone}</span>}
@@ -808,6 +1018,9 @@ function SettingsPage(props: {
               { v: 'compact', l: 'Compact' },
             ]}
           />
+        </Row>
+        <Row label="Affichage iPhone">
+          <Toggle checked={!!p.accueil_iphone} onChange={(accueil_iphone) => onPrefs({ accueil_iphone })} label="Accueil façon iPhone" />
         </Row>
         <Row label="Animations">
           <Toggle checked={p.animations} onChange={(animations) => onPrefs({ animations })} label="Animations" />

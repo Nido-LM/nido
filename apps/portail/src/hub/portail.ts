@@ -23,6 +23,8 @@ export type Preferences = {
   rappels_masques?: string[];
   /** Applis (ou regroupements « groupe:<id> ») mises dans le menu et le dock de l'accueil, dans l'ordre. */
   menu_applis?: string[];
+  /** Accueil façon iPhone (icônes, dossiers, dock) au lieu des cartes ; désactivé par défaut. */
+  accueil_iphone?: boolean;
 };
 
 /** Libellés des rappels qu'on peut masquer (Réglages › Notifications › Rappels masqués). */

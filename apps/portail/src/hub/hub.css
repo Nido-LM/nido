@@ -4168,3 +4168,29 @@ a.p-btn {
     width: 30px;
   }
 }
+/* Accueil classique : mode « Ranger » (flèches sur les cartes). */
+.p-ranger-btn {
+  margin-top: 14px;
+}
+.p-ranger-aide {
+  margin: 0 0 14px;
+  color: var(--p-muted);
+  font-size: 14px;
+}
+.p-card-ranger {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 4;
+  display: flex;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--p-glass);
+  box-shadow: var(--p-shadow);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+.p-card-ranger .p-icon-btn:disabled {
+  opacity: 0.3;
+}

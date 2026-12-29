@@ -8,10 +8,10 @@ _(rien)_
 
 ## Mise en prod
 
-- **Accueil façon iPhone et applis rangées à son goût** (demande de Max, 29/12) : nouvelle page d’accueil (icônes arrondies,
-  dossiers pour Atelier, Détente et Cuisine, widgets, dock), appui long pour mettre une appli dans son menu ou la masquer,
-  mode Modifier pour ranger en glissant, et Réglages › Mes applis avec l’ordre, l’étoile « dans mon menu » et l’affichage.
-  Suit le compte sur tous les appareils. Homy : seule sa vignette change d’aspect, rien dans l’appli. Pas de migration.
+- **Applis rangées à son goût et option « Affichage iPhone »** (demande de Max, 29/12) : l’accueil actuel reste par défaut,
+  avec un bouton Ranger (flèches pour déplacer applis et regroupements) ; applis à mettre dans mon menu (appui long ou
+  Réglages › Mes applis) ; option Réglages › Apparence › Affichage iPhone pour l’accueil à icônes, dossiers, dock et mode
+  Modifier. Suit le compte sur tous les appareils. Homy : seule sa vignette change d’aspect en affichage iPhone. Pas de migration.
 
 - **« Ne plus demander » sur les rappels** (demande de Max, 25/12) : la fenêtre « Donne une IA à tes applis » et, dans
   Parley, les cartes « Ajoute ta clé Gemini » et « Changer de niveau » ont un bouton « Ne plus demander ». Le choix suit
