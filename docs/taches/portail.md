@@ -41,7 +41,7 @@ _(rien)_
 
 ## Terminé
 
-- **Publication des logiciels PC et Mac réparée** (dIAy et Auto dIAg, PR __PR__) : la fonction `publier-logiciel` attendait
+- **Publication des logiciels PC et Mac réparée** (dIAy et Auto dIAg, PR 85) : la fonction `publier-logiciel` attendait
   l'ancien nom du dépôt ; elle accepte maintenant `Nido-LM/nido`. « Run workflow » sur `main` publie aussi, utile quand
   GitHub manque de machines Mac et annule la fabrication.
 - **Ni zoom ni sélection dans tout Nido** (demande de Max, PR 64, en ligne le 23/12) : bloqués par le kit commun, sauf dans les champs, sur les
