@@ -125,7 +125,7 @@ class _AiSettingsViewState extends State<AiSettingsView> {
         _models = m;
         _ok = true;
         _status = m.isEmpty ? 'Connexion réussie, mais aucun modèle trouvé.' : 'Connexion réussie : ${m.length} modèle(s).';
-        if (_model.text.isEmpty && m.isNotEmpty) _model.text = m.first;
+        _model.text = chooseModel(_ai.kind, _model.text.trim(), m);
       });
     } catch (e) {
       setState(() {
