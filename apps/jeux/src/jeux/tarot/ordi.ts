@@ -27,7 +27,7 @@ export const POIDS = {
   // Entames : la défense.
   dAtout: 2, dUsee: 0.95, dLongue: 1.38, dSeche: -0.88, dCoupe: 5.28, dReprise: 2.25, dContre: 1.5, dFigure: 3.3, dDernier: 1.88,
 }
-export type Table = { n: number; attaque: boolean[]; preneur: number; tombees: Uint8Array; /** Couleurs dont chacun a montré qu'il n'avait plus (joueur × 5). */ vides: Uint8Array; /** Couleurs déjà entamées par l'attaque (0 à 3) et par la défense (4 à 7). */ menees: Uint8Array; /** Ce que je sais des camps, si je ne sais pas tout. */ camp?: (k: number) => boolean | null }
+export type Table = { n: number; attaque: boolean[]; preneur: number; tombees: Uint8Array; /** Couleurs dont chacun a montré qu'il n'avait plus (joueur × 5). */ vides: Uint8Array; /** Couleurs déjà entamées par l'attaque (0 à 3) et par la défense (4 à 7). */ menees: Uint8Array; /** Le Petit a été montré dans une poignée : tout le monde sait où il est. */ petitMontre?: boolean; /** Ce que je sais des camps, si je ne sais pas tout. */ camp?: (k: number) => boolean | null }
 
 /* Vue des cartes au moment de décider, refaite à chaque décision. Tableaux réutilisés : des millions de décisions par partie. */
 /** 0 = cachée, 1 = tombée ou sur la table, 2 = dans ma main. */
@@ -110,6 +110,19 @@ export function sensees(j: number, main: readonly Carte[], ok: readonly Carte[],
 
   const garder = (l: Carte[], f: (c: Carte) => boolean) => { const x = l.filter(f); return x.length ? x : l }
   let l = [...ok]
+  // Où est le Petit ? Inconnu tant qu'il n'est ni tombé, ni dans ma main, ni montré.
+  const petitInconnu = !passees(PETIT) && !t.petitMontre
+  if (!m && petitInconnu) {
+    const autres = t.attaque.map((_, k) => k).filter((k) => k !== j)
+    // Le 21 part dès que j'ai la main, pour faire tomber le Petit adverse : toujours en attaque, et en défense dès que
+    // je sais avec qui je joue. Inutile si seuls mes alliés peuvent encore avoir de l'atout.
+    const campsConnus = t.attaque[j] || autres.every((k) => camp(k) !== null)
+    if (ok.includes(VINGT_ET_UN) && campsConnus && autres.some((k) => camp(k) !== true && !t.vides[k * 5 + ATOUT])) return [VINGT_ET_UN]
+    // En défense, on n'entame pas atout à l'aveugle, sauf si l'on en a assez pour prendre le Petit au preneur.
+    if (!t.attaque[j] && miens * (n - 1) < dehors * 1.3) l = garder(l, (c) => !estAtout(c))
+  }
+  // En défense, on n'ouvre pas une couleur par son roi, sauf s'il est seul ou accompagné d'une seule carte.
+  if (!m && !t.attaque[j]) l = garder(l, (c) => !estRoi(c) || t.menees[FAMILLES[c]] > 0 || t.menees[4 + FAMILLES[c]] > 0 || main.filter((x) => FAMILLES[x] === FAMILLES[c]).length <= 2)
   // L'Excuse n'entame pas, sauf en fin de donne.
   if (!m) l = garder(l, (c) => c !== EXCUSE || reste <= 4)
   // Le Petit part s'il est à l'abri, ou s'il a plus de chances maintenant que plus tard ; jamais en entame tant qu'il reste des atouts.
@@ -231,6 +244,8 @@ function couleursMenees(plis: readonly Pli[], attaque: readonly boolean[]): Uint
 }
 function noterMenee(l: Uint8Array, p: Pose, attaque: readonly boolean[]) { if (p.c < PETIT) l[(attaque[p.j] ? 0 : 4) + famille(p.c)] = 1 }
 
+const petitMontre = (l: readonly { cartes?: readonly Carte[] }[]) => l.some((p) => p.cartes?.includes(PETIT))
+
 /** Ce que les plis joués ont révélé : couleurs absentes, et atout le plus fort possible, pour chaque joueur. */
 function indices(v: Vue) {
   const vides = Array.from({ length: v.n }, () => [false, false, false, false, false])
@@ -302,7 +317,7 @@ export function imaginer(v: Vue, a: Alea, ind = indices(v)): Monde {
 }
 
 /* ---------- Jouer une donne imaginée jusqu'au bout ---------- */
-type Suite = { n: 3 | 4 | 5; preneur: number; contrat: number; appelee: Carte | null; plis: Pli[]; pli: Pose[]; tour: number; poignees: { taille: number }[]; chelem: boolean; vides: Uint8Array }
+type Suite = { n: 3 | 4 | 5; preneur: number; contrat: number; appelee: Carte | null; plis: Pli[]; pli: Pose[]; tour: number; poignees: { taille: number; cartes?: readonly Carte[] }[]; chelem: boolean; vides: Uint8Array }
 
 /** Rend le compte final. `premiere` : la carte à essayer d'abord. */
 function finir(s: Suite, monde: Monde, premiere: Carte | null) {
@@ -313,7 +328,7 @@ function finir(s: Suite, monde: Monde, premiere: Carte | null) {
   let tour = s.tour
   const tombees = new Uint8Array(78)
   for (const p of plis) for (const x of p.cartes) tombees[x.c] = 1
-  const table: Table = { n: s.n, attaque, preneur: s.preneur, tombees, vides: Uint8Array.from(s.vides), menees: couleursMenees(s.plis, attaque) }
+  const table: Table = { n: s.n, attaque, preneur: s.preneur, tombees, vides: Uint8Array.from(s.vides), menees: couleursMenees(s.plis, attaque), petitMontre: petitMontre(s.poignees) }
   const total = CARTES_MAIN[s.n]
   while (plis.length < total) {
     const main = mains[tour]
@@ -434,7 +449,7 @@ function jouer(v: Vue, f: Force, a: Alea): Carte {
   const camp = (k: number) => { const x = campDe(v, k), moi = campDe(v, v.moi); return k === v.moi ? true : x === null ? null : x === moi }
   // Tant que l'appel n'est pas tombé, un défenseur ne sait pas avec qui il joue : il se fie au preneur seul.
   const attaque = v.tailles.map((_, j) => j === v.preneur || j === v.partenaire)
-  const table: Table = { n: v.n, attaque, preneur: v.preneur!, tombees, vides, menees: couleursMenees(v.plis, attaque), camp }
+  const table: Table = { n: v.n, attaque, preneur: v.preneur!, tombees, vides, menees: couleursMenees(v.plis, attaque), petitMontre: petitMontre(v.poignees), camp }
   const ok = sensees(v.moi, v.main, v.ok, v.pli, table, camp)
   // Une bévue reste une carte qu'un débutant pourrait jouer.
   if (ok.length === 1 || a.n() < f.bevue) return a.choix(ok)
