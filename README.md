@@ -247,6 +247,7 @@ Détail : [Nido Courses](apps/courses/README.md).
 - **Une carte par appareil**, sans box ni serveur à la maison : lampes LIFX (marche, intensité, couleur), clims Daikin
   (marche, mode, température), lave-linge et sèche-linge Candy (phase et temps restant).
 - **Chaque compte se relie une fois.** Les accès restent dans le coffre-fort du serveur.
+- **À deux** : un interrupteur partage ses appareils avec son groupe Nido, qui les voit et les commande sans avoir les codes.
 - **Fait pour rejoindre Homy** un jour, si Léa le veut : tout tient dans un dossier autonome.
 
 Détail et limites des marques : [Nido Connect](apps/connect/README.md).
@@ -377,11 +378,11 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Appli mère (Windows, Mac, Linux)](docs/taches/appli-mere.md) | · | · | 3 | 10 |
 | [Futures applis](docs/taches/futures-applis.md) | · | · | 6 | 1 |
 | [Nido Banque (version de test)](docs/taches/banque.md) | · | · | 6 | 6 |
-| [Nido Connect](docs/taches/connect.md) | · | · | 6 | 1 |
+| [Nido Connect](docs/taches/connect.md) | · | · | 5 | 2 |
 | [Nido Drive (les fichiers sur la tour)](docs/taches/drive.md) | · | 1 | 6 | · |
 | [Nido IA (discuter avec des agents qui se relaient)](docs/taches/ia.md) | · | 3 | 5 | · |
 | [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 1 | 5 | 16 |
-| **Total** | **0** | **9** | **81** | **112** |
+| **Total** | **0** | **9** | **80** | **113** |
 
 ### 🔨 En cours
 
@@ -574,12 +575,11 @@ _Rien pour l’instant._
 </details>
 
 <details>
-<summary><b>Nido Connect</b> · 6</summary>
+<summary><b>Nido Connect</b> · 5</summary>
 
-- **Essayer avec les vrais comptes** : LIFX, Daikin et hOn n’ont été essayés qu’avec de fausses réponses.
+- **Essayer hOn et Daikin avec les vrais comptes** : LIFX marche depuis le 29/12, les deux autres n’ont eu que de fausses réponses.
 - **Sèche-serviettes Smart Life** (Tuya) : demande un projet développeur Tuya, à prolonger tous les six mois environ.
 - **Alerte « lessive terminée »** quand Nido est fermé : dépend des notifications Web Push du portail.
-- **Partager les appareils avec le foyer** : pour l’instant, chacun relie ses propres comptes.
 - **Rejoindre Homy** : le module est prêt à y être copié (étapes dans `apps/connect/README.md`), avec l’accord de Léa.
 - **Vitesse de ventilation et volets** des clims.
 

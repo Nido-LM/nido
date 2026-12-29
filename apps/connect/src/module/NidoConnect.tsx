@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { useServeur } from './serveur'
-import { type Appareil, appliquer, creerRelais, Erreur, type Liaison, MARQUES, type Marque, type Ordre, ORDRE_MARQUES } from './connect'
+import { type Appareil, appliquer, assembler, creerRelais, Erreur, type Groupe, type Liaison, MARQUES, type Marque, type Ordre, ORDRE_MARQUES } from './connect'
 import { Carte } from './Carte'
 import { Comptes } from './Comptes'
 import { CLE_RETOUR } from './retour'
 import './connect.css'
 
+const cle = (l: Pick<Liaison, 'proprietaire' | 'marque'>) => `${l.proprietaire}:${l.marque}`
 const message = (e: unknown) => (e instanceof Erreur ? e.message : 'Quelque chose n’a pas marché. Réessaie.')
 
 type Props = {
@@ -21,34 +22,41 @@ type Props = {
 export function NidoConnect({ client, uid, retour, titre = 'Connect' }: Props) {
   const relais = useMemo(() => creerRelais(client), [client])
   const [vues, setVues] = useState<Liaison[] | null>(null)
-  const [soucis, setSoucis] = useState<Partial<Record<Marque, string>>>({})
+  const [soucis, setSoucis] = useState<Partial<Record<string, string>>>({})
+  const [groupes, setGroupes] = useState<Groupe[]>([])
   const [info, setInfo] = useState('')
   const [comptes, setComptes] = useState(false)
   const [force, setForce] = useState(false)
   const [, minute] = useState(0)
-  /** Commandes en route par marque : une lecture arrivée entre-temps ne doit pas ramener l'ancien état à l'écran. */
-  const enRoute = useRef<Partial<Record<Marque, number>>>({})
+  /** Commandes en route par compte : une lecture arrivée entre-temps ne doit pas ramener l'ancien état à l'écran. */
+  const enRoute = useRef<Partial<Record<string, number>>>({})
 
-  const recevoir = useCallback((marque: Marque, l: Partial<Liaison>) =>
+  const changer = useCallback((qui: Pick<Liaison, 'proprietaire' | 'marque'>, l: Partial<Liaison>) =>
     setVues((v) => {
-      const autres = (v ?? []).filter((x) => x.marque !== marque)
-      return [...autres, { marque, etat: 'ok', appareils: [], lu_le: null, ...v?.find((x) => x.marque === marque), ...l }]
+      const avant = v?.find((x) => cle(x) === cle(qui))
+      return [...(v ?? []).filter((x) => x !== avant), { etat: 'ok', appareils: [], lu_le: null, ...avant, proprietaire: qui.proprietaire, marque: qui.marque, ...l }]
     }), [])
+  const recevoir = useCallback((marque: Marque, l: Partial<Liaison>) => changer({ proprietaire: uid, marque }, l), [changer, uid])
+
+  const lireGroupes = useCallback(() => relais.groupes(uid).then(setGroupes), [relais, uid])
+  // Sans les groupes, on perd seulement les prénoms et le bouton de partage : l'appli marche quand même.
+  useEffect(() => { lireGroupes().catch(() => {}) }, [lireGroupes])
 
   const lireTout = useCallback(async (forcer: boolean) => {
     const rangees = await relais.liaisons()
-    setVues((v) => rangees.map((r) => (enRoute.current[r.marque] ? v?.find((x) => x.marque === r.marque) ?? r : r)))
-    await Promise.all(rangees.filter((r) => r.etat === 'ok').map(async ({ marque }) => {
+    setVues((v) => rangees.map((r) => (enRoute.current[cle(r)] ? v?.find((x) => cle(x) === cle(r)) ?? r : r)))
+    await Promise.all(rangees.filter((r) => r.etat === 'ok').map(async (r) => {
+      const c = cle(r)
       try {
-        const lu = await relais.lire(marque, forcer)
-        if (!enRoute.current[marque]) recevoir(marque, lu)
-        setSoucis((s) => ({ ...s, [marque]: undefined }))
+        const lu = await relais.lire(r, forcer)
+        if (!enRoute.current[c]) changer(r, lu)
+        setSoucis((s) => ({ ...s, [c]: undefined }))
       } catch (e) {
-        if (e instanceof Erreur && e.code === 'a_refaire') recevoir(marque, { etat: 'a_refaire' })
-        else setSoucis((s) => ({ ...s, [marque]: message(e) }))
+        if (e instanceof Erreur && e.code === 'a_refaire') changer(r, { etat: 'a_refaire' })
+        else setSoucis((s) => ({ ...s, [c]: message(e) }))
       }
     }))
-  }, [recevoir, relais])
+  }, [changer, relais])
 
   // Le relais garde la dernière lecture : redemander chaque minute n'interroge les marques que quand il le faut.
   const { erreur, recharger } = useServeur(uid, () => lireTout(false).then(() => true), { periode: 60_000 })
@@ -71,15 +79,15 @@ export function NidoConnect({ client, uid, retour, titre = 'Connect' }: Props) {
     )
   }, [recevoir, relais])
 
-  const ordonner = async (a: Appareil, ordre: Ordre) => {
-    const m = a.marque
+  const ordonner = async (l: Liaison, a: Appareil, ordre: Ordre) => {
+    const m = cle(l)
     const avec = (f: (x: Appareil) => Appareil) =>
-      setVues((v) => v?.map((l) => (l.marque === m ? { ...l, appareils: l.appareils.map((x) => (x.id === a.id ? f(x) : x)) } : l)) ?? v)
+      setVues((v) => v?.map((l) => (cle(l) === m ? { ...l, appareils: l.appareils.map((x) => (x.id === a.id ? f(x) : x)) } : l)) ?? v)
     enRoute.current[m] = (enRoute.current[m] ?? 0) + 1
     avec((x) => appliquer(x, ordre))
     setInfo('')
     try {
-      await relais.commander(a, ordre)
+      await relais.commander(l, a, ordre)
     } catch (e) {
       setInfo(message(e))
       avec(() => a)
@@ -96,10 +104,12 @@ export function NidoConnect({ client, uid, retour, titre = 'Connect' }: Props) {
 
   if (!vues) return <p className="nc nc-discret">{erreur ? <>Nido ne répond pas. <button className="nc-lien" onClick={() => void recharger()}>Réessayer</button></> : 'Chargement…'}</p>
 
-  const parMarque = ORDRE_MARQUES.map((m) => vues.find((v) => v.marque === m)).filter((v): v is Liaison => !!v)
-  const appareils = parMarque.filter((l) => l.etat === 'ok').flatMap((l) => l.appareils)
-  const actifs = appareils.filter((a) => a.allume || a.cycle === 'en_cours').length
-  const reliees = parMarque.some((l) => l.etat !== 'attente')
+  const miennes = ORDRE_MARQUES.map((m) => vues.find((v) => v.marque === m && v.proprietaire === uid)).filter((v): v is Liaison => !!v)
+  const appareils = assembler(vues, uid)
+  const actifs = appareils.filter(({ a }) => a.allume || a.cycle === 'en_cours').length
+  const reliees = vues.some((l) => l.etat === 'ok' || (l.etat === 'a_refaire' && l.proprietaire === uid))
+  const prenom = (id: string) => groupes.flatMap((g) => g.membres).find((m) => m.id === id)?.nom ?? 'La personne qui partage'
+  const comptesProps = { relais, retour, uid, recevoir, groupes, relireGroupes: lireGroupes, liaisons: miennes }
 
   return (
     <div className="nc nc-appli">
@@ -117,20 +127,22 @@ export function NidoConnect({ client, uid, retour, titre = 'Connect' }: Props) {
       </header>
 
       {info && <p className="nc-info" role="status">{info}<button className="nc-lien" aria-label="Fermer" onClick={() => setInfo('')}>✕</button></p>}
-      {parMarque.map((l) => l.etat === 'a_refaire'
-        ? <p key={l.marque} className="nc-info nc-alerte">{MARQUES[l.marque].nom} demande une nouvelle connexion.<button className="nc-lien" onClick={() => setComptes(true)}>Relier</button></p>
-        : soucis[l.marque] && <p key={l.marque} className="nc-info nc-alerte">{soucis[l.marque]}</p>)}
+      {vues.map((l) => l.etat === 'a_refaire'
+        ? l.proprietaire === uid
+          ? <p key={cle(l)} className="nc-info nc-alerte">{MARQUES[l.marque].nom} demande une nouvelle connexion.<button className="nc-lien" onClick={() => setComptes(true)}>Relier</button></p>
+          : <p key={cle(l)} className="nc-info nc-alerte">{prenom(l.proprietaire)} doit relier {MARQUES[l.marque].nom} à nouveau.</p>
+        : soucis[cle(l)] && <p key={cle(l)} className="nc-info nc-alerte">{soucis[cle(l)]}</p>)}
 
       {!reliees ? (
         <>
           <p className="nc-accueil">Relie tes marques une seule fois. Ensuite, tout se commande d’ici.</p>
-          <Comptes relais={relais} retour={retour} liaisons={parMarque} recevoir={recevoir} />
+          <Comptes {...comptesProps} />
         </>
       ) : appareils.length ? (
-        <div className="nc-cartes">{appareils.map((a) => <Carte key={`${a.marque}:${a.id}`} a={a} ordonner={(o) => void ordonner(a, o)} />)}</div>
+        <div className="nc-cartes">{appareils.map(({ l, a }) => <Carte key={`${a.marque}:${a.id}`} a={a} ordonner={(o) => void ordonner(l, a, o)} />)}</div>
       ) : <p className="nc-discret">Aucun appareil trouvé sur tes comptes.</p>}
 
-      {comptes && <Comptes feuille relais={relais} retour={retour} liaisons={parMarque} recevoir={recevoir} fermer={() => setComptes(false)} retirer={(m) => setVues((v) => v?.filter((x) => x.marque !== m) ?? v)} />}
+      {comptes && <Comptes feuille {...comptesProps} fermer={() => setComptes(false)} retirer={(m) => setVues((v) => v?.filter((x) => x.marque !== m || x.proprietaire !== uid) ?? v)} />}
     </div>
   )
 }

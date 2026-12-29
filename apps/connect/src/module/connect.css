@@ -65,6 +65,7 @@
 .nc-modes button { flex: 1; min-width: 0; padding: 8px 2px; border-radius: 12px; font-size: 15px; }
 .nc-modes [aria-checked='true'] { background: var(--nc-carte); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.14); }
 
+.nc-partage { --nc-c: #2f9e5b; }
 .nc-comptes { display: flex; flex-direction: column; gap: 12px; }
 .nc-compte form { display: flex; flex-direction: column; gap: 14px; }
 .nc-compte label { display: flex; flex-direction: column; gap: 6px; font-weight: 600; font-size: 15px; }

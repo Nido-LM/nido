@@ -1,10 +1,14 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Erreur, type Liaison, MARQUES, type Marque, ORDRE_MARQUES, type Relais } from './connect'
+import { Erreur, type Groupe, type Liaison, MARQUES, type Marque, ORDRE_MARQUES, type Relais } from './connect'
 
 type Props = {
   relais: Relais
   /** Adresse de la page, où Daikin renvoie la personne. */
   retour: string
+  uid: string
+  groupes: Groupe[]
+  relireGroupes: () => Promise<void>
+  /** Mes comptes à moi, pas ceux qu'on partage avec moi. */
   liaisons: Liaison[]
   recevoir: (m: Marque, l: Partial<Liaison>) => void
   feuille?: boolean
@@ -15,7 +19,7 @@ type Props = {
 export function Comptes(p: Props) {
   const boite = useRef<HTMLDialogElement>(null)
   useEffect(() => { if (p.feuille) boite.current?.showModal() }, [p.feuille])
-  const corps = <div className="nc-comptes">{ORDRE_MARQUES.map((m) => <Compte key={m} marque={m} {...p} liaison={p.liaisons.find((l) => l.marque === m)} />)}</div>
+  const corps = <div className="nc-comptes">{ORDRE_MARQUES.map((m) => <Compte key={m} marque={m} {...p} liaison={p.liaisons.find((l) => l.marque === m)} />)}{p.liaisons.some((l) => l.etat === 'ok') && p.groupes.map((g) => <Partage key={g.id} g={g} {...p} />)}</div>
   if (!p.feuille) return corps
   return (
     <dialog ref={boite} className="nc-feuille" onClose={p.fermer} onClick={(e) => e.target === boite.current && boite.current?.close()}>
@@ -78,7 +82,7 @@ function Compte({ marque, liaison, recevoir, retirer, relais, retour }: Props & 
           {marque === 'daikin' && <>
             <Etapes>
               <li>Ouvre <Lien vers="https://developer.cloud.daikineurope.com">le site développeur de Daikin</Lien> avec le même e-mail et la même façon de te connecter que dans l’appli Onecta.</li>
-              <li>Dans « My Apps », crée une application nommée « Nido », avec cette adresse de retour (« Redirect URI ») : <Copier texte={retour} /></li>
+              <li>Clique sur ton nom, « My Apps », puis « + New App ». Nom : « Nido ». « Auth strategy » : « Onecta OIDC ». « Redirect URI » : <Copier texte={retour} /></li>
               <li>Recopie ici ses deux codes (le secret n’est montré qu’une fois). Daikin te demandera ensuite d’accepter.</li>
             </Etapes>
             {champ('a', 'Client ID')}
@@ -97,6 +101,35 @@ function Compte({ marque, liaison, recevoir, retirer, relais, retour }: Props & 
         </form>
       )}
       {relie && erreur && <p className="nc-erreur" role="alert">{erreur}</p>}
+    </section>
+  )
+}
+
+/** Un interrupteur par groupe : ses membres voient et commandent tous mes appareils, sans jamais voir mes codes. */
+function Partage({ g, uid, relais, relireGroupes }: Props & { g: Groupe }) {
+  const [occupe, setOccupe] = useState(false)
+  const [erreur, setErreur] = useState('')
+  const autres = g.membres.filter((m) => m.id !== uid).map((m) => m.nom)
+  const noms = autres.length > 1 ? `${autres.slice(0, -1).join(', ')} et ${autres.at(-1)}` : autres[0]
+  const basculer = async () => {
+    setOccupe(true)
+    setErreur('')
+    try {
+      await relais.partager(uid, g)
+      await relireGroupes()
+    } catch (e) {
+      setErreur(e instanceof Erreur ? e.message : 'Ça n’a pas marché. Réessaie.')
+    }
+    setOccupe(false)
+  }
+  return (
+    <section className="nc-compte nc-partage">
+      <div className="nc-haut">
+        <span className="nc-emoji">👥</span>
+        <div className="nc-mots"><h2>Partager avec {noms}</h2><p className="nc-discret">{g.partage ? `Tes appareils se commandent aussi depuis ${autres.length > 1 ? 'leurs comptes' : 'son compte'}` : 'Voir et commander tes appareils, sans tes codes'}</p></div>
+        <button className="nc-marche" role="switch" aria-checked={!!g.partage} aria-label={`Partager avec ${noms}`} disabled={occupe} onClick={() => void basculer()}><i /></button>
+      </div>
+      {erreur && <p className="nc-erreur" role="alert">{erreur}</p>}
     </section>
   )
 }

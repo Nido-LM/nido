@@ -1,7 +1,7 @@
 // @ts-expect-error : les types de Node ne sont pas installés, seul le test s'en sert.
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { appliquer, duree, motsMachine } from './connect'
+import { appliquer, assembler, duree, motsMachine } from './connect'
 
 const machine = { id: 'a', marque: 'hon', type: 'lavelinge', nom: 'Linge', enligne: true } as const
 const t = Date.UTC(2026, 11, 29, 20)
@@ -28,6 +28,12 @@ it('la consigne ne change que pour le mode en cours', () => {
   const r = appliquer(clim as never, { quoi: 'consigne', valeur: 21 })
   expect([r.consignes!.heating.valeur, r.consignes!.cooling.valeur]).toEqual([21, 20])
   expect(appliquer({ ...clim, mode: 'fanOnly' } as never, { quoi: 'consigne', valeur: 21 }).consignes!.heating.valeur).toBe(20)
+})
+
+it('un appareil relié par les deux personnes n’a qu’une carte, la sienne', () => {
+  const l = (proprietaire: string, ids: string[], etat = 'ok') => ({ proprietaire, marque: 'hon', etat, lu_le: null, appareils: ids.map((id) => ({ ...machine, id })) }) as never
+  expect(assembler([l('max', ['a', 'b']), l('lea', ['a'])], 'lea').map((x) => `${x.l.proprietaire}:${x.a.id}`)).toEqual(['lea:a', 'max:b'])
+  expect(assembler([l('max', ['a'], 'attente')], 'lea')).toEqual([])
 })
 
 describe('le module peut déménager dans une autre appli', () => {
