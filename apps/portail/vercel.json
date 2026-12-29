@@ -41,6 +41,11 @@
       "permanent": false
     },
     {
+      "source": "/connect",
+      "destination": "/connect/",
+      "permanent": false
+    },
+    {
       "source": "/ia",
       "destination": "/ia/",
       "permanent": false
@@ -102,6 +107,14 @@
     {
       "source": "/courses/:path*",
       "destination": "https://nido-courses.vercel.app/courses/:path*"
+    },
+    {
+      "source": "/connect/",
+      "destination": "https://nido-connect.vercel.app/connect/"
+    },
+    {
+      "source": "/connect/:path*",
+      "destination": "https://nido-connect.vercel.app/connect/:path*"
     },
     {
       "source": "/ia/",
