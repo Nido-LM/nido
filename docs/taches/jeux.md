@@ -8,8 +8,8 @@ _(rien)_
 
 ## Mise en prod
 
-- **Tarot, un ordinateur qui joue comme une personne** : jeu de la carte réentraîné, quatre niveaux bien plus forts et
-  mieux étagés, annonces recalées. Rythme ralenti, avec un temps de réflexion qui varie selon la situation.
+- **Tarot, trois règles de Max** : avec le 21 et la main, on chasse le Petit ; en défense, on n'ouvre pas une couleur par
+  son roi (sauf seul ou à deux cartes) et on n'entame pas atout à l'aveugle.
 
 ## À faire
 
@@ -22,6 +22,8 @@ _(rien)_
 
 ## Terminé
 
+- **Tarot, un ordinateur qui joue comme une personne** (en ligne le 29/12, PR 84) : jeu de la carte réentraîné, quatre niveaux bien plus forts et
+  mieux étagés, annonces recalées. Rythme ralenti, avec un temps de réflexion qui varie selon la situation.
 - **Jeux favoris** (en ligne le 25/12, PR 81) : en haut de l'accueil, un « + » vert pour choisir ses jeux ; la liste suit le compte d'un appareil à l'autre.
 - **Tarot, plus lisible et plus vivant** (en ligne le 25/12, PR 81) : réglages refaits, 30 secondes pour jouer (l'ordinateur joue à ta place, ou une
   carte au hasard, ou sans limite), points de chaque camp pendant la donne, adversaires tirés au sort avec un prénom

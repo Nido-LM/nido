@@ -30,6 +30,36 @@ describe('l’ordinateur ne fait pas de coup absurde', () => {
   })
 })
 
+describe('les trois règles de Max', () => {
+  const A5 = [A(2), A(5), A(9), VINGT_ET_UN, 20, 21, 22]
+  it('1. la main et le 21, sans savoir où est le Petit : le 21 part', () => {
+    expect(choix(0, A5, [])).toEqual([VINGT_ET_UN]) // attaque
+    expect(choix(1, A5, [])).toEqual([VINGT_ET_UN]) // défense à quatre : les camps sont connus
+  })
+  it('1. pas si le Petit est à moi, tombé ou montré, ni en défense à cinq avant de connaître les camps', () => {
+    expect(choix(0, [PETIT, ...A5], [])).not.toEqual([VINGT_ET_UN])
+    expect(choix(0, A5, [], table([PETIT]))).not.toEqual([VINGT_ET_UN])
+    expect(choix(0, A5, [], { ...table(), petitMontre: true })).not.toEqual([VINGT_ET_UN])
+    const cinq: Table = { ...table(), n: 5, attaque: [true, false, false, false, false], vides: new Uint8Array(25) }
+    expect(sensees(1, A5, A5, [], cinq, (k) => (k === 0 ? false : k === 1 ? true : null))).not.toContain(VINGT_ET_UN)
+  })
+  it('2. en défense, le roi n’ouvre pas sa couleur, sauf seul ou à deux cartes', () => {
+    const autres = [20, 21, 22, 23]
+    expect(choix(1, [roi(0), 3, 5, ...autres], [])).not.toContain(roi(0))
+    expect(choix(1, [roi(0), 3, ...autres], [])).toContain(roi(0))
+    expect(choix(1, [roi(0), ...autres], [])).toContain(roi(0))
+    const menee = table()
+    menee.menees[4] = 1 // la défense a déjà ouvert cette couleur
+    expect(choix(1, [roi(0), 3, 5, ...autres], [], menee)).toContain(roi(0))
+    expect(choix(0, [roi(0), 3, 5, ...autres], [])).toContain(roi(0)) // l'attaque reste libre
+  })
+  it('3. en défense, pas d’atout tant que le Petit est caché, sauf avec beaucoup d’atouts', () => {
+    expect(choix(1, [A(3), A(8), A(12), 20, 21], [])).toEqual([20, 21])
+    expect(choix(1, [A(3), A(5), A(8), A(10), A(12), A(14), A(17), A(20), 20, 21], []).some((c) => c >= A(1))).toBe(true)
+    expect(choix(1, [A(3), A(8), A(12), 20, 21], [], table([PETIT])).some((c) => c >= A(1))).toBe(true)
+  })
+})
+
 describe('personnages', () => {
   it('tous différents, et jamais le prénom du joueur', () => {
     for (let g = 1; g < 200; g++) {
