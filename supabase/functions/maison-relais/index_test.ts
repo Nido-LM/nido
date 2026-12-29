@@ -79,8 +79,10 @@ async function scene(marques: (url: URL, init: RequestInit) => Rep | undefined, 
   base: Map<string, any>; appels: string[];
 }) => Promise<void>) {
   const vrai = globalThis.fetch;
-  Deno.env.set("SUPABASE_URL", "https://base.test");
-  Deno.env.set("SUPABASE_SERVICE_ROLE_KEY", "service");
+  // Fausses variables : la CI lance les tests sans aucun droit.
+  const env = Object.getOwnPropertyDescriptor(Deno, "env")!;
+  const variables: Record<string, string> = { SUPABASE_URL: "https://base.test", SUPABASE_SERVICE_ROLE_KEY: "service" };
+  Object.defineProperty(Deno, "env", { configurable: true, value: { get: (n: string) => variables[n] } });
   // deno-lint-ignore no-explicit-any
   const base = new Map<string, any>();
   const appels: string[] = [];
@@ -116,6 +118,7 @@ async function scene(marques: (url: URL, init: RequestInit) => Rep | undefined, 
     });
   } finally {
     globalThis.fetch = vrai;
+    Object.defineProperty(Deno, "env", env);
   }
 }
 
