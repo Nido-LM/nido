@@ -8,9 +8,7 @@ _(rien)_
 
 ## Mise en prod
 
-- **Première version** : lampes LIFX, clims Daikin, machines Candy. Il reste, dans l’ordre : appliquer la migration
-  `20261229210000_connect`, déployer l’Edge Function `connect-relais`, fusionner, créer le projet Vercel (`apps/connect`), ajouter
-  `/connect/` dans `apps/portail/vercel.json`, puis activer l’appli dans Admin › Applis.
+_(rien)_
 
 ## À faire
 
@@ -23,4 +21,4 @@ _(rien)_
 
 ## Terminé
 
-_(rien)_
+- **Première version** : lampes LIFX, clims Daikin, machines Candy.
