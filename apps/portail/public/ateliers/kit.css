@@ -111,6 +111,101 @@
   -webkit-touch-callout: default;
 }
 
+/* ---------- Mode iPhone (Réglages › Apparence › Mode iPhone) ----------
+ * kit.js pose data-style="iphone" sur <html> quand le réglage est coché (jamais dans Homy).
+ * Les applis qui lisent les jetons --a-* prennent d'elles-mêmes les couleurs, rayons et ombres d'iOS ;
+ * chacune peut ajouter ses propres règles sous :root[data-style='iphone']. */
+:root[data-style='iphone'] {
+  --a-bg: #f2f2f7;
+  --a-bg-2: #ffffff;
+  --a-surface: #ffffff;
+  --a-surface-2: #f2f2f7;
+  --a-glass: rgba(249, 249, 251, 0.72);
+  --a-ink: #000000;
+  --a-ink-2: #3c3c43;
+  --a-muted: #8a8a8e;
+  --a-line: rgba(60, 60, 67, 0.14);
+  --a-fill: rgba(120, 120, 128, 0.12);
+  --a-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 10px 30px -14px rgba(0, 0, 0, 0.14);
+  --a-shadow-hi: 0 2px 6px rgba(0, 0, 0, 0.05), 0 28px 60px -18px rgba(0, 0, 0, 0.25);
+  --a-r-lg: 26px;
+  --a-r: 18px;
+  --a-r-sm: 12px;
+  --a-font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Segoe UI Variable', system-ui, 'Helvetica Neue', sans-serif;
+  --a-bar-h: 56px;
+}
+:root[data-style='iphone'][data-theme='sombre'] {
+  --a-bg: #000000;
+  --a-bg-2: #1c1c1e;
+  --a-surface: #1c1c1e;
+  --a-surface-2: #2c2c2e;
+  --a-glass: rgba(28, 28, 30, 0.72);
+  --a-ink: #ffffff;
+  --a-ink-2: #ebebf5;
+  --a-muted: #98989f;
+  --a-line: rgba(84, 84, 88, 0.55);
+  --a-fill: rgba(118, 118, 128, 0.24);
+  --a-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 10px 30px -14px rgba(0, 0, 0, 0.6);
+}
+:where(:root[data-style='iphone']) body {
+  -webkit-font-smoothing: antialiased;
+  font-family: var(--a-font);
+}
+/* Un appui se sent : léger enfoncement, comme sur iOS (désactivable avec data-sans-effet). */
+:where(:root[data-style='iphone']) :is(button, [role='button']):not([data-sans-effet]) {
+  transition: transform 0.15s ease, filter 0.15s ease;
+}
+:where(:root[data-style='iphone']) :is(button, [role='button']):not([data-sans-effet], :disabled):active {
+  transform: scale(0.97);
+}
+
+/* Motifs communs des sous-applis (cartes, boutons, onglets) : cartes sans bordure aux coins très arrondis,
+ * boutons en pilule, onglets en « contrôle segmenté ». Une appli peut s'en retirer avec la classe sans-ios. */
+:root[data-style='iphone'] :is(.carte, .card, .bloc, .panneau, .fiche, .carte-saisie):not(.sans-ios) {
+  border-color: transparent;
+  border-radius: var(--a-r-lg);
+  box-shadow: var(--a-shadow);
+}
+:root[data-style='iphone'] :is(.btn, .bouton):not(.sans-ios) {
+  border-radius: 999px;
+}
+:root[data-style='iphone'] .onglets:not(.sans-ios) {
+  border-radius: 12px;
+  padding: 3px;
+}
+:root[data-style='iphone'] .onglets:not(.sans-ios) button {
+  border-radius: 9px;
+}
+:root[data-style='iphone'] :is(h1, h2) {
+  letter-spacing: -0.025em;
+}
+
+/* ---------- Fluidité (tous les modes) ----------
+ * Passage d'une appli à l'autre en fondu (navigateurs récents), pas de flash gris au toucher. */
+@view-transition {
+  navigation: auto;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.22s;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+:root[data-animations='non']::view-transition-group(*),
+:root[data-animations='non']::view-transition-old(*),
+:root[data-animations='non']::view-transition-new(*) {
+  animation: none !important;
+}
+:root {
+  -webkit-tap-highlight-color: transparent;
+}
+
 /* Impression : toujours en clair, quel que soit le thème choisi. */
 @media print {
   :root[data-theme] {
