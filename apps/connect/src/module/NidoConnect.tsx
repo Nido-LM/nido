@@ -18,9 +18,11 @@ type Props = {
   /** Adresse complète de la page qui affiche le module. À ajouter aussi à RETOURS, dans connect-relais. */
   retour: string
   titre?: string
+  /** « iphone » : grand titre, verre et icônes, comme l'accueil Nido en affichage iPhone. */
+  affichage?: 'iphone'
 }
 
-export function NidoConnect({ client, uid, retour, titre = 'Connect' }: Props) {
+export function NidoConnect({ client, uid, retour, titre = 'Connect', affichage }: Props) {
   const relais = useMemo(() => creerRelais(client), [client])
   const [vues, setVues] = useState<Liaison[] | null>(null)
   const [soucis, setSoucis] = useState<Partial<Record<string, string>>>({})
@@ -144,9 +146,10 @@ export function NidoConnect({ client, uid, retour, titre = 'Connect' }: Props) {
   const comptesProps = { relais, retour, uid, recevoir, groupes, relireGroupes: lireGroupes, liaisons: miennes }
 
   return (
-    <div className="nc nc-appli">
+    <div className={`nc nc-appli ${affichage === 'iphone' ? 'nc-ios' : ''}`}>
       <header className="nc-titre">
         <div>
+          {affichage === 'iphone' && <p className="nc-date">{new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</p>}
           <h1>{titre}</h1>
           {appareils.length > 0 && <p className="nc-discret">{actifs === 0 ? 'Tout est éteint' : `${actifs} appareil${actifs > 1 ? 's' : ''} en marche`}</p>}
         </div>

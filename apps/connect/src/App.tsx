@@ -16,6 +16,9 @@ export function App() {
     const stop = kit()?.onChange(() => redessiner((n) => n + 1))
     return () => { data.subscription.unsubscribe(); stop?.() }
   }, [])
+  // Réglage « Affichage iPhone » de l'accueil Nido (Réglages › Apparence) : Connect prend le même air.
+  const iphone = !!kit()?.prefs.accueil_iphone
+  useEffect(() => { document.documentElement.toggleAttribute('data-iphone', iphone) }, [iphone])
   if (session === undefined) return <p className="attente">Chargement…</p>
   if (session === null) {
     kit()?.login()
@@ -23,7 +26,7 @@ export function App() {
   }
   return (
     <main className="page">
-      <NidoConnect key={session.user.id} client={supabase} uid={session.user.id} retour="https://diay-ten.vercel.app/connect/" />
+      <NidoConnect key={session.user.id} client={supabase} uid={session.user.id} retour="https://diay-ten.vercel.app/connect/" affichage={iphone ? 'iphone' : undefined} />
     </main>
   )
 }

@@ -113,4 +113,26 @@
 .nc-ecrire { display: flex; gap: 8px; position: sticky; bottom: 0; margin: 0 -20px; padding: 10px 20px 16px; background: var(--a-bg, #f6f6f9); }
 .nc-ecrire input { flex: 1; min-width: 0; min-height: 50px; border: none; border-radius: 14px; background: var(--nc-creux); padding: 12px 14px; font-size: 16px; }
 .nc-ecrire .nc-touche { width: 54px; min-height: 50px; flex: none; }
+
+/* Affichage iPhone : mêmes formes que l'accueil Nido (grand titre, cartes de verre, icônes arrondies). */
+.nc-ios { --nc-verre: color-mix(in srgb, var(--nc-carte) 82%, transparent); gap: 20px; }
+.nc-date { color: var(--nc-gris); font-size: 13px; font-weight: 600; letter-spacing: 0.02em; text-transform: uppercase; }
+.nc-ios h1 { font-size: clamp(32px, 5vw, 40px); font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; }
+.nc-ios .nc-titre h1 + .nc-discret { margin-top: 4px; }
+.nc-ios > .nc-titre .nc-rond { color: var(--a-accent, #6d5efc); background: color-mix(in srgb, var(--a-accent, #6d5efc) 14%, transparent); }
+.nc-ios :is(.nc-carte, .nc-compte) { background: var(--nc-verre); border: 1px solid var(--nc-trait); box-shadow: var(--a-shadow, 0 8px 24px -8px rgba(17, 17, 24, 0.1)); backdrop-filter: blur(24px) saturate(1.6); -webkit-backdrop-filter: blur(24px) saturate(1.6); }
+.nc-ios .nc-carte { animation: nc-entree 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
+@keyframes nc-entree { from { opacity: 0; transform: scale(0.95) translateY(8px); } }
+.nc-ios .nc-carte.nc-active { background: linear-gradient(160deg, color-mix(in srgb, var(--nc-c) 26%, var(--nc-verre)), var(--nc-verre) 75%); }
+.nc-ios h2 { letter-spacing: -0.01em; }
+.nc-ios .nc-haut > .nc-emoji { position: relative; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 22.5%; font-size: 27px; background: var(--nc-creux); box-shadow: inset 0 0 0 0.5px var(--nc-trait); }
+.nc-ios .nc-active > .nc-haut > .nc-emoji { background: linear-gradient(160deg, color-mix(in srgb, var(--nc-c) 45%, #fff), var(--nc-c)); box-shadow: 0 8px 18px -8px var(--nc-c), inset 0 0 0 0.5px rgba(255, 255, 255, 0.25); }
+.nc-ios .nc-active > .nc-haut > .nc-emoji::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(180deg, rgba(255, 255, 255, 0.28), transparent 46%); }
+.nc-ios .nc-principal { border-radius: 99px; background: var(--a-accent, #6d5efc); color: var(--a-accent-ink, #fff); }
+.nc-ios .nc-doux { border-radius: 99px; }
+.nc-ios .nc-feuille { border-radius: 34px; }
+.nc-ios .nc-feuille[open] { animation: nc-pop 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.2); }
+@keyframes nc-pop { from { opacity: 0; transform: scale(0.9); } }
+.nc-ios .nc-ecrire { background: none; }
+.nc-ios .nc-ecrire input { background: var(--nc-carte); }
 @media (prefers-reduced-motion: reduce) { .nc * { animation: none !important; transition: none !important; } }

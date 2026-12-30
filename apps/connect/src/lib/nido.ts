@@ -3,6 +3,7 @@
 type Kit = {
   displayName(): string
   dark(): boolean
+  prefs: { accueil_iphone?: boolean }
   login(): void
   onChange(fn: () => void): () => void
 }

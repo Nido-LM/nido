@@ -9,6 +9,7 @@ _(rien)_
 ## Mise en prod
 
 - **Cercle de couleurs des lampes** : un bouton « Couleur » ouvre la roue, et la lampe suit le doigt en direct.
+- **Style iPhone** : Connect prend l’air de l’accueil quand le mode iPhone est coché dans les Réglages de Nido.
 
 ## À faire
 
