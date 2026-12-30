@@ -75,7 +75,8 @@ avec des onglets en haut de page. **Serveur** s’ajoute pour ceux qui y ont acc
 - Recherche, applis à **masquer** ou réafficher, applis à mettre **dans mon menu** (rubrique « Mes applis » du menu).
   Tout se règle aussi dans **Réglages › Mes applis** et suit le compte sur tous les appareils.
 - Option **Affichage iPhone** (Réglages › Apparence) : grandes icônes arrondies, dossiers, widgets, dock des applis
-  de mon menu, appui long pour les actions rapides et mode Modifier pour ranger en faisant glisser.
+  de mon menu, appui long pour les actions rapides et mode Modifier pour ranger en faisant glisser. Un dossier s’ouvre
+  par-dessus l’accueil, comme sur iPhone.
 - Téléchargement du logiciel complet de dIAy et d’Auto dIAg, pour Windows ou Mac.
 
 ### Documents
@@ -123,6 +124,8 @@ Réservé aux administrateurs, avec un code de double authentification.
   authentification, droits d’admin, suspension, bannissement (compte ou adresse IP), suppression, accès appli par appli.
 - **Inscriptions** : qui peut créer un compte. **Ouvert** (tout le monde), **sur validation** (le compte reste bloqué tant que
   l’admin ne l’a pas validé) ou **fermé** (personne). Des adresses autorisées passent dans tous les modes. Appliqué par la base. Une pastille rouge sur Admin compte les demandes en attente.
+- **Alertes IP** : toute connexion et toute visite de l’accueil (avec ou sans compte) depuis une adresse inconnue, avec
+  pastille rouge. Adresses connues à gérer (dont « ton adresse actuelle » en un clic), bannissement de 7 jours depuis une alerte.
 - **Applis** : catalogue (nom, icône, catégorie, petit message, activation).
 - **Annonces** : pop-up immédiat pour ceux qui sont en ligne, à la prochaine connexion pour les autres ; à tous ou à quelques personnes.
 - **Signalements**, **sécurité** (sanctions, durées de conservation) et **journal** de toutes les actions d’admin.
@@ -373,7 +376,7 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 
 | Liste | 🔨 En cours | 🚀 Mise en prod | 📋 À faire | ✅ Terminé |
 | --- | :-: | :-: | :-: | :-: |
-| [Portail et Nido Core](docs/taches/portail.md) | · | 3 | 9 | 24 |
+| [Portail et Nido Core](docs/taches/portail.md) | · | 4 | 9 | 24 |
 | [dIAy (menuiserie)](docs/taches/diay.md) | · | 1 | 13 | 20 |
 | [Auto dIAg (auto et moto)](docs/taches/auto-diag.md) | · | · | 2 | 11 |
 | [Parley (anglais)](docs/taches/parley.md) | · | 1 | 4 | 7 |
@@ -387,7 +390,7 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Nido Drive (les fichiers sur la tour)](docs/taches/drive.md) | · | 1 | 6 | · |
 | [Nido IA (discuter avec des agents qui se relaient)](docs/taches/ia.md) | · | 3 | 5 | · |
 | [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 1 | 5 | 16 |
-| **Total** | **0** | **11** | **82** | **113** |
+| **Total** | **0** | **12** | **82** | **113** |
 
 ### 🔨 En cours
 
@@ -397,6 +400,9 @@ _Rien pour l’instant._
 
 **Portail et Nido Core**
 
+- **Dossiers façon iPhone et alertes d’adresses inconnues** (demande de Max, 30/12) : en affichage iPhone, un dossier
+  s’ouvre par-dessus l’accueil (fond flouté, grandes icônes). Console admin › Alertes IP : connexions et visites de
+  l’accueil depuis une adresse inconnue, adresses connues, bannissement 7 jours. Migration `20261230010000_portail_alertes_ip`.
 - **Applis rangées à son goût et option « Affichage iPhone »** (demande de Max, 29/12) : l’accueil actuel reste par défaut,
   avec un bouton Ranger (flèches pour déplacer applis et regroupements) ; applis à mettre dans mon menu (appui long ou
   Réglages › Mes applis) ; option Réglages › Apparence › Affichage iPhone pour l’accueil à icônes, dossiers, dock et mode
