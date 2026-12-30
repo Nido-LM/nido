@@ -73,6 +73,8 @@ export function AlertesIpTab({ onVu }: { onVu: () => void }) {
     refresh();
   };
 
+  if (!etat && err && /portail_admin_alertes_ip|function|schema cache/i.test(err))
+    return <p className="p-muted">Les alertes démarreront dès que la mise à jour de la base sera validée dans Supabase.</p>;
   if (!etat) return <div className="p-skeleton">{err && <p className="p-error">{err}</p>}</div>;
   return (
     <div className="p-alertes-ip">
