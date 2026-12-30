@@ -8,12 +8,12 @@ _(rien)_
 
 ## Mise en prod
 
-- **Télécommande de la box TV Formuler** (touches, souris, texte) : appliquer la migration `connect_box`, redéployer `connect-relais`,
-  fusionner, puis premier essai sur la vraie box. Essayée seulement sur un Android 11 simulé.
+- **Connexions vérifiées à l’ouverture** : un accès refusé est rétabli avec ce qui est rangé dans Vault, sans rien redemander. Corrige hOn,
+  qui se déconnectait au bout de huit heures. Redéployer `connect-relais`, puis fusionner.
 
 ## À faire
 
-- **Essayer hOn et Daikin avec les vrais comptes** : LIFX marche depuis le 29/12, les deux autres n’ont eu que de fausses réponses.
+- **Premier essai de la télécommande sur la vraie Formuler** : essayée seulement sur un Android 11 simulé (touches acceptées ? réseau en veille ?).
 - **Sèche-serviettes Smart Life** (Tuya) : demande un projet développeur Tuya, à prolonger tous les six mois environ.
 - **Alerte « lessive terminée »** quand Nido est fermé : dépend des notifications Web Push du portail.
 - **Meuble TV motorisé** (vérin qui sort et rentre la télé) : pas de Wi-Fi, donc un petit module qui appuie sur ses boutons, côté basse
@@ -28,3 +28,4 @@ _(rien)_
 
 - **Première version** : lampes LIFX, clims Daikin, machines Candy.
 - **Partager ses appareils avec son groupe Nido** : l’autre voit et commande depuis son compte, sans les codes.
+- **Télécommande de la box TV Formuler** : touches, souris et texte, avec l’appli Nido Box.

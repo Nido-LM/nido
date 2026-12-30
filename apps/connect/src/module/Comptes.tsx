@@ -39,6 +39,8 @@ function Compte({ marque, liaison, recevoir, retirer, relais, retour }: Props & 
   const [v, setV] = useState({ a: '', b: '' })
   const m = MARQUES[marque]
   const relie = liaison?.etat === 'ok'
+  /** Daikin veut un nouvel accord, mais ses codes sont déjà sur le serveur : un seul geste. */
+  const gardes = marque === 'daikin' && !!liaison && !relie && !ouvert
 
   const faire = async (f: () => Promise<void>) => {
     setOccupe(true)
@@ -48,7 +50,7 @@ function Compte({ marque, liaison, recevoir, retirer, relais, retour }: Props & 
   }
   const relier = () => faire(async () => {
     if (marque === 'daikin') {
-      location.assign((await relais.relierDaikin(v.a, v.b, retour)).url)
+      location.assign((await (gardes ? relais.relierDaikin(retour) : relais.relierDaikin(retour, v.a, v.b))).url)
       return
     }
     const r = marque === 'lifx' ? await relais.relierLifx(v.a) : await relais.relierHon(v.a, v.b)
@@ -64,11 +66,12 @@ function Compte({ marque, liaison, recevoir, retirer, relais, retour }: Props & 
     <section className="nc-compte">
       <div className="nc-haut">
         <span className="nc-emoji">{m.emoji}</span>
-        <div className="nc-mots"><h2>{m.nom}</h2><p className="nc-discret">{relie ? `${liaison.appareils.length} appareil${liaison.appareils.length > 1 ? 's' : ''}` : liaison?.etat === 'a_refaire' ? 'À relier à nouveau' : m.quoi}</p></div>
+        <div className="nc-mots"><h2>{m.nom}</h2><p className="nc-discret">{liaison && <i className={`nc-point ${relie ? 'nc-point-ok' : ''}`} />}{relie ? `Connecté · ${liaison.appareils.length} appareil${liaison.appareils.length > 1 ? 's' : ''}` : liaison?.etat === 'a_refaire' ? 'À relier à nouveau' : m.quoi}</p></div>
         {relie
           ? <button className={sur ? 'nc-danger' : 'nc-doux'} disabled={occupe} onClick={() => (sur ? void faire(async () => { await relais.delier(marque); retirer?.(marque) }) : setSur(true))}>{sur ? 'Confirmer' : 'Retirer'}</button>
-          : !ouvert && <button className="nc-principal" onClick={() => setOuvert(true)}>Relier</button>}
+          : !ouvert && <button className="nc-principal" disabled={occupe} onClick={() => (gardes ? void relier() : setOuvert(true))}>{gardes ? 'Reconnecter' : 'Relier'}</button>}
       </div>
+      {gardes && <button className="nc-lien nc-discret" onClick={() => setOuvert(true)}>Saisir d’autres codes</button>}
       {!relie && ouvert && (
         <form onSubmit={(e) => { e.preventDefault(); void relier() }}>
           {marque === 'lifx' && <>
@@ -105,7 +108,7 @@ function Compte({ marque, liaison, recevoir, retirer, relais, retour }: Props & 
           </div>
         </form>
       )}
-      {relie && erreur && <p className="nc-erreur" role="alert">{erreur}</p>}
+      {!ouvert && erreur && <p className="nc-erreur" role="alert">{erreur}</p>}
     </section>
   )
 }

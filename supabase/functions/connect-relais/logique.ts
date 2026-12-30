@@ -68,6 +68,8 @@ export const FRAICHEUR: Record<Marque, { seul: number; force: number }> = {
   hon: { seul: 5 * 60_000, force: 60_000 },
   box: { seul: Infinity, force: Infinity },
 };
+/** Délai entre deux essais de rétablir un accès refusé : insister pourrait faire bloquer le compte par la marque. */
+export const RELANCE: Record<Marque, number> = { lifx: 2 * 60_000, daikin: 2 * 60_000, hon: 10 * 60_000, box: 0 };
 export function aRelire(marque: Marque, luLe: string | null, force: boolean, maintenant = Date.now()): boolean {
   if (!luLe) return true;
   return maintenant - Date.parse(luLe) >= FRAICHEUR[marque][force ? "force" : "seul"];
@@ -241,6 +243,16 @@ export function machine(m: MachineHon, contexte: Brut, avant: Appareil | undefin
     fin: cycle === "en_cours" && minutes !== null ? new Date(maintenant + minutes * 60_000).toISOString()
       : cycle === "termine" ? new Date(Math.min(maintenant, avant?.fin ? Date.parse(avant.fin) : maintenant)).toISOString() : null,
   };
+}
+
+/** Fin de validité écrite dans un jeton (JWT), en ms. Null si on ne sait pas la lire. */
+export function finJeton(jeton: string): number | null {
+  try {
+    const { exp } = JSON.parse(atob(jeton.split(".")[1].replaceAll("-", "+").replaceAll("_", "/")));
+    return typeof exp === "number" ? exp * 1000 : null;
+  } catch {
+    return null;
+  }
 }
 
 export const b64url = (o: Uint8Array) => btoa(String.fromCharCode(...o)).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");

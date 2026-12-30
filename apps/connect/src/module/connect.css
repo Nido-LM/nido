@@ -22,6 +22,8 @@
 :where(.nc) h2 { font-size: 18px; overflow-wrap: anywhere; }
 :where(.nc) a { color: inherit; font-weight: 600; }
 .nc-discret { color: var(--nc-gris); font-size: 15px; line-height: 1.4; }
+.nc-point { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; background: var(--a-warn, #b45309); }
+.nc-point-ok { background: var(--a-ok, #15803d); }
 .nc-erreur { color: var(--a-error, #dc2626); font-size: 15px; }
 .nc-accueil { font-size: 18px; line-height: 1.45; max-width: 34ch; }
 

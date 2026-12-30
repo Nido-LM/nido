@@ -20,6 +20,10 @@ sauf une mini-appli sur la box : le reste passe par le site des marques.
 Jeton LIFX, jetons Daikin et compte hOn sont dans **Vault**. Le navigateur les envoie une fois et ne peut plus les relire ;
 seul le relais y a accès. « Retirer » les efface, comme la suppression du compte Nido.
 
+À chaque ouverture, l’appli vérifie les connexions. Si une marque refuse l’accès, le relais essaie de le rétablir avec ce qui est
+rangé (au plus un essai toutes les deux minutes, dix pour hOn). Il ne demande quelque chose que si ça ne suffit pas : mot de passe hOn changé,
+code LIFX supprimé, ou accord Daikin à redonner (un bouton, sans retaper les codes).
+
 ## Partager avec son foyer
 
 ⚙ puis « Partager avec … » : les membres d’un groupe Nido voient et commandent **tous** les appareils de la personne, y compris ceux
@@ -32,7 +36,7 @@ codes ne sont partagés avec personne, et seule la personne qui a relié un comp
 | --- | --- | --- |
 | LIFX | officiel, 120 demandes par minute | toutes les 20 s au plus |
 | Daikin | officiel, 200 demandes par jour, application à créer sur leur site développeur | toutes les 15 min, 2 min avec ↻ |
-| hOn | **non officiel** : peut s’arrêter sans prévenir. Lecture seule | toutes les 5 min, 1 min avec ↻ |
+| hOn | **non officiel** : peut s’arrêter sans prévenir. Lecture seule | toutes les 5 min, 1 min avec ↻, même en cas de panne ou à plusieurs |
 
 Les marques ne sont lues que quand la page est ouverte. Après une commande, on affiche l’effet attendu sans relire (quota).
 Le compte à rebours des machines est calculé dans la page.
