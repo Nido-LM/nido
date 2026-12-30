@@ -1,0 +1,27 @@
+name: Nido Immo – tests et compilation
+
+# Vérifie que Nido Immo compile et passe ses tests, seulement si apps/immo change.
+on:
+  push:
+    branches: [main]
+    paths: ['apps/immo/**', '.github/workflows/immo-ci.yml']
+  pull_request:
+    paths: ['apps/immo/**', '.github/workflows/immo-ci.yml']
+
+defaults:
+  run:
+    working-directory: apps/immo
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/immo/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
