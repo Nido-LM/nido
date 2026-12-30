@@ -94,7 +94,6 @@ async function envoyerVideo(adresse: string, cookies: string): Promise<Response>
   return new Response(res.body.pipeThrough(limite), { headers: h });
 }
 
-/** Lit un texte limité en taille, en suivant les redirections à la main pour vérifier chaque adresse. */
 /** Échec de lecture : garde la dernière adresse atteinte (après redirections) et le code HTTP, pour le secours. */
 class EchecLecture extends Error {
   constructor(public url: URL, public status: number, message: string) {
@@ -108,6 +107,7 @@ function tracer(etape: string, e: unknown) {
   console.warn(`[recettes] ${etape} : échec${status ? ` HTTP ${status}` : ""} (${e instanceof Error ? e.message.slice(0, 120) : "?"})`);
 }
 
+/** Lit un texte limité en taille, en suivant les redirections à la main pour vérifier chaque adresse. */
 async function lire(depart: URL, verifier: Verif, max: number, entetes: Record<string, string> = {}): Promise<{ url: URL; texte: string; cookies: string }> {
   let u = depart;
   // Cookies anonymes posés par TikTok (tt_chain_token…) : ses serveurs vidéo les demandent.

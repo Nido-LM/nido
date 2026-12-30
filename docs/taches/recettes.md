@@ -8,11 +8,6 @@ _(rien)_
 
 ## Mise en prod
 
-- **Panne du 25/12** (signalée par Max) : le service de lecture répondait « erreur 502 » sur des liens TikTok
-  (journaux Supabase, 15h31 et 15h32). Cause probable : TikTok refuse sa page aux serveurs de Supabase. Correctif :
-  si la page est refusée, on passe par l'oEmbed public de TikTok (description et auteur) au lieu d'abandonner ;
-  message clair sinon ; chaque échec est tracé dans les journaux de la fonction (étape et code HTTP, sans adresse).
-  **Mise en ligne : redéployer la fonction `recettes-tiktok`** (pas de migration, pas de Vercel).
 
 ## À faire
 
@@ -28,6 +23,11 @@ _(rien)_
 
 ## Terminé
 
+- **Panne du 25/12** (signalée par Max) : le service de lecture répondait « erreur 502 » sur des liens TikTok
+  (journaux Supabase, 15h31 et 15h32). Cause probable : TikTok refuse sa page aux serveurs de Supabase. Correctif :
+  si la page est refusée, on passe par l'oEmbed public de TikTok (description et auteur) au lieu d'abandonner ;
+  message clair sinon ; chaque échec est tracé dans les journaux de la fonction (étape et code HTTP, sans adresse).
+  (PR 77, en ligne le 30/12 : fonction `recettes-tiktok` version 4.)
 - **Pont avec Nido Courses** (demande de Max ; PR 65, en ligne le 23/12) : l'onglet Courses quitte Recettes ; chaque recette a un bouton
   « Envoyer dans Courses », et Courses permet de changer le nombre de personnes ou d'enlever la recette. Aucune migration.
 - **En ligne le 23/12** : PR 53, avec la mise en prod groupée du 23/12 ; détail dans les lignes qui suivent.
