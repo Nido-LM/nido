@@ -74,7 +74,8 @@ avec des onglets en haut de page. **Serveur** s’ajoute pour ceux qui y ont acc
 - Bouton **Ranger** : des flèches pour déplacer applis et regroupements ; les catégories suivent l’ordre choisi.
 - Recherche, applis à **masquer** ou réafficher, applis à mettre **dans mon menu** (rubrique « Mes applis » du menu).
   Tout se règle aussi dans **Réglages › Mes applis** et suit le compte sur tous les appareils.
-- Option **Affichage iPhone** (Réglages › Apparence) : grandes icônes arrondies, dossiers, widgets, dock des applis
+- Option **Mode iPhone** (Réglages › Apparence), pour tout Nido sauf Homy : couleurs et formes d’iOS dans le portail et les
+  applis (cartes arrondies, boutons en pilule, barres de verre, grands titres) et, sur l’accueil, grandes icônes arrondies, dossiers, widgets, dock des applis
   de mon menu, appui long pour les actions rapides et mode Modifier pour ranger en faisant glisser. Un dossier s’ouvre
   par-dessus l’accueil, comme sur iPhone.
 - Téléchargement du logiciel complet de dIAy et d’Auto dIAg, pour Windows ou Mac.
@@ -376,7 +377,7 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 
 | Liste | 🔨 En cours | 🚀 Mise en prod | 📋 À faire | ✅ Terminé |
 | --- | :-: | :-: | :-: | :-: |
-| [Portail et Nido Core](docs/taches/portail.md) | · | 4 | 9 | 24 |
+| [Portail et Nido Core](docs/taches/portail.md) | · | 5 | 9 | 24 |
 | [dIAy (menuiserie)](docs/taches/diay.md) | · | 1 | 13 | 20 |
 | [Auto dIAg (auto et moto)](docs/taches/auto-diag.md) | · | · | 2 | 11 |
 | [Parley (anglais)](docs/taches/parley.md) | · | 1 | 4 | 7 |
@@ -390,7 +391,7 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Nido Drive (les fichiers sur la tour)](docs/taches/drive.md) | · | 1 | 6 | · |
 | [Nido IA (discuter avec des agents qui se relaient)](docs/taches/ia.md) | · | 3 | 5 | · |
 | [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 1 | 5 | 16 |
-| **Total** | **0** | **12** | **82** | **114** |
+| **Total** | **0** | **13** | **82** | **114** |
 
 ### 🔨 En cours
 
@@ -400,6 +401,11 @@ _Rien pour l’instant._
 
 **Portail et Nido Core**
 
+- **Mode iPhone dans tout Nido, sauf Homy** (demande de Max, 30/12) : le réglage Réglages › Apparence › Mode iPhone vaut
+  pour le portail (couleurs système d’iOS, listes groupées, grands titres, boutons en pilule, onglets segmentés) et pour
+  les sous-applis par le kit commun (`data-style="iphone"` sur `<html>`, jetons `--a-*`, cartes, boutons, onglets, barre).
+  Désactivé : rien ne change. Plus fluide partout : fondu entre les applis (View Transitions), pas de flash au toucher.
+  Homy : ni style ni transition (SANS_STYLE dans kit.js). Pas de migration.
 - **Dossiers façon iPhone et alertes d’adresses inconnues** (demande de Max, 30/12) : en affichage iPhone, un dossier
   s’ouvre par-dessus l’accueil (fond flouté, grandes icônes). Console admin › Alertes IP : connexions et visites de
   l’accueil depuis une adresse inconnue, adresses connues, bannissement 7 jours. Migration `20261230010000_portail_alertes_ip`.

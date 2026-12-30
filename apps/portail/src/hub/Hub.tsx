@@ -1025,8 +1025,8 @@ function SettingsPage(props: {
             ]}
           />
         </Row>
-        <Row label="Affichage iPhone">
-          <Toggle checked={!!p.accueil_iphone} onChange={(accueil_iphone) => onPrefs({ accueil_iphone })} label="Accueil façon iPhone" />
+        <Row label="Mode iPhone">
+          <Toggle checked={!!p.accueil_iphone} onChange={(accueil_iphone) => onPrefs({ accueil_iphone })} label="Mode iPhone dans tout Nido (sauf Homy)" />
         </Row>
         <Row label="Animations">
           <Toggle checked={p.animations} onChange={(animations) => onPrefs({ animations })} label="Animations" />
