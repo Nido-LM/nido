@@ -51,7 +51,8 @@ Deno.test("prix au m² : une seule maison par vente, médiane à partir de 5 ven
 
 /** Faux Supabase et faux Fluximmo. */
 async function essai(demande: unknown, pages: (n: number, corps: any) => Response, commence: unknown[] = [{ ...C, cle: "cle-secrete-123", version: 1 }]) {
-  Deno.env.set("SUPABASE_URL", "https://base.test");
+  // La CI lance les tests sans accès aux variables d'environnement : on les remplace.
+  Deno.env.get = (nom) => (nom === "SUPABASE_URL" ? "https://base.test" : "x");
   const appels: { nom: string; corps: any }[] = [];
   const vrai = globalThis.fetch;
   let n = 0;
