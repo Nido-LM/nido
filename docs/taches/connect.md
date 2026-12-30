@@ -8,8 +8,8 @@ _(rien)_
 
 ## Mise en prod
 
-- **Connexions vérifiées à l’ouverture** : un accès refusé est rétabli avec ce qui est rangé dans Vault, sans rien redemander. Corrige hOn,
-  qui se déconnectait au bout de huit heures. Redéployer `connect-relais`, puis fusionner.
+- **Cercle de couleurs des lampes** : un bouton « Couleur » ouvre la roue, et la lampe suit le doigt en direct.
+- **Style iPhone** : Connect prend l’air de l’accueil quand le mode iPhone est coché dans les Réglages de Nido.
 
 ## À faire
 
@@ -29,3 +29,4 @@ _(rien)_
 - **Première version** : lampes LIFX, clims Daikin, machines Candy.
 - **Partager ses appareils avec son groupe Nido** : l’autre voit et commande depuis son compte, sans les codes.
 - **Télécommande de la box TV Formuler** : touches, souris et texte, avec l’appli Nido Box.
+- **Connexions vérifiées à l’ouverture** : un accès refusé est rétabli avec ce qui est rangé dans Vault, sans rien redemander.

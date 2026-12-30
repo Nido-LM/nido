@@ -18,9 +18,11 @@ type Props = {
   /** Adresse complète de la page qui affiche le module. À ajouter aussi à RETOURS, dans connect-relais. */
   retour: string
   titre?: string
+  /** « iphone » : grand titre, verre et icônes, comme l'accueil Nido en affichage iPhone. */
+  affichage?: 'iphone'
 }
 
-export function NidoConnect({ client, uid, retour, titre = 'Connect' }: Props) {
+export function NidoConnect({ client, uid, retour, titre = 'Connect', affichage }: Props) {
   const relais = useMemo(() => creerRelais(client), [client])
   const [vues, setVues] = useState<Liaison[] | null>(null)
   const [soucis, setSoucis] = useState<Partial<Record<string, string>>>({})
@@ -109,7 +111,7 @@ export function NidoConnect({ client, uid, retour, titre = 'Connect' }: Props) {
     )
   }, [recevoir, relais, uid])
 
-  const ordonner = async (l: Liaison, a: Appareil, ordre: Ordre) => {
+  const ordonner = async (l: Liaison, a: Appareil, ordre: Ordre): Promise<boolean> => {
     const m = cle(l)
     const avec = (f: (x: Appareil) => Appareil) =>
       setVues((v) => v?.map((l) => (cle(l) === m ? { ...l, appareils: l.appareils.map((x) => (x.id === a.id ? f(x) : x)) } : l)) ?? v)
@@ -118,9 +120,11 @@ export function NidoConnect({ client, uid, retour, titre = 'Connect' }: Props) {
     setInfo('')
     try {
       await relais.commander(l, a, ordre)
+      return true
     } catch (e) {
       setInfo(message(e))
       avec(() => a)
+      return false
     } finally {
       enRoute.current[m]! -= 1
     }
@@ -142,9 +146,10 @@ export function NidoConnect({ client, uid, retour, titre = 'Connect' }: Props) {
   const comptesProps = { relais, retour, uid, recevoir, groupes, relireGroupes: lireGroupes, liaisons: miennes }
 
   return (
-    <div className="nc nc-appli">
+    <div className={`nc nc-appli ${affichage === 'iphone' ? 'nc-ios' : ''}`}>
       <header className="nc-titre">
         <div>
+          {affichage === 'iphone' && <p className="nc-date">{new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</p>}
           <h1>{titre}</h1>
           {appareils.length > 0 && <p className="nc-discret">{actifs === 0 ? 'Tout est éteint' : `${actifs} appareil${actifs > 1 ? 's' : ''} en marche`}</p>}
         </div>
@@ -171,7 +176,7 @@ export function NidoConnect({ client, uid, retour, titre = 'Connect' }: Props) {
           <Comptes {...comptesProps} />
         </>
       ) : appareils.length ? (
-        <div className="nc-cartes">{appareils.map(({ l, a }) => <Carte key={`${a.marque}:${a.id}`} a={a} ordonner={(o) => void ordonner(l, a, o)} ouvrir={() => setTele({ nom: a.nom, proprietaire: l.proprietaire })} />)}</div>
+        <div className="nc-cartes">{appareils.map(({ l, a }) => <Carte key={`${a.marque}:${a.id}`} a={a} ordonner={(o) => ordonner(l, a, o)} ouvrir={() => setTele({ nom: a.nom, proprietaire: l.proprietaire })} />)}</div>
       ) : <p className="nc-discret">Aucun appareil trouvé sur tes comptes.</p>}
 
       {tele && <Tele {...tele} client={client} relais={relais} fermer={() => setTele(null)} />}

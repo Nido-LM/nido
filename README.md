@@ -387,11 +387,11 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Appli mère (Windows, Mac, Linux)](docs/taches/appli-mere.md) | · | · | 3 | 10 |
 | [Futures applis](docs/taches/futures-applis.md) | · | · | 6 | 1 |
 | [Nido Banque (version de test)](docs/taches/banque.md) | · | · | 6 | 6 |
-| [Nido Connect](docs/taches/connect.md) | · | 1 | 7 | 3 |
+| [Nido Connect](docs/taches/connect.md) | · | 2 | 7 | 4 |
 | [Nido Drive (les fichiers sur la tour)](docs/taches/drive.md) | · | 1 | 6 | · |
 | [Nido IA (discuter avec des agents qui se relaient)](docs/taches/ia.md) | · | 3 | 5 | · |
 | [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 1 | 5 | 16 |
-| **Total** | **0** | **13** | **82** | **114** |
+| **Total** | **0** | **14** | **82** | **115** |
 
 ### 🔨 En cours
 
@@ -431,8 +431,8 @@ _Rien pour l’instant._
 
 **Nido Connect**
 
-- **Connexions vérifiées à l’ouverture** : un accès refusé est rétabli avec ce qui est rangé dans Vault, sans rien redemander. Corrige hOn,
-  qui se déconnectait au bout de huit heures. Redéployer `connect-relais`, puis fusionner.
+- **Cercle de couleurs des lampes** : un bouton « Couleur » ouvre la roue, et la lampe suit le doigt en direct.
+- **Style iPhone** : Connect prend l’air de l’accueil quand le mode iPhone est coché dans les Réglages de Nido.
 
 **Nido Drive (les fichiers sur la tour)**
 
