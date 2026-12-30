@@ -54,6 +54,11 @@
       "source": "/ia",
       "destination": "/ia/",
       "permanent": false
+    },
+    {
+      "source": "/immo",
+      "destination": "/immo/",
+      "permanent": false
     }
   ],
   "rewrites": [
@@ -128,6 +133,14 @@
     {
       "source": "/ia/:path*",
       "destination": "https://nido-ia.vercel.app/ia/:path*"
+    },
+    {
+      "source": "/immo/",
+      "destination": "https://nido-immo.vercel.app/immo/"
+    },
+    {
+      "source": "/immo/:path*",
+      "destination": "https://nido-immo.vercel.app/immo/:path*"
     }
   ],
   "headers": [

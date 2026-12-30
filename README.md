@@ -27,7 +27,7 @@
 
 - [Les applis](#les-applis)
 - [Le portail](#le-portail) : [accueil](#mes-applis) · [documents](#documents) · [social](#social) · [IA](#ia) · [suggestions](#suggestion-et-messages) · [réglages](#réglages) · [admin](#admin) · [analytics](#analytics)
-- [dIAy](#diay-la-menuiserie) · [Auto dIAg](#auto-diag-lauto-et-la-moto) · [Parley](#parley-langlais) · [Nido Loisirs](#nido-loisirs-les-balades-à-moto) · [Nido Recettes](#nido-recettes-de-tiktok-à-lassiette) · [Nido Courses](#nido-courses-la-liste-du-foyer) · [Nido Jeux](#nido-jeux-dix-jeux-à-deux) · [Nido Connect](#nido-connect-les-appareils-connectés) · [Nido Banque](#nido-banque-ses-comptes-dans-un-coffre) · [Nido IA](#nido-ia-discuter-sans-panne-de-quota) · [Nido Drive](#nido-drive-ses-fichiers-sur-la-tour) · [Homy](#homy-la-maison) · [Appli pour ordinateur](#lappli-nido-pour-ordinateur)
+- [dIAy](#diay-la-menuiserie) · [Auto dIAg](#auto-diag-lauto-et-la-moto) · [Parley](#parley-langlais) · [Nido Loisirs](#nido-loisirs-les-balades-à-moto) · [Nido Recettes](#nido-recettes-de-tiktok-à-lassiette) · [Nido Courses](#nido-courses-la-liste-du-foyer) · [Nido Jeux](#nido-jeux-dix-jeux-à-deux) · [Nido Connect](#nido-connect-les-appareils-connectés) · [Nido Banque](#nido-banque-ses-comptes-dans-un-coffre) · [Nido IA](#nido-ia-discuter-sans-panne-de-quota) · [Nido Drive](#nido-drive-ses-fichiers-sur-la-tour) · [Nido Immo](#nido-immo-les-maisons-à-rénover) · [Homy](#homy-la-maison) · [Appli pour ordinateur](#lappli-nido-pour-ordinateur)
 - [Le socle commun, Nido Core](#le-socle-commun-nido-core) · [Sécurité et vie privée](#sécurité-et-vie-privée) · [Sauvegardes](#sauvegardes)
 - [**Tâches en cours et à venir**](#tâches-en-cours-et-à-venir)
 - [Où est rangé quoi](#où-est-rangé-quoi) · [Mise en ligne](#mise-en-ligne) · [Travailler sur Nido](#travailler-sur-nido)
@@ -49,6 +49,7 @@
 | 🏦 | **Nido Banque** | — | Ses opérations bancaires, chiffrées (version de test) | [nido-banque.vercel.app](https://nido-banque.vercel.app) | [`apps/banque`](apps/banque) |
 | 💬 | **Nido IA** | Maison | Discuter avec une IA ou lui faire coder Nido ; un autre agent prend le relais quand le quota est épuisé | [à venir](docs/taches/ia.md) | [`apps/ia`](apps/ia) |
 | ☁️ | **Nido Drive** | Maison | Ses fichiers et photos sur la tour, comme Google Drive | [à venir](docs/taches/drive.md) | [`drive.sh`](apps/portail/public/tour/drive.sh) |
+| 🏚️ | **Nido Immo** | Maison | Les maisons à rénover les moins chères autour de chez soi | [à venir](docs/taches/immo.md) | [`apps/immo`](apps/immo) |
 | 💻 | **Appli Nido** | — | Tout Nido dans un logiciel Windows, Mac ou Linux | [installeurs à venir](docs/taches/appli-mere.md) | [`apps/appli-mere`](apps/appli-mere) |
 
 Nido marche dans un navigateur, et sur iPhone depuis Safari (Partager › Sur l’écran d’accueil).
@@ -314,6 +315,17 @@ L’équivalent de Google Drive à la maison : Nextcloud, installé sur la tour 
 
 Pas encore en ligne. Installation, sécurité et deuxième copie : [docs/drive.md](docs/drive.md).
 
+## Nido Immo, les maisons à rénover
+
+Les annonces de maisons **à rénover** des sites et des agences, autour de Presles ou d’une autre commune.
+
+- **Les moins chères d’abord**, avec un filtre de distance. Tri aussi par prix au m², proximité, date ou meilleure affaire.
+- **Est-ce une affaire ?** Chaque prix est comparé à la médiane des maisons vendues dans la commune (ventes publiées par l’État).
+- **Favoris**, maisons masquées, baisse de prix, DPE, lien vers l’annonce d’origine.
+- Une recherche par jour à l’ouverture, gratuite dans la limite du compte Fluximmo de chacun.
+
+Pas encore en ligne. Détail : [Nido Immo](apps/immo/README.md).
+
 ## Homy, la maison
 
 L’appli de **Léa** : le budget commun et les frais perso, les charges fixes, les cagnottes et la vue de l’année, partagés
@@ -389,8 +401,9 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Nido Connect](docs/taches/connect.md) | · | 1 | 7 | 3 |
 | [Nido Drive (les fichiers sur la tour)](docs/taches/drive.md) | · | 1 | 6 | · |
 | [Nido IA (discuter avec des agents qui se relaient)](docs/taches/ia.md) | · | 3 | 5 | · |
+| [Nido Immo (maisons à rénover)](docs/taches/immo.md) | · | 1 | 5 | · |
 | [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 1 | 5 | 16 |
-| **Total** | **0** | **12** | **82** | **114** |
+| **Total** | **0** | **13** | **87** | **114** |
 
 ### 🔨 En cours
 
@@ -445,6 +458,11 @@ _Rien pour l’instant._
   En ligne le 26/12 ; reste à relancer la commande sur la tour, puis à relier l’iPhone et le PC.
 - **Une branche pour OpenCode** (demande de Max, 26/12) : tout ce qu’il modifie arrive tout seul sur la branche `opencode`, avec une
   pull request à fusionner ensemble. Sans clé GitHub dans la cage, ni Homy, ni `main`. Prêt, pas fusionné ; ensuite, relancer la commande sur la tour.
+
+**Nido Immo (maisons à rénover)**
+
+- **Première version** (demande de Max, 30/12) : les maisons à rénover les moins chères autour de Presles, avec filtre de distance.
+  Étapes de mise en ligne dans `apps/immo/README.md`. Jamais essayée avec une vraie clé Fluximmo : à vérifier au premier lancement.
 
 **Nido Jeux (jeux à deux)**
 
@@ -636,6 +654,17 @@ _Rien pour l’instant._
 </details>
 
 <details>
+<summary><b>Nido Immo (maisons à rénover)</b> · 5</summary>
+
+- **Baisses de prix des annonces déjà lues** : la recherche du jour ne relit que les nouvelles, pour rester dans le quota gratuit.
+- **Annonces retirées** : repérer celles qui ne sont plus en vente.
+- **Partager ses trouvailles avec son groupe** : favoris communs du foyer.
+- **Prévenir d’une nouvelle affaire** quand Nido est fermé : dépend des notifications Web Push du portail.
+- **Ventes aux enchères et des notaires** : pas encore cherchées à part.
+
+</details>
+
+<details>
 <summary><b>Nido Jeux (jeux à deux)</b> · 5</summary>
 
 - **Tarot en ligne avec ses amis** : mis de côté par Max le 25/12 ; début du travail gardé hors du dépôt.
@@ -655,7 +684,7 @@ _Rien pour l’instant._
 | --- | --- |
 | [`apps/portail`](apps/portail) | portail (`src/hub`), dIAy (`src/core`, `src/ui`), kit commun (`public/ateliers`) · React |
 | [`apps/auto-diag`](apps/auto-diag) | Auto dIAg · Flutter |
-| [`apps/parley`](apps/parley), [`apps/loisirs`](apps/loisirs), [`apps/recettes`](apps/recettes), [`apps/courses`](apps/courses), [`apps/connect`](apps/connect), [`apps/jeux`](apps/jeux), [`apps/banque`](apps/banque), [`apps/homy`](apps/homy) | une appli par dossier · React |
+| [`apps/parley`](apps/parley), [`apps/loisirs`](apps/loisirs), [`apps/recettes`](apps/recettes), [`apps/courses`](apps/courses), [`apps/connect`](apps/connect), [`apps/jeux`](apps/jeux), [`apps/banque`](apps/banque), [`apps/immo`](apps/immo), [`apps/homy`](apps/homy) | une appli par dossier · React |
 | [`apps/appli-mere`](apps/appli-mere) | appli pour ordinateur · Tauri |
 | [`apps/_modele`](apps/_modele) | point de départ d’une nouvelle appli |
 | [`supabase/migrations`](supabase/migrations) | tout le schéma de la base, une migration par changement |
@@ -680,6 +709,7 @@ sert toutes sous la même adresse ([`vercel.json`](apps/portail/vercel.json)).
 | projet servi par `recettes-mx-m6.vercel.app` | `apps/recettes` |
 | `jeux` | `apps/jeux` |
 | `nido-courses` | `apps/courses` |
+| `nido-immo` (à créer) | `apps/immo` |
 
 Les migrations de base et les Edge Functions se mettent en ligne à part, dans Supabase (projet `xekskwmyyafnjuumunqc`).
 
