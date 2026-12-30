@@ -23,7 +23,7 @@ export type Preferences = {
   rappels_masques?: string[];
   /** Applis (ou regroupements « groupe:<id> ») mises dans le menu et le dock de l'accueil, dans l'ordre. */
   menu_applis?: string[];
-  /** Accueil façon iPhone (icônes, dossiers, dock) au lieu des cartes ; désactivé par défaut. */
+  /** Mode iPhone dans tout Nido (sauf Homy) : accueil à icônes, dossiers, dock, et allure d'iOS partout ; désactivé par défaut. */
   accueil_iphone?: boolean;
 };
 
@@ -84,6 +84,9 @@ export function applyPrefs(p: Preferences) {
   root.dataset.theme = dark ? 'sombre' : 'clair';
   root.dataset.densite = p.densite;
   root.dataset.animations = p.animations ? 'oui' : 'non';
+  // Mode iPhone : tout le portail (et les sous-applis par le kit, sauf Homy) prend l'allure d'iOS.
+  if (p.accueil_iphone) root.dataset.style = 'iphone';
+  else delete root.dataset.style;
   root.style.setProperty('--accent-portail', p.accent);
   root.style.colorScheme = dark ? 'dark' : 'light';
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#0b0b10' : '#f6f6f9');

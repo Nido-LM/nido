@@ -8,6 +8,12 @@ _(rien)_
 
 ## Mise en prod
 
+- **Mode iPhone dans tout Nido, sauf Homy** (demande de Max, 30/12) : le réglage Réglages › Apparence › Mode iPhone vaut
+  pour le portail (couleurs système d’iOS, listes groupées, grands titres, boutons en pilule, onglets segmentés) et pour
+  les sous-applis par le kit commun (`data-style="iphone"` sur `<html>`, jetons `--a-*`, cartes, boutons, onglets, barre).
+  Désactivé : rien ne change. Plus fluide partout : fondu entre les applis (View Transitions), pas de flash au toucher.
+  Homy : ni style ni transition (SANS_STYLE dans kit.js). Pas de migration.
+
 - **Dossiers façon iPhone et alertes d’adresses inconnues** (demande de Max, 30/12) : en affichage iPhone, un dossier
   s’ouvre par-dessus l’accueil (fond flouté, grandes icônes). Console admin › Alertes IP : connexions et visites de
   l’accueil depuis une adresse inconnue, adresses connues, bannissement 7 jours. Migration `20261230010000_portail_alertes_ip`.

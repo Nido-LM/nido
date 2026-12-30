@@ -4332,3 +4332,123 @@ a.p-btn {
     width: 100%;
   }
 }
+
+/* =========================================================================
+   Mode iPhone dans tout le portail (Réglages › Apparence › Mode iPhone) :
+   couleurs système d'iOS, listes groupées, titres en grand, boutons en pilule, barres de verre.
+   ========================================================================= */
+:root[data-style='iphone'] {
+  --p-bg: #f2f2f7;
+  --p-bg-2: #ffffff;
+  --p-card: #ffffff;
+  --p-card-solid: #ffffff;
+  --p-ink: #000000;
+  --p-muted: #8a8a8e;
+  --p-line: rgba(60, 60, 67, 0.13);
+  --p-fill: rgba(120, 120, 128, 0.12);
+  --p-glass: rgba(249, 249, 251, 0.74);
+  --p-shadow: 0 1px 2px rgba(0, 0, 0, 0.03), 0 8px 26px -14px rgba(0, 0, 0, 0.12);
+  --p-r: 24px;
+}
+:root[data-style='iphone'][data-theme='sombre'] {
+  --p-bg: #000000;
+  --p-bg-2: #1c1c1e;
+  --p-card: #1c1c1e;
+  --p-card-solid: #1c1c1e;
+  --p-ink: #ffffff;
+  --p-muted: #98989f;
+  --p-line: rgba(84, 84, 88, 0.5);
+  --p-fill: rgba(118, 118, 128, 0.24);
+  --p-glass: rgba(22, 22, 24, 0.74);
+  --p-shadow: none;
+}
+:root[data-style='iphone'] .p-shell {
+  background: var(--p-bg);
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Segoe UI Variable', system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+/* Titres en grand, comme les « Large Titles » d'iOS. */
+:root[data-style='iphone'] .p-hero h1,
+:root[data-style='iphone'] .p-page-head h1 {
+  font-size: clamp(2rem, 5vw, 2.6rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+:root[data-style='iphone'] .p-grad {
+  background: none;
+  color: inherit;
+}
+/* Listes groupées : cartes blanches sans bordure, coins très arrondis. */
+:root[data-style='iphone'] .p-section,
+:root[data-style='iphone'] .p-card {
+  border-color: transparent;
+  border-radius: var(--p-r);
+}
+:root[data-style='iphone'] .p-section-head h2 {
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+:root[data-style='iphone'] .p-row {
+  padding: 4px 0;
+  border-bottom: 0.5px solid var(--p-line);
+}
+:root[data-style='iphone'] .p-row:last-child {
+  border-bottom: 0;
+}
+/* Champs remplis de gris, sans bordure, comme dans Réglages. */
+:root[data-style='iphone'] :is(.p-field input, .p-field textarea, .p-key-form input, .p-search, .p-select, .p-docs-filtres input, .p-docs-filtres select) {
+  border-color: transparent;
+  background: var(--p-fill);
+  border-radius: 12px;
+}
+/* Boutons en pilule qui s'enfoncent au toucher. */
+:root[data-style='iphone'] .p-btn {
+  border-radius: 999px;
+  box-shadow: none;
+  font-weight: 600;
+}
+:root[data-style='iphone'] .p-btn:active,
+:root[data-style='iphone'] .p-icon-btn:active,
+:root[data-style='iphone'] .p-nav ul a:active {
+  transform: scale(0.96);
+}
+/* Onglets façon « contrôle segmenté » d'iOS. */
+:root[data-style='iphone'] .p-admin-tabs,
+:root[data-style='iphone'] .p-settings-toc {
+  border-radius: 12px;
+  padding: 3px;
+}
+:root[data-style='iphone'] .p-admin-tabs button {
+  border-radius: 9px;
+  font-weight: 600;
+}
+:root[data-style='iphone'] .p-admin-tabs button.on {
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.12), 0 0 0 0.5px rgba(0, 0, 0, 0.04);
+}
+/* Menu : verre dépoli plus marqué (grand écran ; sur téléphone, le flou est déjà sur un calque), entrée active en couleur pleine. */
+@media (min-width: 861px) {
+  :root[data-style='iphone'] .p-nav {
+    background: var(--p-glass);
+    backdrop-filter: saturate(180%) blur(24px);
+    -webkit-backdrop-filter: saturate(180%) blur(24px);
+    border-color: var(--p-line);
+  }
+}
+:root[data-style='iphone'] .p-nav ul a {
+  border-radius: 12px;
+  transition: transform 0.15s ease, background 0.2s, color 0.2s;
+}
+:root[data-style='iphone'] .p-nav ul a.on {
+  color: #fff;
+  background: var(--p-accent);
+}
+/* Changement de page plus doux. */
+:root[data-style='iphone'] .p-main {
+  animation: a-page 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes a-page {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.995);
+  }
+}
