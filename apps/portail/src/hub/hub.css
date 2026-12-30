@@ -4194,3 +4194,141 @@ a.p-btn {
 .p-card-ranger .p-icon-btn:disabled {
   opacity: 0.3;
 }
+/* Console admin › Alertes IP */
+.p-alertes-ip {
+  display: grid;
+  gap: var(--p-gap);
+}
+.p-alertes-actuelle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 12px;
+  font-size: 1.1rem;
+}
+.p-alertes-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.p-alertes-form input {
+  flex: 1;
+  min-width: 180px;
+  padding: 10px 12px;
+  border: 1px solid var(--p-line);
+  border-radius: 12px;
+  font: inherit;
+  color: inherit;
+  background: var(--p-bg-2);
+}
+.p-tag.ok {
+  color: #15803d;
+  background: color-mix(in srgb, #22c55e 16%, transparent);
+}
+.p-tag.alerte {
+  color: #b91c1c;
+  background: color-mix(in srgb, #ef4444 16%, transparent);
+}
+.p-alertes-liste {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.p-alertes-liste li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--p-fill);
+}
+.p-alertes-liste li.nouvelle {
+  box-shadow: inset 3px 0 0 #ef4444;
+}
+.p-alertes-type {
+  font-size: 20px;
+}
+.p-alertes-txt {
+  flex: 1;
+  min-width: 0;
+}
+.p-alertes-txt strong,
+.p-alertes-txt small {
+  display: block;
+}
+.p-alertes-txt small {
+  color: var(--p-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.p-alertes-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: flex-end;
+}
+/* Dossier ouvert (affichage iPhone) : fond flouté, nom en grand, panneau de verre avec les applis. */
+.a-dossier-voile {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: color-mix(in srgb, var(--p-bg) 35%, transparent);
+  backdrop-filter: blur(28px) saturate(1.4);
+  -webkit-backdrop-filter: blur(28px) saturate(1.4);
+  animation: a-fondu 0.2s ease both;
+}
+.a-dossier-ouvert {
+  --a-icone: 68px;
+  width: min(340px, 100%);
+  animation: a-pop 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+.a-dossier-titre {
+  margin: 0 0 18px;
+  text-align: center;
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.a-dossier-grille {
+  list-style: none;
+  margin: 0;
+  padding: 24px 18px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 22px 6px;
+  border-radius: 38px;
+  background: color-mix(in srgb, var(--p-card-solid) 55%, transparent);
+  box-shadow: var(--p-shadow-hi), inset 0 0 0 0.5px var(--p-line);
+  backdrop-filter: blur(30px);
+  -webkit-backdrop-filter: blur(30px);
+}
+.a-dossier-grille li {
+  display: flex;
+  justify-content: center;
+  animation: a-entree 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+  animation-delay: calc(var(--i, 0) * 30ms);
+}
+@media (min-width: 861px) {
+  .a-dossier-ouvert {
+    --a-icone: 84px;
+    width: 440px;
+  }
+}
+.p-alertes-ip > * {
+  min-width: 0;
+}
+@media (max-width: 600px) {
+  .p-alertes-liste li {
+    flex-wrap: wrap;
+  }
+  .p-alertes-actions {
+    width: 100%;
+  }
+}

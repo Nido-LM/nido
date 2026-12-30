@@ -12,6 +12,7 @@ import { BandeauJeux } from './Jeux';
 import { Bulles, notifActive, prefsNotifs, ReglagesNotifications, useNotifications } from './Notifications';
 import { ongletDe, regrouper, regroupement, type Regroupement } from './regroupements';
 import { Accueil, IconeTuile } from './Accueil';
+import { lireAlertesIp } from './admin/AlertesIp';
 import { deplacer, positionsPour, tuiles, type Tuile } from './tuiles';
 import { BandeauTrophee, SocialPage, useNotifsSocial, type OngletSocial } from './Social';
 import { Pastille } from './Pastille';
@@ -283,6 +284,11 @@ function Shell({ session, page }: { session: Session; page: Page }) {
     },
     { client: hub(), ecoutes: [{ table: 'portail_inscriptions' }], sujets: ['admin.inscriptions'] },
   );
+  // Admin : connexions et visites depuis une adresse inconnue, pas encore vues (relu chaque minute).
+  const alertesIp = useServeur<number>(isAdmin ? `alertesip:${userId}` : null, async () => (await lireAlertesIp()).non_vues, { periode: 60_000 });
+  const nbAlertesIp = notifs.actives ? (alertesIp.donnees ?? 0) : 0;
+  const { remplacer: remplacerAlertesIp } = alertesIp;
+  const alertesVues = useCallback(() => remplacerAlertesIp(() => 0), [remplacerAlertesIp]);
   // Pastille du menu : seulement les genres de notification gardés (rien si tout est coupé).
   const pastilleSocial =
     (notifActive(notifs, 'messages') ? notifsSocial.messages + notifsSocial.messagesGroupes : 0) +
@@ -316,7 +322,7 @@ function Shell({ session, page }: { session: Session; page: Page }) {
         email={session.user.email ?? ''} isAdmin={isAdmin || adminSansCode}
         unread={notifs.actives ? unread : 0}
         social={pastilleSocial}
-        inscriptions={notifs.actives ? inscriptionsEnAttente : 0}
+        inscriptions={(notifs.actives ? inscriptionsEnAttente : 0) + nbAlertesIp}
         serveur={!!serveur.donnees || adminSansCode}
         alertesServeur={notifActive(notifs, 'serveur') ? (serveur.donnees?.alertes.length ?? 0) : 0}
         raccourcis={raccourcis}
@@ -339,7 +345,7 @@ function Shell({ session, page }: { session: Session; page: Page }) {
           <SousOnglets
             page={page}
             onglets={[
-              { page: 'admin', label: 'Console', icon: <IconShield />, pastille: notifs.actives ? inscriptionsEnAttente : 0 },
+              { page: 'admin', label: 'Console', icon: <IconShield />, pastille: (notifs.actives ? inscriptionsEnAttente : 0) + nbAlertesIp },
               { page: 'messages', label: 'Messages', icon: <IconInbox />, pastille: notifs.actives ? unread : 0 },
               { page: 'analytics', label: 'Analytics', icon: <IconChart /> },
             ]}
@@ -389,7 +395,7 @@ function Shell({ session, page }: { session: Session; page: Page }) {
         {page === 'documents' && <DocumentsPage userId={userId} />}
         {(page === 'social' || page === 'groupes') && <SocialPage userId={userId} email={session.user.email ?? ''} onglet={socialOngletFromHash()} notifs={notifsSocial} jeux={jeux} />}
         {page === 'messages' && (isAdmin ? <MessagesPage onUnread={setUnread} /> : <NotAllowed sansCode={adminSansCode} />)}
-        {page === 'admin' && (isAdmin ? <AdminPanel apps={apps} meId={userId} /> : <NotAllowed sansCode={adminSansCode} />)}
+        {page === 'admin' && (isAdmin ? <AdminPanel apps={apps} meId={userId} alertesIp={nbAlertesIp} onAlertesVues={alertesVues} /> : <NotAllowed sansCode={adminSansCode} />)}
         {page === 'serveur' && (adminSansCode && !serveur.donnees ? <NotAllowed sansCode /> : <ServeurPage vue={serveur} />)}
         {page === 'analytics' && (isAdmin ? <AnalyticsPage apps={apps} /> : <NotAllowed sansCode={adminSansCode} />)}
       </main>
@@ -523,7 +529,7 @@ function Nav({
                 <a href={n.href} className={rubrique === n.id ? 'on' : ''} aria-current={rubrique === n.id ? 'page' : undefined} onClick={fermer}>
                   <span className="p-nav-icon">
                     {n.icon}
-                    {n.id === 'admin' && <Pastille nombre={unread + inscriptions} position="coin" titre="Messages non lus et inscriptions à valider" />}
+                    {n.id === 'admin' && <Pastille nombre={unread + inscriptions} position="coin" titre="Messages non lus, inscriptions à valider et alertes d’adresses inconnues" />}
                     {n.id === 'serveur' && <Pastille nombre={alertesServeur} position="coin" titre="La tour s’est allumée sans demande" />}
                     {n.id === 'social' && <Pastille nombre={social} position="coin" titre="Nouveautés dans Social" />}
                   </span>

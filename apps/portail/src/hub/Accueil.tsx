@@ -58,6 +58,9 @@ export function Accueil(p: Props) {
   const [actions, setActions] = useState<{ t: Tuile; x: number; y: number } | null>(null);
   const [glisse, setGlisse] = useState<string | null>(null);
   const [q, setQ] = useState('');
+  // Dossier ouvert (Atelier, Détente…) : il s'ouvre par-dessus l'accueil, comme un dossier d'iPhone.
+  const [dossier, setDossier] = useState<Tuile | null>(null);
+  const ouvrir = (t: Tuile) => (t.groupe && t.apps.length > 1 ? setDossier(t) : p.onOuvrir(t));
   const [voirMasquees, setVoirMasquees] = useState(false);
   const suivre = useRef<{ bouge: (e: PointerEvent) => void; fin: (t: Tuile) => void }>({ bouge: () => {}, fin: () => {} });
   const appui = useRef<{ id: string; x: number; y: number; minuterie: number; bouge: boolean; long: boolean } | null>(null);
@@ -67,11 +70,11 @@ export function Accueil(p: Props) {
     if (!glisse) setOrdre(base);
   }, [base, glisse]);
   useEffect(() => {
-    if (!modifier && !actions) return;
-    const echap = (e: KeyboardEvent) => e.key === 'Escape' && (setActions(null), setModifier(false));
+    if (!modifier && !actions && !dossier) return;
+    const echap = (e: KeyboardEvent) => e.key === 'Escape' && (setActions(null), setModifier(false), setDossier(null));
     window.addEventListener('keydown', echap);
     return () => window.removeEventListener('keydown', echap);
-  }, [modifier, actions]);
+  }, [modifier, actions, dossier]);
 
   const dansMenu = (id: string) => p.menu.includes(id);
   const basculerMenu = (id: string) => p.onMenu(dansMenu(id) ? p.menu.filter((x) => x !== id) : [...p.menu, id]);
@@ -124,7 +127,7 @@ export function Accueil(p: Props) {
       if (changes.length) p.onApps(changes);
       return;
     }
-    if (!a.bouge && !a.long && !modifier) p.onOuvrir(t);
+    if (!a.bouge && !a.long && !modifier) ouvrir(t);
   };
   const annuler = () => {
     if (appui.current) window.clearTimeout(appui.current.minuterie);
@@ -210,7 +213,7 @@ export function Accueil(p: Props) {
                 className="a-tuile-bouton"
                 aria-label={t.groupe ? `Ouvrir le dossier ${t.nom}` : `Ouvrir ${t.nom}`}
                 onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') (e.preventDefault(), !modifier && p.onOuvrir(t));
+                  if (e.key === 'Enter' || e.key === ' ') (e.preventDefault(), !modifier && ouvrir(t));
                   if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) {
                     const r = e.currentTarget.getBoundingClientRect();
                     setActions({ t, x: r.left + r.width / 2, y: r.bottom });
@@ -251,13 +254,36 @@ export function Accueil(p: Props) {
       {dock.length > 0 && !modifier && createPortal(
         <nav className="a-dock" aria-label="Mon menu">
           {dock.map((t) => (
-            <button key={t.id} className="a-dock-bouton" onClick={() => p.onOuvrir(t)} aria-label={`Ouvrir ${t.nom}`} title={t.nom}>
+            <button key={t.id} className="a-dock-bouton" onClick={() => ouvrir(t)} aria-label={`Ouvrir ${t.nom}`} title={t.nom}>
               <IconeTuile t={t} taille="petite" />
             </button>
           ))}
         </nav>,
         document.querySelector('.p-shell') ?? document.body,
       )}
+
+      {dossier &&
+        createPortal(
+          <div className="a-dossier-voile" onClick={() => setDossier(null)} role="presentation">
+            <div className="a-dossier-ouvert" role="dialog" aria-modal="true" aria-label={`Dossier ${dossier.nom}`} onClick={(e) => e.stopPropagation()}>
+              <h2 className="a-dossier-titre">{dossier.nom}</h2>
+              <ul className="a-dossier-grille">
+                {dossier.apps.map((a, i) => {
+                  const t = tuileApp(a);
+                  return (
+                    <li key={a.id} style={{ '--i': i } as CSSProperties}>
+                      <button className="a-tuile-bouton" onClick={() => (setDossier(null), p.onOuvrir(t))} aria-label={`Ouvrir ${a.nom}`}>
+                        <IconeTuile t={t} />
+                        <span className="a-nom">{a.nom}</span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          </div>,
+          document.querySelector('.p-shell') ?? document.body,
+        )}
 
       {actions && createPortal(
         <div className="a-voile" onClick={() => setActions(null)} role="presentation">
@@ -272,7 +298,7 @@ export function Accueil(p: Props) {
               <IconeTuile t={actions.t} taille="petite" />
               <strong>{actions.t.nom}</strong>
             </div>
-            <button role="menuitem" onClick={() => (setActions(null), p.onOuvrir(actions.t))}>
+            <button role="menuitem" onClick={() => (setActions(null), ouvrir(actions.t))}>
               Ouvrir <span aria-hidden>↗</span>
             </button>
             <button role="menuitem" onClick={() => (basculerMenu(actions.t.id), setActions(null))}>
