@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { Avis, Fiche } from './immo'
 
-const euros = (n: number) => `${n.toLocaleString('fr-FR')}00A0€`
+const euros = (n: number) => `${n.toLocaleString('fr-FR')} €`
 
 export function Carte({ f, noter }: { f: Fiche; noter: (id: string, avis: Avis) => void }) {
   const [n, setN] = useState(0)

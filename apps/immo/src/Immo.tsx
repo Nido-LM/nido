@@ -64,7 +64,7 @@ export function Immo({ uid }: { uid: string }) {
         <div className="titre">
           <div>
             <h1>Maisons à rénover</h1>
-            <p className="discret">Autour de {r.ville}, {r.rayon} km, jusqu’à {r.prix_max.toLocaleString('fr-FR')}00A0€</p>
+            <p className="discret">Autour de {r.ville}, {r.rayon} km, jusqu’à {r.prix_max.toLocaleString('fr-FR')} €</p>
           </div>
           <button className="rond" onClick={() => setOuvert(true)} aria-label="Réglages">⚙</button>
         </div>

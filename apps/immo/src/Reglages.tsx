@@ -43,7 +43,7 @@ export function Reglages({ r, reliee, fermer, change, sujet }: { r: Recherche; r
           <select value={rayon} onChange={(e) => setRayon(Number(e.target.value))}>{RAYONS.map((k) => <option key={k} value={k}>{k} km</option>)}</select>
         </label>
         <label>Prix maximal
-          <select value={prix} onChange={(e) => setPrix(Number(e.target.value))}>{PRIX.map((p) => <option key={p} value={p}>{p.toLocaleString('fr-FR')}00A0€</option>)}</select>
+          <select value={prix} onChange={(e) => setPrix(Number(e.target.value))}>{PRIX.map((p) => <option key={p} value={p}>{p.toLocaleString('fr-FR')} €</option>)}</select>
         </label>
         {elargit && reliee && <p className="avis">Changer de commune ou élargir relit tout : jusqu’à 200 annonces décomptées de ton quota gratuit. Tes favoris restent.</p>}
         {erreur && <p className="erreur" role="alert">{erreur}</p>}
