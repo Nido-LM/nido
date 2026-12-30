@@ -7,13 +7,14 @@
 //
 // Demandes (POST, session Nido obligatoire) :
 //   { action: "relier", marque: "lifx", jeton }  ·  { action: "relier", marque: "hon", email, motdepasse }
-//   { action: "relier", marque: "daikin", client, secret, retour } → { url } à ouvrir  ·  { action: "retour", code, etat }
-//   { action: "lire", marque, force? } → { appareils }  ·  { action: "commander", marque, appareil, ordre } → { appareils }
+//   { action: "relier", marque: "daikin", client?, secret?, retour } → { url } à ouvrir (sans codes : ceux déjà rangés)  ·  { action: "retour", code, etat }
+//   { action: "lire", marque, force?, relancer? } → { appareils }  ·  { action: "commander", marque, appareil, ordre } → { appareils }
 //   { action: "relier", marque: "box", secret }  ·  { action: "seance", marque: "box" } → { canal, seance, cle, fin }
+//   relancer : à l'ouverture de l'appli, un accès refusé est essayé à nouveau avec ce qui est rangé dans Vault.
 //   lire, commander et seance acceptent `proprietaire` : les appareils d'une personne qui les partage (connect_droit le vérifie).
 import {
-  adresseDaikin, type Appareil, appliquer, aRefaire, aRelire, autorise, box, clims, commandeDaikin, CORS, corpsLifx, DAIKIN, defi, estMarque, estSecretBox,
-  hasard, HON, HON_CLE, lampes, lifxAObei, lireOrdre, machine, type MachineHon, machinesHon, type Marque, Refus, RETOURS, seanceBox,
+  adresseDaikin, type Appareil, appliquer, aRefaire, aRelire, autorise, box, clims, commandeDaikin, CORS, corpsLifx, DAIKIN, defi, estMarque, estSecretBox, finJeton,
+  hasard, HON, HON_CLE, lampes, lifxAObei, lireOrdre, machine, type MachineHon, machinesHon, type Marque, Refus, RELANCE, RETOURS, seanceBox,
 } from "./logique.ts";
 
 const NOMS: Record<Marque, string> = { lifx: "LIFX", daikin: "Daikin", hon: "hOn", box: "La box TV" };
@@ -135,12 +136,22 @@ async function daikin(a: AccesDaikin, chemin: string, corps?: unknown): Promise<
   if (!res.ok) throw new Refus(502, "marque", "La clim refuse cette commande.");
   return res.status === 204 ? null : corpsJson(res);
 }
+/** Daikin peut refuser un jeton avant sa date de fin : on le renouvelle une fois avant d'abandonner. */
+async function avecDaikin(u: string, acces: AccesDaikin, chemin: string, corps?: unknown): Promise<unknown> {
+  const a = await accesDaikin(u, acces);
+  try {
+    return await daikin(a, chemin, corps);
+  } catch (e) {
+    if (!(e instanceof Refus) || e.code !== "a_refaire") throw e;
+    return await daikin(await accesDaikin(u, { ...a, expire: 0 }), chemin, corps);
+  }
+}
 
 const ENTETES_HON = { "user-agent": "Chrome/999.999.999.999", "x-api-key": HON_CLE, "content-type": "application/json" };
 
-async function connecterHon(a: AccesHon): Promise<AccesHon> {
-  // Rejouer la session évite de renvoyer le mot de passe.
-  if (a.session && a.verifieur) {
+/** `rejouer` : rejouer la session évite de renvoyer le mot de passe, mais hOn rend alors le même id_token, valable 8 h en tout. */
+async function connecterHon(a: AccesHon, rejouer = false): Promise<AccesHon> {
+  if (rejouer && a.session && a.verifieur) {
     const neuf = await jetonHon(a, a.session, a.verifieur);
     if (neuf) return neuf;
   }
@@ -160,7 +171,9 @@ async function jetonHon(a: AccesHon, session: string, verifieur: string): Promis
   });
   const t = (await corpsJson(res))?.tokens;
   if (!res.ok || !t?.cognito_token || !t?.id_token) return null;
-  return { ...a, session, verifieur, cognito: t.cognito_token, id: t.id_token, expire: Date.now() + 7 * 3600_000 };
+  const fin = finJeton(t.id_token) ?? Date.now() + 7 * 3600_000;
+  if (fin < Date.now() + 60_000) return null;
+  return { ...a, session, verifieur, cognito: t.cognito_token, id: t.id_token, expire: fin - 60_000 };
 }
 async function hon(a: AccesHon, chemin: string, corps?: unknown): Promise<unknown> {
   const res = await appeler("hon", HON + chemin, {
@@ -180,7 +193,7 @@ async function lireMarque(u: string, marque: Marque, l: Ligne): Promise<Appareil
   if (marque === "box") return l.appareils;
   const acces = JSON.parse(l.secret);
   if (marque === "lifx") return lampes(await lifx(acces, "/lights/all"));
-  if (marque === "daikin") return clims(await daikin(await accesDaikin(u, acces), "/v1/gateway-devices"));
+  if (marque === "daikin") return clims(await avecDaikin(u, acces, "/v1/gateway-devices"));
   let a = acces as AccesHon;
   const lireMachines = () =>
     Promise.all((a.machines ?? []).map(async (m) => {
@@ -188,26 +201,32 @@ async function lireMarque(u: string, marque: Marque, l: Ligne): Promise<Appareil
       const r = (await hon(a, `/commands/v1/context?${q}`)) as { payload?: unknown } | null;
       return machine(m, r?.payload, l.appareils.find((x) => x.id === m.mac));
     }));
-  const reconnecter = async () => {
-    a = await connecterHon(a);
-    await ranger(u, "hon", "ok", a);
-  };
-  if ((a.expire ?? 0) < Date.now()) await reconnecter();
-  try {
-    return await lireMachines();
-  } catch (e) {
-    if (!(e instanceof Refus) || e.code !== "a_refaire") throw e;
-    await reconnecter();
-    return await lireMachines();
+  // Du plus léger au plus sûr : les jetons rangés, la session rejouée, puis l'e-mail et le mot de passe.
+  for (const essai of ["jetons", "session", "motdepasse"]) {
+    if (essai === "jetons" && (a.expire ?? 0) < Date.now()) continue;
+    if (essai !== "jetons") {
+      a = await connecterHon(a, essai === "session");
+      await ranger(u, "hon", "ok", a);
+    }
+    try {
+      return await lireMachines();
+    } catch (e) {
+      if (!(e instanceof Refus) || e.code !== "a_refaire") throw e;
+    }
   }
+  throw aRefaire("hOn");
 }
 
-/** Accès rangé, ou refus clair. Une liaison refusée ou en attente n'interroge plus la marque. */
-async function liaison(u: string, marque: Marque): Promise<Ligne> {
+/** Accès rangé, ou refus clair. Une liaison refusée n'interroge plus la marque, sauf pour un essai de la rétablir (`relancer`). */
+async function liaison(u: string, marque: Marque, relancer = false): Promise<Ligne> {
   const l = await ligne(u, marque);
   if (!l) throw new Refus(404, "pas_relie", `${NOMS[marque]} n'est pas encore relié.`);
-  if (l.etat !== "ok") throw aRefaire(NOMS[marque]);
-  return l;
+  if (l.etat === "ok") return l;
+  const acces = JSON.parse(l.secret);
+  if (!relancer || l.etat !== "a_refaire" || Date.now() - (acces.essai ?? 0) < RELANCE) throw aRefaire(NOMS[marque]);
+  acces.essai = Date.now();
+  await ranger(u, marque, "a_refaire", acces);
+  return { ...l, secret: JSON.stringify(acces) };
 }
 async function garderEtat<T>(u: string, marque: Marque, faire: () => Promise<T>): Promise<T> {
   try {
@@ -218,9 +237,9 @@ async function garderEtat<T>(u: string, marque: Marque, faire: () => Promise<T>)
   }
 }
 
-async function lire(u: string, marque: Marque, force: boolean) {
-  const l = await liaison(u, marque);
-  if (!aRelire(marque, l.lu_le, force)) return { appareils: l.appareils, lu_le: l.lu_le };
+async function lire(u: string, marque: Marque, force: boolean, relancer = false) {
+  const l = await liaison(u, marque, relancer);
+  if (l.etat === "ok" && !aRelire(marque, l.lu_le, force)) return { appareils: l.appareils, lu_le: l.lu_le };
   const appareils = await garderEtat(u, marque, () => lireMarque(u, marque, l));
   await noter(u, marque, "ok", appareils, true);
   return { appareils, lu_le: new Date().toISOString() };
@@ -237,7 +256,7 @@ async function commander(u: string, marque: Marque, id: unknown, brut: unknown) 
       if (!lifxAObei(r)) throw new Refus(409, "hors_ligne", "La lampe ne répond pas. Son interrupteur est-il allumé ?");
     } else if (marque === "daikin") {
       const c = commandeDaikin(a, ordre);
-      await daikin(await accesDaikin(u, JSON.parse(l.secret)), c.chemin, c.corps);
+      await avecDaikin(u, JSON.parse(l.secret), c.chemin, c.corps);
     } else throw new Refus(400, "demande", marque === "box" ? "La box se commande avec sa télécommande." : "Les machines se lancent depuis hOn.");
   });
   // On n'interroge pas la marque à nouveau (quota) : on note l'effet attendu, la prochaine lecture dira le vrai.
@@ -269,7 +288,8 @@ async function relier(u: string, marque: Marque, d: Record<string, unknown>) {
   if (marque === "daikin") {
     const retour = RETOURS.find((r) => r === d.retour);
     if (!retour) throw new Refus(400, "demande", "Cette page ne peut pas relier Daikin.");
-    const a: AccesDaikin = { client: champ(d.client, 200), secret: champ(d.secret, 500), etat: hasard(), retour };
+    const codes = d.client === undefined ? JSON.parse((await ligne(u, "daikin"))?.secret ?? "{}") : d;
+    const a: AccesDaikin = { client: champ(codes.client, 200), secret: champ(codes.secret, 500), etat: hasard(), retour };
     await ranger(u, "daikin", "attente", a);
     return { url: adresseDaikin(a.client, a.etat!, retour) };
   }
@@ -331,7 +351,7 @@ export async function repondre(req: Request): Promise<Response> {
     if (!estMarque(d.marque)) throw new Refus(400, "demande", "Demande non reconnue.");
     switch (d.action) {
       case "relier": return json(200, await relier(u, d.marque, d));
-      case "lire": return json(200, await lire(await proprietaire(u, d.proprietaire, false), d.marque, d.force === true));
+      case "lire": return json(200, await lire(await proprietaire(u, d.proprietaire, false), d.marque, d.force === true, d.relancer === true));
       case "commander": return json(200, await commander(await proprietaire(u, d.proprietaire, true), d.marque, d.appareil, d.ordre));
       case "seance":
         if (d.marque === "box") return json(200, await seance(await proprietaire(u, d.proprietaire, true)));

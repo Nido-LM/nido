@@ -29,9 +29,19 @@ export function NidoConnect({ client, uid, retour, titre = 'Connect' }: Props) {
   const [comptes, setComptes] = useState(false)
   const [tele, setTele] = useState<{ nom: string; proprietaire: string } | null>(null)
   const [force, setForce] = useState(false)
+  /** Accès refusés que le relais est en train d'essayer de rétablir. */
+  const [essais, setEssais] = useState<string[]>([])
   const [, minute] = useState(0)
   /** Commandes en route par compte : une lecture arrivée entre-temps ne doit pas ramener l'ancien état à l'écran. */
   const enRoute = useRef<Partial<Record<string, number>>>({})
+
+  /** Les accès refusés sont essayés à nouveau à chaque ouverture (ou retour) dans l'appli, pas à chaque minute. */
+  const ouverture = useRef(true)
+  useEffect(() => {
+    const cacher = () => { if (document.visibilityState === 'hidden') ouverture.current = true }
+    document.addEventListener('visibilitychange', cacher)
+    return () => document.removeEventListener('visibilitychange', cacher)
+  }, [])
 
   const changer = useCallback((qui: Pick<Liaison, 'proprietaire' | 'marque'>, l: Partial<Liaison>) =>
     setVues((v) => {
@@ -46,16 +56,22 @@ export function NidoConnect({ client, uid, retour, titre = 'Connect' }: Props) {
 
   const lireTout = useCallback(async (forcer: boolean) => {
     const rangees = await relais.liaisons()
+    const relancer = forcer || ouverture.current
+    ouverture.current = false
+    const aLire = rangees.filter((r) => r.etat === 'ok' || (relancer && r.etat === 'a_refaire'))
+    setEssais(aLire.filter((r) => r.etat === 'a_refaire').map(cle))
     setVues((v) => rangees.map((r) => (enRoute.current[cle(r)] ? v?.find((x) => cle(x) === cle(r)) ?? r : r)))
-    await Promise.all(rangees.filter((r) => r.etat === 'ok').map(async (r) => {
+    await Promise.all(aLire.map(async (r) => {
       const c = cle(r)
       try {
         const lu = await relais.lire(r, forcer)
-        if (!enRoute.current[c]) changer(r, lu)
+        if (!enRoute.current[c]) changer(r, { ...lu, etat: 'ok' })
         setSoucis((s) => ({ ...s, [c]: undefined }))
       } catch (e) {
         if (e instanceof Erreur && e.code === 'a_refaire') changer(r, { etat: 'a_refaire' })
         else setSoucis((s) => ({ ...s, [c]: message(e) }))
+      } finally {
+        setEssais((x) => x.filter((y) => y !== c))
       }
     }))
   }, [changer, relais])
@@ -141,7 +157,9 @@ export function NidoConnect({ client, uid, retour, titre = 'Connect' }: Props) {
       </header>
 
       {info && <p className="nc-info" role="status">{info}<button className="nc-lien" aria-label="Fermer" onClick={() => setInfo('')}>✕</button></p>}
-      {vues.map((l) => l.etat === 'a_refaire'
+      {vues.map((l) => essais.includes(cle(l))
+        ? <p key={cle(l)} className="nc-info" role="status">Reconnexion à {MARQUES[l.marque].nom}…</p>
+        : l.etat === 'a_refaire'
         ? l.proprietaire === uid
           ? <p key={cle(l)} className="nc-info nc-alerte">{MARQUES[l.marque].nom} demande une nouvelle connexion.<button className="nc-lien" onClick={() => setComptes(true)}>Relier</button></p>
           : <p key={cle(l)} className="nc-info nc-alerte">{prenom(l.proprietaire)} doit relier {MARQUES[l.marque].nom} à nouveau.</p>

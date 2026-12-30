@@ -74,11 +74,13 @@ export function creerRelais(client: SupabaseClient) {
     throw new Erreur(lu?.code ?? 'reseau', lu?.message ?? 'Pas de connexion. Réessaie dans un instant.')
   }
   return {
-    lire: (l: Liaison, force = false) => demander<Lecture>({ action: 'lire', marque: l.marque, proprietaire: l.proprietaire, force }),
+    /** Un accès refusé (`a_refaire`) est essayé à nouveau avec ce que le serveur a gardé. */
+    lire: (l: Liaison, force = false) => demander<Lecture>({ action: 'lire', marque: l.marque, proprietaire: l.proprietaire, force, relancer: l.etat === 'a_refaire' }),
     commander: (l: Liaison, a: Appareil, ordre: Ordre) => demander<Lecture>({ action: 'commander', marque: l.marque, proprietaire: l.proprietaire, appareil: a.id, ordre }),
     relierLifx: (jeton: string) => demander<Lecture>({ action: 'relier', marque: 'lifx', jeton }),
     relierHon: (email: string, motdepasse: string) => demander<Lecture>({ action: 'relier', marque: 'hon', email, motdepasse }),
-    relierDaikin: (client: string, secret: string, retour: string) => demander<{ url: string }>({ action: 'relier', marque: 'daikin', client, secret, retour }),
+    /** Sans codes : ceux que le serveur a déjà. */
+    relierDaikin: (retour: string, client?: string, secret?: string) => demander<{ url: string }>({ action: 'relier', marque: 'daikin', client, secret, retour }),
     relierBox: (secret: string) => demander<Lecture>({ action: 'relier', marque: 'box', secret }),
     seance: (proprietaire: string) => demander<Seance>({ action: 'seance', marque: 'box', proprietaire }),
     finirDaikin: (code: string, etat: string) => demander<Lecture>({ action: 'retour', code, etat }),

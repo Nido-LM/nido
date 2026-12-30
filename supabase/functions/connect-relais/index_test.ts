@@ -1,5 +1,5 @@
 // deno test supabase/functions/connect-relais/
-import { appliquer, aRelire, box, clims, commandeDaikin, lampes, lireOrdre, machine, Refus, seanceBox } from "./logique.ts";
+import { appliquer, aRelire, b64url, box, clims, commandeDaikin, lampes, lireOrdre, machine, Refus, seanceBox } from "./logique.ts";
 import { repondre } from "./relais.ts";
 
 function egal(a: unknown, b: unknown) {
@@ -190,7 +190,19 @@ Deno.test("Daikin : connexion, renouvellement du jeton, commande sans relecture"
     egal(c.corps.appareils[0].consignes.heating.valeur, 21);
     egal(JSON.parse(base.get("max:daikin").secret).renouvellement, "r2");
     await demander({ action: "lire", marque: "daikin" });
-    egal(appels, ["POST idp.onecta.daikineurope.com/v1/oidc/token",
+    const vus = [...appels];
+    // Jeton refusé avant l'heure : renouvelé sans rien demander.
+    l.secret = JSON.stringify({ ...JSON.parse(base.get("max:daikin").secret), acces: "perime" });
+    base.set("max:daikin", { ...l, lu_le: null });
+    egal((await demander({ action: "lire", marque: "daikin" })).status, 200);
+    egal(JSON.parse(base.get("max:daikin").secret).renouvellement, "r3");
+    // Renouvellement mort : un nouvel accord chez Daikin, sans retaper les codes.
+    n = 9;
+    base.get("max:daikin").lu_le = null;
+    egal((await demander({ action: "lire", marque: "daikin", relancer: true })).corps.code, "a_refaire");
+    egal(new URL((await demander({ action: "relier", marque: "daikin", retour })).corps.url).searchParams.get("client_id"), "c");
+    egal((await demander({ action: "relier", marque: "daikin", retour }, "lea")).status, 400);
+    egal(vus, ["POST idp.onecta.daikineurope.com/v1/oidc/token",
       "PATCH api.onecta.daikineurope.com/v1/gateway-devices/clim-1/management-points/climateControl/characteristics/temperatureControl"]);
   });
 });
@@ -221,12 +233,46 @@ Deno.test("hOn : connexion, session rejouée sans mot de passe, accès refusé m
     const p = await demander({ action: "lire", marque: "hon" });
     egal([p.corps.code, base.get("max:hon").etat, JSON.stringify(p.corps).includes("bon")], ["reseau", "ok", false]);
     panne = false;
+    // Mot de passe changé chez hOn : mis de côté, sans insister.
     jeton = "3";
     session = "plus rien";
     egal((await demander({ action: "lire", marque: "hon" })).corps.code, "a_refaire");
     appels.length = 0;
     await demander({ action: "lire", marque: "hon" });
-    egal(appels.length, 0); // on n'insiste pas avec un accès refusé
+    egal(appels.length, 0);
+    // À l'ouverture, un essai avec les accès rangés, pas plus d'un toutes les deux minutes.
+    egal((await demander({ action: "lire", marque: "hon", relancer: true })).corps.code, "a_refaire");
+    session = "s1";
+    appels.length = 0;
+    await demander({ action: "lire", marque: "hon", relancer: true });
+    egal(appels.length, 0);
+    const l = base.get("max:hon");
+    l.secret = JSON.stringify({ ...JSON.parse(l.secret), essai: 0 });
+    egal([(await demander({ action: "lire", marque: "hon", relancer: true })).status, base.get("max:hon").etat], [200, "ok"]);
+  });
+});
+
+Deno.test("hOn, le lendemain : la session rejouée rend un jeton périmé, on repasse par le mot de passe", () => {
+  const jwt = (s: number) => `x.${b64url(new TextEncoder().encode(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + s })))}.x`;
+  const jetons: Record<string, string> = { s1: jwt(8 * 3600) };
+  let n = 1;
+  return scene((url, init) => {
+    if (url.pathname === "/ciam/authorize") return { corps: { session_id: `s${n}` } };
+    if (url.pathname === "/ciam/token") return { corps: { tokens: { cognito_token: "c", id_token: jetons[JSON.parse(String(init.body)).session_id] } } };
+    if (new Headers(init.headers).get("id-token") !== jetons[`s${n}`]) return { status: 403, corps: {} };
+    if (url.pathname.endsWith("appliance-list")) return { corps: { modules: { applianceList: { payload: { appliances: [{ macAddress: "aa", applianceTypeName: "WM" }] } } } } };
+    return { corps: { payload: contexte(1) } };
+  }, async ({ demander, base }) => {
+    await demander({ action: "relier", marque: "hon", email: "a@b.c", motdepasse: "bon" });
+    n = 2;
+    jetons.s2 = jwt(8 * 3600);
+    for (const s1 of [jwt(-3600), jwt(3600)]) { // périmé, ou refusé quand même
+      jetons.s1 = s1;
+      const l = base.get("max:hon");
+      base.set("max:hon", { ...l, lu_le: null, secret: JSON.stringify({ ...JSON.parse(l.secret), session: "s1", id: s1 }) });
+      egal((await demander({ action: "lire", marque: "hon" })).status, 200);
+      egal(JSON.parse(base.get("max:hon").secret).session, "s2");
+    }
   });
 });
 
