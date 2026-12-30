@@ -14,14 +14,14 @@
 //   lire, commander et seance acceptent `proprietaire` : les appareils d'une personne qui les partage (connect_droit le vérifie).
 import {
   adresseDaikin, type Appareil, appliquer, aRefaire, aRelire, autorise, box, clims, commandeDaikin, CORS, corpsLifx, DAIKIN, defi, estMarque, estSecretBox, finJeton,
-  hasard, HON, HON_CLE, lampes, lifxAObei, lireOrdre, machine, type MachineHon, machinesHon, type Marque, Refus, RELANCE, RETOURS, seanceBox,
+  hasard, HON, HON_CLE, FRAICHEUR, lampes, lifxAObei, lireOrdre, machine, type MachineHon, machinesHon, type Marque, Refus, RELANCE, RETOURS, seanceBox,
 } from "./logique.ts";
 
 const NOMS: Record<Marque, string> = { lifx: "LIFX", daikin: "Daikin", hon: "hOn", box: "La box TV" };
 
 type AccesLifx = { jeton: string };
 type AccesDaikin = { client: string; secret: string; etat?: string; retour?: string; acces?: string; renouvellement?: string; expire?: number };
-type AccesHon = { email: string; motdepasse: string; session?: string; verifieur?: string; cognito?: string; id?: string; expire?: number; machines?: MachineHon[] };
+type AccesHon = { email: string; motdepasse: string; session?: string; verifieur?: string; cognito?: string; id?: string; expire?: number; machines?: MachineHon[]; essai?: number };
 type AccesBox = { secret: string };
 type Ligne = { etat: string; secret: string; appareils: Appareil[]; lu_le: string | null };
 
@@ -223,7 +223,7 @@ async function liaison(u: string, marque: Marque, relancer = false): Promise<Lig
   if (!l) throw new Refus(404, "pas_relie", `${NOMS[marque]} n'est pas encore relié.`);
   if (l.etat === "ok") return l;
   const acces = JSON.parse(l.secret);
-  if (!relancer || l.etat !== "a_refaire" || Date.now() - (acces.essai ?? 0) < RELANCE) throw aRefaire(NOMS[marque]);
+  if (!relancer || l.etat !== "a_refaire" || Date.now() - (acces.essai ?? 0) < RELANCE[marque]) throw aRefaire(NOMS[marque]);
   acces.essai = Date.now();
   await ranger(u, marque, "a_refaire", acces);
   return { ...l, secret: JSON.stringify(acces) };
@@ -240,6 +240,18 @@ async function garderEtat<T>(u: string, marque: Marque, faire: () => Promise<T>)
 async function lire(u: string, marque: Marque, force: boolean, relancer = false) {
   const l = await liaison(u, marque, relancer);
   if (l.etat === "ok" && !aRelire(marque, l.lu_le, force)) return { appareils: l.appareils, lu_le: l.lu_le };
+  // hOn : on note l'essai avant de le faire. Deux écrans ouverts ensemble n'en font qu'un, et une panne attend autant qu'une lecture réussie.
+  if (marque === "hon" && l.etat === "ok") {
+    const acces = JSON.parse(l.secret) as AccesHon;
+    const essai = acces.essai ?? 0;
+    const depuis = Date.now() - essai;
+    if (depuis < 30_000) return { appareils: l.appareils, lu_le: l.lu_le };
+    if (essai > Date.parse(l.lu_le ?? "1970-01-01") && depuis < FRAICHEUR.hon[force ? "force" : "seul"]) {
+      throw new Refus(503, "pause", "hOn n'a pas répondu. Nouvel essai dans quelques minutes.");
+    }
+    l.secret = JSON.stringify({ ...acces, essai: Date.now() });
+    await ranger(u, marque, "ok", JSON.parse(l.secret));
+  }
   const appareils = await garderEtat(u, marque, () => lireMarque(u, marque, l));
   await noter(u, marque, "ok", appareils, true);
   return { appareils, lu_le: new Date().toISOString() };

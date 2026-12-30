@@ -222,7 +222,11 @@ Deno.test("hOn : connexion, session rejouée sans mot de passe, accès refusé m
     egal((await demander({ action: "relier", marque: "hon", email: "a@b.c", motdepasse: "faux" })).corps.code, "acces");
     const r = await demander({ action: "relier", marque: "hon", email: "a@b.c", motdepasse: "bon &" });
     egal([r.corps.appareils.length, r.corps.appareils[0].cycle], [1, "en_cours"]);
-    const vieillir = () => (base.get("max:hon").lu_le = "2026-01-01T00:00:00Z");
+    /** `s` secondes ont passé depuis le dernier essai ; dernière lecture réussie : il y a longtemps. */
+    const vieillir = (s = 3600) => {
+      const l = base.get("max:hon");
+      base.set("max:hon", { ...l, lu_le: "2026-01-01T00:00:00Z", secret: JSON.stringify({ ...JSON.parse(l.secret), essai: Date.now() - s * 1000 }) });
+    };
     vieillir();
     jeton = "2";
     appels.length = 0;
@@ -232,6 +236,17 @@ Deno.test("hOn : connexion, session rejouée sans mot de passe, accès refusé m
     panne = true;
     const p = await demander({ action: "lire", marque: "hon" });
     egal([p.corps.code, base.get("max:hon").etat, JSON.stringify(p.corps).includes("bon")], ["reseau", "ok", false]);
+    // En panne : une lecture toutes les cinq minutes au plus, une par minute avec le bouton. Et deux écrans n'en font qu'une.
+    appels.length = 0;
+    egal((await demander({ action: "lire", marque: "hon" })).status, 200);
+    vieillir(40);
+    egal((await demander({ action: "lire", marque: "hon", force: true })).corps.code, "pause");
+    vieillir(290);
+    egal((await demander({ action: "lire", marque: "hon" })).corps.code, "pause");
+    egal(appels.length, 0);
+    egal((await demander({ action: "lire", marque: "hon", force: true })).corps.code, "reseau");
+    egal(appels.length, 1);
+    vieillir();
     panne = false;
     // Mot de passe changé chez hOn : mis de côté, sans insister.
     jeton = "3";
@@ -240,7 +255,8 @@ Deno.test("hOn : connexion, session rejouée sans mot de passe, accès refusé m
     appels.length = 0;
     await demander({ action: "lire", marque: "hon" });
     egal(appels.length, 0);
-    // À l'ouverture, un essai avec les accès rangés, pas plus d'un toutes les deux minutes.
+    vieillir();
+    // À l'ouverture, un essai avec les accès rangés, pas plus d'un toutes les dix minutes.
     egal((await demander({ action: "lire", marque: "hon", relancer: true })).corps.code, "a_refaire");
     session = "s1";
     appels.length = 0;
@@ -269,7 +285,7 @@ Deno.test("hOn, le lendemain : la session rejouée rend un jeton périmé, on re
     for (const s1 of [jwt(-3600), jwt(3600)]) { // périmé, ou refusé quand même
       jetons.s1 = s1;
       const l = base.get("max:hon");
-      base.set("max:hon", { ...l, lu_le: null, secret: JSON.stringify({ ...JSON.parse(l.secret), session: "s1", id: s1 }) });
+      base.set("max:hon", { ...l, lu_le: null, secret: JSON.stringify({ ...JSON.parse(l.secret), session: "s1", id: s1, essai: 0 }) });
       egal((await demander({ action: "lire", marque: "hon" })).status, 200);
       egal(JSON.parse(base.get("max:hon").secret).session, "s2");
     }

@@ -69,7 +69,7 @@ export const FRAICHEUR: Record<Marque, { seul: number; force: number }> = {
   box: { seul: Infinity, force: Infinity },
 };
 /** Délai entre deux essais de rétablir un accès refusé : insister pourrait faire bloquer le compte par la marque. */
-export const RELANCE = 2 * 60_000;
+export const RELANCE: Record<Marque, number> = { lifx: 2 * 60_000, daikin: 2 * 60_000, hon: 10 * 60_000, box: 0 };
 export function aRelire(marque: Marque, luLe: string | null, force: boolean, maintenant = Date.now()): boolean {
   if (!luLe) return true;
   return maintenant - Date.parse(luLe) >= FRAICHEUR[marque][force ? "force" : "seul"];
