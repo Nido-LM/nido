@@ -8,12 +8,12 @@ _(rien)_
 
 ## Mise en prod
 
-- **Notre nid, un jeu de vie à deux** : personnages, besoins, métiers, maison à construire et à meubler, vie de couple,
-  enfants, âges et album de souvenirs. Un seul foyer par duo, sauvegardé, jouable seul ou à deux. Migration à appliquer
-  avant la fusion : `20261223234500_jeux_mondes.sql`.
+- **Tarot, trois règles de Max** : avec le 21 et la main, on chasse le Petit ; en défense, on n'ouvre pas une couleur par
+  son roi (sauf seul ou à deux cartes) et on n'entame pas atout à l'aveugle.
 
 ## À faire
 
+- **Tarot en ligne avec ses amis** : mis de côté par Max le 25/12 ; début du travail gardé hors du dépôt.
 - **Notre nid, la suite** : voisins et visites, sorties en ville, fêtes et anniversaires à organiser, vacances, étage,
   plus de meubles et de tenues, enfants devenus grands qui reviennent, photos dans l'album.
 - **Notre nid, essai réel** à deux par internet et sur un vrai iPhone.
@@ -22,6 +22,20 @@ _(rien)_
 
 ## Terminé
 
+- **Tarot, un ordinateur qui joue comme une personne** (en ligne le 29/12, PR 84) : jeu de la carte réentraîné, quatre niveaux bien plus forts et
+  mieux étagés, annonces recalées. Rythme ralenti, avec un temps de réflexion qui varie selon la situation.
+- **Jeux favoris** (en ligne le 25/12, PR 81) : en haut de l'accueil, un « + » vert pour choisir ses jeux ; la liste suit le compte d'un appareil à l'autre.
+- **Tarot, plus lisible et plus vivant** (en ligne le 25/12, PR 81) : réglages refaits, 30 secondes pour jouer (l'ordinateur joue à ta place, ou une
+  carte au hasard, ou sans limite), points de chaque camp pendant la donne, adversaires tirés au sort avec un prénom
+  actuel et un portrait inventé.
+- **Tarot, ordinateur plus logique** (en ligne le 25/12, PR 81) : ne gâche plus le 21, met le Petit à l'abri, prend avec de meilleures mains.
+- **Tarot, premiers retours de Max** (en ligne le 25/12, PR 79) : vraies cartes du jeu Grimaud de 1898 (BnF, domaine public),
+  une carte se joue d'un seul toucher, chien montré plus longtemps et à revoir, camps en or et en bleu (à cinq, seulement
+  quand le roi appelé tombe), roi appelé affiché sur le preneur, niveaux moyen et difficile mieux séparés.
+- **Tarot contre l'ordinateur** (en ligne le 25/12, PR 78) : à 3, 4 ou 5 joueurs, règles adaptées au nombre de joueurs,
+  quatre forces, table en paysage, conseil, reprise de la partie.
+- **Notre nid, un jeu de vie à deux** (en ligne le 24/12, PR 72) : personnages, besoins, métiers, maison à construire et à
+  meubler, vie de couple, enfants, âges et album de souvenirs. Un seul foyer par duo, sauvegardé, jouable seul ou à deux.
 - **En ligne le 23/12** : PR 54, avec la mise en prod groupée du 23/12 ; détail dans les lignes qui suivent.
 - **Sons et musique** : effets et musique douce fabriqués dans le navigateur (aucun fichier), un bouton pour tout couper
   et un autre pour la musique seule.

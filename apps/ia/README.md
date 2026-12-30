@@ -51,11 +51,43 @@ Nido (navigateur) ──► Supabase : la file, les conversations, les clés d�
 **Ce que l’IA ne peut pas envoyer**, même validé par erreur (`tour/regles.js`) : Homy ou une autre appli que celle choisie, les
 dépendances, les réglages de Vercel et de GitHub, les Edge Functions, une migration existante, un lien symbolique.
 
-**Essayer de sortir** : `sudo docker exec nido-ia-chef node /nido/tour/confinement.js` lance 25 essais d’évasion avec la recette
+**Essayer de sortir** : `sudo docker exec nido-ia-chef node /nido/tour/confinement.js` lance une cinquantaine d’essais d’évasion avec la recette
 des vraies cages. L’installateur le fait aussi, et n’allume rien si un seul réussit. Reste un risque : une faille du noyau Linux
 ou de Docker. D’où l’intérêt des mises à jour de l’onglet Serveur.
 
 **Tout couper** : onglet Serveur, arrêter le conteneur `nido-ia-chef` (il ferme les cages en partant).
+
+## Le vrai OpenCode
+
+À côté de Nido IA, la tour garde ouvert OpenCode 2 (`nido-opencode`), le même écran que l’application de bureau. On s’y relie
+depuis l’appli OpenCode de l’iPhone (iOS 26 ou plus) ou du PC. Sur la tour :
+
+- `sudo nido-opencode` affiche un QR code et un lien, valables 5 minutes et une seule fois ;
+- dans l’appli, ouvrir le dossier `nido` pour travailler sur Nido ;
+- `sudo nido-opencode couper` ferme l’accès à distance et change le mot de passe, donc délie tous les appareils.
+
+**Ce que ça expose.** Le lien passe par OpenTunnel, le relais d’OpenCode (`opentunnel.xyz`). D’après le programme, le chiffrement va
+de l’appareil à la tour : le relais voit l’adresse et des octets chiffrés. Aucun port ne s’ouvre sur la box. Un appareil relié
+a un terminal **dans la cage** : ses projets et Internet (port 443), jamais la tour, la maison, Docker ou une clé.
+Un programme piégé dans la cage pourrait donc envoyer ses projets dehors : n’y mets rien de secret.
+
+**Le relais entre modèles** se cache derrière un seul modèle, « Nido » : `nido-opencode-porte` essaie Gemini, Mistral, puis les
+modèles offerts, et garde la conversation entière. Claude n’en fait pas partie.
+
+**La branche `opencode`.** Le dossier `nido` d’OpenCode est une copie du dépôt. Une à deux minutes après la dernière modification,
+tout ce qui a changé part sur la branche `opencode` de GitHub, commit ou non, et une pull request s’ouvre. Rien ne va sur `main`
+sans une fusion faite à la main.
+
+- OpenCode n’a pas la clé GitHub : la tour relève sa copie dans une cage sans réseau, et c’est le facteur qui pousse (`tour/branche.js`).
+- Jamais envoyés, même s’il les change : Homy, les fichiers cachés (dont `.github`), `vercel.json`, une migration déjà en place, un lien.
+- Après une fusion, ou si quelqu’un complète la branche sur GitHub, la copie prend la nouvelle version et garde le travail en cours.
+  En cas de contradiction, plus rien ne part tant qu’OpenCode ne l’a pas réglée.
+- `projets/ENVOI.txt` dit où ça en est ; OpenCode sait le lire. Une autre branche ou un autre dossier ne part pas.
+
+**Place** : les 10 Go sont partagés avec l’espace de code ; 2,5 Go de mémoire au plus.
+**L’arrêter** : onglet Serveur, conteneur `nido-opencode`. Il reste arrêté tant qu’on ne le rallume pas.
+
+**Pas encore vérifié en vrai** : le lien à distance (QR code, iPhone, PC) et les vrais modèles avec leurs outils.
 
 ## La place sur la tour
 
@@ -80,7 +112,7 @@ La partie `tour/` est en JavaScript vérifié par TypeScript (`checkJs`), sans d
 
 La tour doit être reliée à l’onglet Serveur (fait le 23/12). Après la fusion :
 
-1. Migrations `20261223221924_ia_conversations` et `20261223222032_ia_tour` : appliquées le 23/12.
+1. Migrations `20261223221924_ia_conversations`, `20261223222032_ia_tour` et `20261223224015_ia_tour_signe` : appliquées le 23/12.
 2. Edge Function `ia-tour`, sans vérification de JWT (elle vérifie le passe elle-même) : déployée le 23/12.
 3. Vercel : projet `nido-ia` (Root Directory `apps/ia`, « Vercel Authentication » désactivée), créé le 23/12.
 4. `apps/portail/vercel.json` : `/ia/` mène à `nido-ia.vercel.app`, fait le 23/12.

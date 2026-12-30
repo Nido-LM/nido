@@ -98,6 +98,16 @@
     return t === 'sombre' || (t !== 'clair' && !!(mq && mq.matches));
   }
 
+  // Homy est l'appli de Léa : son apparence ne change pas avec le mode iPhone, ni ses entrées et sorties de page.
+  var SANS_STYLE = ['homy'];
+  if (SANS_STYLE.indexOf(appId) >= 0) {
+    var sansTransition = function (e) {
+      if (e.viewTransition) e.viewTransition.skipTransition();
+    };
+    window.addEventListener('pagereveal', sansTransition);
+    window.addEventListener('pageswap', sansTransition);
+  }
+
   function applyTheme() {
     var root = document.documentElement;
     var dark = isDark();
@@ -105,6 +115,14 @@
     root.setAttribute('data-theme', dark ? 'sombre' : 'clair');
     root.setAttribute('data-densite', state.prefs.densite === 'compact' ? 'compact' : 'confort');
     root.setAttribute('data-animations', state.prefs.animations === false ? 'non' : 'oui');
+    // Mode iPhone (Réglages › Apparence du portail) : même allure dans tout Nido, sauf les applis de SANS_STYLE.
+    var iphone = state.prefs.accueil_iphone === true && SANS_STYLE.indexOf(appId) < 0;
+    if (iphone) root.setAttribute('data-style', 'iphone');
+    else root.removeAttribute('data-style');
+    if (host) {
+      if (iphone) host.setAttribute('data-style', 'iphone');
+      else host.removeAttribute('data-style');
+    }
     root.style.setProperty('--a-accent', accent);
     root.style.setProperty('--accent-portail', accent);
     root.style.setProperty('--a-accent-ink', readableOn(accent));
@@ -404,6 +422,14 @@
     '.menu a[aria-current]{background:var(--a-accent-soft,rgba(109,94,252,.14))}' +
     '.menu hr{border:0;border-top:1px solid var(--a-line,rgba(0,0,0,.09));margin:4px 6px}' +
     '@media (max-width:640px){.home .t,.me .n{display:none}.current{font-size:15px}}' +
+    // Mode iPhone : barre de verre plus haute, titre au centre, boutons arrondis comme une barre de navigation iOS.
+    ':host([data-style=iphone]) .bar{min-height:56px;border-bottom:.5px solid var(--a-line,rgba(60,60,67,.14));background:var(--a-glass,rgba(249,249,251,.72));-webkit-backdrop-filter:saturate(180%) blur(24px);backdrop-filter:saturate(180%) blur(24px)}' +
+    ':host([data-style=iphone]) a,:host([data-style=iphone]) button{border-radius:999px;transition:transform .15s ease,background .2s}' +
+    ':host([data-style=iphone]) a:active,:host([data-style=iphone]) button:active{transform:scale(.95)}' +
+    ':host([data-style=iphone]) .home{color:var(--a-accent,#007aff);font-weight:500}' +
+    ':host([data-style=iphone]) .current{font-size:17px;font-weight:600;letter-spacing:-.02em}' +
+    ':host([data-style=iphone]) .tile{border-radius:22.5%}' +
+    ':host([data-style=iphone]) .menu{border-radius:20px;background:var(--a-glass,rgba(249,249,251,.86));-webkit-backdrop-filter:saturate(180%) blur(30px);backdrop-filter:saturate(180%) blur(30px)}' +
     '@media print{:host{display:none}}';
 
   var host = null;
@@ -481,6 +507,7 @@
       e.stopPropagation();
     });
     shadow = host.attachShadow({ mode: 'open' });
+    if (document.documentElement.getAttribute('data-style') === 'iphone') host.setAttribute('data-style', 'iphone');
     parent.insertBefore(host, parent.firstChild);
     document.documentElement.classList.add('a-has-bar');
     renderBar();
