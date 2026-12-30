@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { chiffrer, dechiffrer, ouvrirCle } from './box'
+import { direct, placeDe, teinteAu } from './direct'
 import { appliquer, assembler, duree, motsMachine } from './connect'
 
 const machine = { id: 'a', marque: 'hon', type: 'lavelinge', nom: 'Linge', enligne: true } as const
@@ -64,4 +65,25 @@ describe('le module peut déménager dans une autre appli', () => {
     expect(selecteurs.length).toBeGreaterThan(50)
     for (const s of selecteurs) expect(s, s).toMatch(/^(\[data-theme='sombre'\] )?(:where\(\.nc\)|\.nc\b)/)
   })
+})
+
+it('la roue : rouge à droite, blanc au centre, jamais hors du cercle', () => {
+  expect(teinteAu(1, 0)).toEqual({ teinte: 0, saturation: 1 })
+  expect(teinteAu(0, 0.5)).toEqual({ teinte: 90, saturation: 0.5 })
+  expect(teinteAu(-3, 0)).toEqual({ teinte: 180, saturation: 1 })
+  expect(teinteAu(0, 0).saturation).toBe(0)
+  const p = placeDe({ teinte: 90, saturation: 0.5 })
+  expect([Math.round(parseFloat(p.left)), Math.round(parseFloat(p.top))]).toEqual([50, 75])
+})
+
+it('la couleur en direct : la dernière part toujours, et jamais plus de 85 demandes par minute', async () => {
+  let t = 0
+  const envois: [number, number][] = []
+  let suivre: (v: number) => Promise<void>
+  // Le doigt bouge sans arrêt pendant trois minutes.
+  suivre = direct<number>(async (v) => { envois.push([t, v]); t += 200; if (t < 180_000) void suivre(t); return true }, () => t, async (ms) => { t += ms })
+  await suivre(0)
+  for (const [d] of envois) expect(envois.filter(([x]) => x >= d && x < d + 60_000).length).toBeLessThanOrEqual(85)
+  expect(envois.at(-1)![1]).toBeGreaterThan(178_000)
+  expect(envois[3][0]).toBeLessThan(1_200)
 })

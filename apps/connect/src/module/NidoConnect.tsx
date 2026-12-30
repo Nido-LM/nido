@@ -109,7 +109,7 @@ export function NidoConnect({ client, uid, retour, titre = 'Connect' }: Props) {
     )
   }, [recevoir, relais, uid])
 
-  const ordonner = async (l: Liaison, a: Appareil, ordre: Ordre) => {
+  const ordonner = async (l: Liaison, a: Appareil, ordre: Ordre): Promise<boolean> => {
     const m = cle(l)
     const avec = (f: (x: Appareil) => Appareil) =>
       setVues((v) => v?.map((l) => (cle(l) === m ? { ...l, appareils: l.appareils.map((x) => (x.id === a.id ? f(x) : x)) } : l)) ?? v)
@@ -118,9 +118,11 @@ export function NidoConnect({ client, uid, retour, titre = 'Connect' }: Props) {
     setInfo('')
     try {
       await relais.commander(l, a, ordre)
+      return true
     } catch (e) {
       setInfo(message(e))
       avec(() => a)
+      return false
     } finally {
       enRoute.current[m]! -= 1
     }
@@ -171,7 +173,7 @@ export function NidoConnect({ client, uid, retour, titre = 'Connect' }: Props) {
           <Comptes {...comptesProps} />
         </>
       ) : appareils.length ? (
-        <div className="nc-cartes">{appareils.map(({ l, a }) => <Carte key={`${a.marque}:${a.id}`} a={a} ordonner={(o) => void ordonner(l, a, o)} ouvrir={() => setTele({ nom: a.nom, proprietaire: l.proprietaire })} />)}</div>
+        <div className="nc-cartes">{appareils.map(({ l, a }) => <Carte key={`${a.marque}:${a.id}`} a={a} ordonner={(o) => ordonner(l, a, o)} ouvrir={() => setTele({ nom: a.nom, proprietaire: l.proprietaire })} />)}</div>
       ) : <p className="nc-discret">Aucun appareil trouvé sur tes comptes.</p>}
 
       {tele && <Tele {...tele} client={client} relais={relais} fermer={() => setTele(null)} />}

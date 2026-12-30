@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { Couleur } from './Couleur'
 import { type Appareil, MODES, motsMachine, type Ordre, teinteLampe } from './connect'
 
-type Props = { a: Appareil; ordonner: (o: Ordre) => void }
+/** `ordonner` répond faux si l'appareil n'a pas obéi. */
+type Props = { a: Appareil; ordonner: (o: Ordre) => Promise<boolean> }
 
 export function Carte(p: Props & { ouvrir: () => void }) {
   if (p.a.type === 'tele') return <Box a={p.a} ouvrir={p.ouvrir} />
@@ -11,7 +13,7 @@ export function Carte(p: Props & { ouvrir: () => void }) {
 }
 
 /** Valeur qu'on règle du doigt : l'écran suit tout de suite, la commande part quand on s'arrête (moins de demandes). */
-function useReglage(valeur: number, envoyer: (v: number) => void, delai: number): [number, (v: number) => void] {
+function useReglage(valeur: number, envoyer: (v: number) => unknown, delai: number): [number, (v: number) => void] {
   const [local, setLocal] = useState<number | null>(null)
   const minuteur = useRef<ReturnType<typeof setTimeout>>(undefined)
   const dernier = useRef(envoyer)
@@ -32,12 +34,17 @@ function Bouton({ a, ordonner }: Props) {
 }
 
 const BLANCS = [{ nom: 'Blanc chaud', kelvin: 2700, css: '#ffd08a' }, { nom: 'Blanc neutre', kelvin: 4000, css: '#fff0d6' }, { nom: 'Blanc froid', kelvin: 6500, css: '#d3e6ff' }]
-const COULEURS = [{ nom: 'Rouge', teinte: 0 }, { nom: 'Orange', teinte: 28 }, { nom: 'Vert', teinte: 125 }, { nom: 'Bleu', teinte: 220 }, { nom: 'Violet', teinte: 275 }, { nom: 'Rose', teinte: 330 }]
 
 function Lampe({ a, ordonner }: Props) {
   const [lum, regler] = useReglage(a.luminosite ?? 0, (v) => ordonner({ quoi: 'luminosite', valeur: v }), 250)
   const pct = Math.round(lum * 100)
   const c = a.couleur
+  const [roue, setRoue] = useState(false)
+  const colore = !!c && c.saturation >= 0.05
+  const luminosite = (
+    <input type="range" min={1} max={100} value={Math.max(1, pct)} aria-label={`${a.nom} : luminosité`} style={{ '--nc-p': `${pct}%` } as CSSProperties}
+      onChange={(e) => regler(Number(e.target.value) / 100)} />
+  )
   return (
     <section className={`nc-carte ${a.allume && a.enligne ? 'nc-active' : ''}`} style={{ '--nc-c': teinteLampe(a) } as CSSProperties}>
       <div className="nc-haut">
@@ -47,18 +54,22 @@ function Lampe({ a, ordonner }: Props) {
       </div>
       {a.enligne && (
         <>
-          <input type="range" min={1} max={100} value={Math.max(1, pct)} aria-label={`${a.nom} : luminosité`} style={{ '--nc-p': `${pct}%` } as CSSProperties}
-            onChange={(e) => regler(Number(e.target.value) / 100)} />
+          {luminosite}
           <div className="nc-pastilles">
             {BLANCS.map((b) => (
-              <button key={b.kelvin} aria-label={b.nom} style={{ background: b.css }} aria-pressed={!!c && c.saturation < 0.05 && Math.abs(c.kelvin - b.kelvin) < 300}
+              <button key={b.kelvin} aria-label={b.nom} style={{ background: b.css }} aria-pressed={!!c && !colore && Math.abs(c.kelvin - b.kelvin) < 300}
                 onClick={() => ordonner({ quoi: 'blanc', kelvin: b.kelvin })} />
             ))}
-            {a.couleurs && COULEURS.map((k) => (
-              <button key={k.nom} aria-label={k.nom} style={{ background: `hsl(${k.teinte} 90% 58%)` }} aria-pressed={!!c && c.saturation > 0.5 && Math.abs(c.teinte - k.teinte) < 8}
-                onClick={() => ordonner({ quoi: 'couleur', teinte: k.teinte, saturation: 1 })} />
-            ))}
+            {a.couleurs && (
+              <button className="nc-arc" aria-haspopup="dialog" onClick={() => setRoue(true)}>
+                <i style={colore ? { background: teinteLampe(a) } : undefined} />Couleur
+              </button>
+            )}
           </div>
+          {roue && (
+            <Couleur nom={a.nom} valeur={{ teinte: Math.round(c?.teinte ?? 0), saturation: colore ? c!.saturation : 0 }} fermer={() => setRoue(false)}
+              envoyer={(t) => ordonner({ quoi: 'couleur', ...t })}>{luminosite}</Couleur>
+          )}
         </>
       )}
     </section>
