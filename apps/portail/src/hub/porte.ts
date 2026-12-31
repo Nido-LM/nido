@@ -74,14 +74,20 @@ const traduire = (e: unknown): Error => {
   return e instanceof Error ? e : new Error(String(e));
 };
 
-/** Enregistre la clé de cet appareil (il reste en attente d'approbation). */
+/**
+ * Enregistre la clé de cet appareil. La première clé du compte est acceptée tout de suite et ouvre
+ * la porte (`ouverte`) ; les suivantes restent en attente d'un appareil déjà relié.
+ */
 export async function enregistrerAppareil(nom: string): Promise<string> {
+  return (await enregistrerCle(nom)).id;
+}
+export async function enregistrerCle(nom: string): Promise<{ id: string; ouverte: boolean }> {
   try {
     const { options } = await appelPorte<{ options: Parameters<typeof startRegistration>[0]['optionsJSON'] }>({ action: 'options-inscription' });
     const reponse = await startRegistration({ optionsJSON: options });
-    const { appareil } = await appelPorte<{ appareil: { id: string; credential_id: string } }>({ action: 'inscrire', reponse, nom });
+    const { appareil, ouverte } = await appelPorte<{ appareil: { id: string; credential_id: string }; ouverte?: boolean }>({ action: 'inscrire', reponse, nom });
     retenirAppareil({ id: appareil.id, credential: appareil.credential_id });
-    return appareil.id;
+    return { id: appareil.id, ouverte: !!ouverte };
   } catch (e) {
     throw traduire(e);
   }

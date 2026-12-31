@@ -8,18 +8,6 @@ _(rien)_
 
 ## Mise en prod
 
-- **Porte blindée** (demande de Max, 25/12, après l'audit de sécurité) : mot de passe + clé de l'appareil (Face ID, Touch ID,
-  Windows Hello) ou code frais en secours, nouvel appareil approuvé depuis un appareil déjà approuvé (premier appareil par
-  l'admin), verrou après 5 min sans activité (réglable) et 30 s en arrière-plan, vérifié par la base (garde de l'API,
-  règle restrictive sur les tables, fichiers de Documents) et par ia-relais, parley-ai et recettes-tiktok. Réglages ›
-  Sécurité, Admin › Inscriptions. Pour la mise en ligne, dans l'ordre : 1) migration `20261225140000_porte_blindee` ;
-  2) déployer la fonction `porte` (verify_jwt) et redéployer ia-relais, parley-ai, recettes-tiktok ; 3) fusion. Puis Max
-  enregistre son iPhone (approuvé avec son code), et approuve le premier appareil de Léa dans Admin › Inscriptions.
-  Hors périmètre : Homy (à voir avec Léa) et Banque.
-  **Suite (demande de Max, 31/12)** : Face ID se lance tout seul sur un appareil déjà accepté ; un nouvel appareil
-  « demande à mon téléphone » : le téléphone relié voit une fenêtre (numéro à comparer, appareil, adresse) avec
-  « Ajouter une clé », « Cette fois seulement » (12 h au plus, verrou d'inactivité compris) ou « Refuser ». Migration
-  `20261231120000_porte_demandes`, à appliquer juste après celle de la porte.
 - **Onglet Serveur** (demande de Max, 23/12) : état et commandes de la tour, vue complète pour l'admin, vue simple pour Léa,
   alerte si la tour s'allume sans demande (PR 68, migration `20261223214903_serveur` appliquée). Reste : lancer sur la tour la
   commande affichée par l'onglet, donner l'accès simple à Léa, essayer l'alerte. Mode d'emploi : `docs/serveur.md`.
@@ -53,6 +41,13 @@ _(rien)_
 
 ## Terminé
 
+- **Porte blindée, en ligne le 31/12** (demande de Max, PR 76 puis réglage du 31/12) : mot de passe + clé de l'appareil
+  (Face ID, Touch ID, Windows Hello) vérifiée par la base, ou code de double auth en secours ; verrou après 5 min sans
+  activité et 30 s en arrière-plan ; Face ID lancé tout seul. Chacun crée seul la clé de son premier appareil (acceptée
+  tout de suite) ; un nouvel appareil « demande à mon téléphone » : fenêtre sur le téléphone relié (numéro à comparer)
+  avec Ajouter une clé, Cette fois seulement (12 h) ou Refuser. Nouveaux comptes : validation de l'admin (mode
+  d'inscription « Sur validation »). Migrations `porte_blindee` et `porte_demandes` appliquées le 31/12. Homy et Banque
+  hors périmètre.
 - **Mode iPhone dans tout Nido, sauf Homy** (demande de Max, en ligne le 30/12) : le réglage Réglages › Apparence › Mode iPhone vaut
   pour le portail (couleurs système d’iOS, listes groupées, grands titres, boutons en pilule, onglets segmentés) et pour
   les sous-applis par le kit commun (`data-style="iphone"` sur `<html>`, jetons `--a-*`, cartes, boutons, onglets, barre).
@@ -60,7 +55,7 @@ _(rien)_
   Homy : ni style ni transition (SANS_STYLE dans kit.js). Pas de migration.
 - **Dossiers façon iPhone et alertes d’adresses inconnues** (demande de Max, en ligne le 30/12) : en affichage iPhone, un dossier
   s’ouvre par-dessus l’accueil (fond flouté, grandes icônes). Console admin › Alertes IP : connexions et visites de
-  l’accueil depuis une adresse inconnue, adresses connues, bannissement 7 jours. Migration `20261230010000_portail_alertes_ip`.
+  l’accueil depuis une adresse inconnue, adresses connues, bannissement 7 jours. Migration `20261230220257_portail_alertes_ip`.
 - **Applis rangées à son goût et option « Affichage iPhone »** (demande de Max, PR 93, en ligne le 30/12) : l’accueil actuel reste par défaut,
   avec un bouton Ranger (flèches pour déplacer applis et regroupements) ; applis à mettre dans mon menu (appui long ou
   Réglages › Mes applis) ; option Réglages › Apparence › Affichage iPhone pour l’accueil à icônes, dossiers, dock et mode

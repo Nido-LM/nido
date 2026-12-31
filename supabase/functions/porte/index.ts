@@ -1,8 +1,8 @@
 // Edge Function « porte » : la clé de chaque appareil (Face ID, Touch ID, Windows Hello).
 //
 // POST <SUPABASE_URL>/functions/v1/porte  { action, ... }  avec le jeton de session.
-//   options-inscription / inscrire : enregistrer la clé de cet appareil (il reste « en attente »
-//                                    jusqu'à son approbation, voir la migration porte_blindee) ;
+//   options-inscription / inscrire : enregistrer la clé de cet appareil (la première du compte est
+//                                    acceptée seule ; les suivantes restent « en attente ») ;
 //   options-ouverture / ouvrir     : vérifier la clé d'un appareil approuvé et ouvrir la porte de
 //                                    CETTE session pour quelques minutes (prolongées par l'activité).
 //
