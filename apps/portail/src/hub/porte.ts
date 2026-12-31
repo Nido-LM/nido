@@ -43,7 +43,17 @@ export async function etatPorte(): Promise<EtatPorte> {
   return data as EtatPorte;
 }
 
+/**
+ * Le navigateur sait-il créer une clé ? On ne se fie pas à platformAuthenticatorIsAvailable() :
+ * certains iPhone répondent « non » alors que Face ID marche (constaté le 31/12). Si la création
+ * échoue, le message d'erreur explique quoi vérifier.
+ */
 export async function cleDisponible(): Promise<boolean> {
+  return browserSupportsWebAuthn();
+}
+
+/** Face ID / Windows Hello détecté sur l'appareil (simple indication pour les textes). */
+export async function cleIntegree(): Promise<boolean> {
   if (!browserSupportsWebAuthn()) return false;
   try {
     return await platformAuthenticatorIsAvailable();
@@ -68,20 +78,29 @@ async function appelPorte<T>(corps: Record<string, unknown>): Promise<T> {
 
 const traduire = (e: unknown): Error => {
   const n = (e as Error)?.name;
-  if (n === 'NotAllowedError' || n === 'AbortError') return new Error('Annulé. Réessaie quand tu veux.');
+  if (n === 'NotAllowedError' || n === 'AbortError')
+    return new Error(
+      'Annulé ou refusé par l’appareil. Réessaie. Sur iPhone, il faut un code de déverrouillage et le trousseau iCloud activé (Réglages › ton nom › iCloud › Mots de passe).',
+    );
   if (n === 'InvalidStateError') return new Error('Cet appareil est déjà enregistré sur ton compte.');
   if (n === 'SecurityError') return new Error('Face ID ou Windows Hello ne marche pas à cette adresse.');
   return e instanceof Error ? e : new Error(String(e));
 };
 
-/** Enregistre la clé de cet appareil (il reste en attente d'approbation). */
+/**
+ * Enregistre la clé de cet appareil. La première clé du compte est acceptée tout de suite et ouvre
+ * la porte (`ouverte`) ; les suivantes restent en attente d'un appareil déjà relié.
+ */
 export async function enregistrerAppareil(nom: string): Promise<string> {
+  return (await enregistrerCle(nom)).id;
+}
+export async function enregistrerCle(nom: string): Promise<{ id: string; ouverte: boolean }> {
   try {
     const { options } = await appelPorte<{ options: Parameters<typeof startRegistration>[0]['optionsJSON'] }>({ action: 'options-inscription' });
     const reponse = await startRegistration({ optionsJSON: options });
-    const { appareil } = await appelPorte<{ appareil: { id: string; credential_id: string } }>({ action: 'inscrire', reponse, nom });
+    const { appareil, ouverte } = await appelPorte<{ appareil: { id: string; credential_id: string }; ouverte?: boolean }>({ action: 'inscrire', reponse, nom });
     retenirAppareil({ id: appareil.id, credential: appareil.credential_id });
-    return appareil.id;
+    return { id: appareil.id, ouverte: !!ouverte };
   } catch (e) {
     throw traduire(e);
   }

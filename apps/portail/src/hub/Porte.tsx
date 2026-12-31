@@ -9,6 +9,7 @@ import {
   demanderAuTelephone,
   demandesEnAttente,
   enregistrerAppareil,
+  enregistrerCle,
   etatDemande,
   etatPorte,
   mesAppareils,
@@ -122,9 +123,10 @@ export function EcranPorte({ etat, onOuverte, onSortir }: { etat: EtatPorte; onO
     onOuverte();
   });
   const enregistrer = () => agir(async () => {
-    await enregistrerAppareil(nom.trim() || nomParDefaut());
+    const r = await enregistrerCle(nom.trim() || nomParDefaut());
+    if (r.ouverte) return onOuverte(); // première clé du compte : acceptée tout de suite
     await relire();
-    setMsg({ ok: true, t: 'Appareil enregistré. Il doit maintenant être approuvé.' });
+    setMsg({ ok: true, t: 'Appareil enregistré. Approuve-le depuis ton téléphone déjà relié.' });
   });
   const parCode = (e: FormEvent) => {
     e.preventDefault();
@@ -196,7 +198,7 @@ export function EcranPorte({ etat, onOuverte, onSortir }: { etat: EtatPorte; onO
             <p className="p-sub">
               {etat.approuves > 0
                 ? 'Demande l’entrée à ton téléphone déjà relié : une fenêtre s’y ouvrira.'
-                : 'Ton premier appareil doit être approuvé par l’administrateur de Nido.'}
+                : 'Touche « C’est approuvé, vérifier » ou utilise ton code.'}
               {code && ' Ou utilise ton code de double authentification.'}
             </p>
             {etat.approuves > 0 ? (
@@ -215,7 +217,7 @@ export function EcranPorte({ etat, onOuverte, onSortir }: { etat: EtatPorte; onO
             <p className="p-sub">
               {etat.approuves > 0
                 ? `Ton téléphone déjà relié va recevoir la demande. Il pourra ajouter la clé de cet appareil (${nomCle()}) ou l’autoriser cette fois seulement.`
-                : `Nido s’ouvrira ensuite avec ${nomCle()}. Ton premier appareil doit être approuvé une fois par l’administrateur.`}
+                : `Crée la clé de cet appareil : Nido s’ouvrira ensuite avec ${nomCle()}. Les appareils suivants s’ajouteront depuis celui-ci.`}
             </p>
             <label className="p-field">
               <span>Nom de l’appareil</span>
@@ -235,10 +237,10 @@ export function EcranPorte({ etat, onOuverte, onSortir }: { etat: EtatPorte; onO
           <>
             <h2>Nido est verrouillé</h2>
             <p className="p-sub">
-              Cet appareil ne propose ni Face ID ni Windows Hello.
+              Ce navigateur ne sait pas créer de clé. Ouvre Nido directement dans Safari ou Chrome (pas depuis une autre appli).
               {etat.approuves > 0
                 ? ' Demande l’entrée à ton téléphone déjà relié, cette fois seulement.'
-                : code ? ' Déverrouille avec ton code de double authentification.' : ' Active la double authentification depuis un autre appareil pour l’utiliser ici.'}
+                : code ? ' Ou déverrouille avec ton code de double authentification.' : ''}
             </p>
             {etat.approuves > 0 && (
               <>
@@ -408,7 +410,7 @@ export function AppareilsEnAttente() {
     <section className="p-card p-social-bloc p-appareils-admin">
       <h2>Appareils en attente</h2>
       <p className="p-muted p-petit">
-        Le premier appareil d’un compte passe par toi. Les suivants s’approuvent depuis le téléphone de la personne.
+        Chacun crée seul la clé de son premier appareil ; les suivants s’approuvent depuis son téléphone. Ici : les appareils en attente, si quelqu’un a perdu le sien.
       </p>
       {!liste.length && <p className="p-muted">Aucun appareil en attente.</p>}
       <ul className="p-appareils">

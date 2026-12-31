@@ -118,7 +118,7 @@ export const CLASSES: Classe[] = [
 export const CLASSE = Object.fromEntries(CLASSES.map((c) => [c.id, c])) as Record<ClasseId, Classe>
 
 /** Sorts des créatures. */
-const M = (id: string, nom: string, pa: number, portee: [number, number], effets: Effet[], plus: Partial<Sort> = {}): Sort => S(id, nom, 1, pa, portee, ['#777', 'griffe'], effets, plus, '')
+const M = (id: string, nom: string, pa: number, portee: [number, number], effets: Effet[], plus: Partial<Sort> = {}): Sort => S(id, nom, 1, pa, portee, ['#777777', 'griffe'], effets, plus, '')
 const SORTS_MONSTRES: Sort[] = [
   M('toupie', 'Pirouette', 3, [1, 1], [{ t: 'degats', e: 'air', v: [4, 6] }], { parTour: 2 }),
   M('pollen', 'Nuage de pollen', 3, [1, 4], [{ t: 'degats', e: 'air', v: [3, 5] }], { parTour: 2 }),

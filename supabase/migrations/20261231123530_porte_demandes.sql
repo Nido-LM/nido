@@ -3,7 +3,7 @@
 --   « Ajouter une clé »     : la clé du nouvel appareil est approuvée et il entre ;
 --   « Cette fois seulement »: il entre sans clé, 12 heures au plus (le verrou d'inactivité s'applique quand même) ;
 --   « Refuser ».
--- À appliquer APRÈS 20261225140000_porte_blindee.
+-- À appliquer APRÈS 20261231123435_porte_blindee.
 
 -- 1. Portes « cette fois seulement » : méthode temporaire et limite dure ---------------------------
 alter table public.nido_porte drop constraint if exists nido_porte_methode_check;
