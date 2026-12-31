@@ -4,13 +4,14 @@
 
 ## En cours
 
-- **Ambrelune redessiné en 2D** (demande de Max le 31/12) : style dessin animé original, interfaces mobile et PC séparées,
-  gestes du navigateur bloqués, écran d'accueil. Audit, guide de style et carte test (Place du Berceau) faits ; les 15 autres
-  cartes, 13 créatures et les icônes attendent la validation de Max.
+- **Ambrelune, icônes et chargement** : redessiner les icônes d'objets et de sorts, charger les images lieu par lieu avec une
+  barre de progression, retirer l'ancien rendu 3D.
 
 ## Mise en prod
 
-_(rien)_
+- **Ambrelune, l'univers prend vie** (PR 104, demandes de Max le 31/12) : tout est redessiné en 2D (16 lieux, habitants, créatures),
+  interfaces mobile et PC séparées, gestes du navigateur bloqués. 38 quêtes en 11 histoires originales, dialogues avec réponses au
+  choix dont les habitants se souviennent, carnet des histoires. Aucune migration.
 
 ## À faire
 

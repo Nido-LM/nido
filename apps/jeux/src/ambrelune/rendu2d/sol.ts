@@ -10,9 +10,10 @@ export const BORD: [number, number, number, number] = [-420, -300, LARGEUR + 840
 function flaques(c: Carte): [number, number, number][] {
   const l: [number, number, number][] = []
   for (let k = 0; k < CASES; k++) if (c.eau[k]) {
-    const a = px(k), b = py(k) * 2, r = Math.floor(k / COLS), sens = k % COLS === 0 ? [-1, 0] : k % COLS === COLS - 1 ? [1, 0] : r < 2 ? [0, -1] : r >= RANGS - 2 ? [0, 1] : null
+    const a = px(k), b = py(k) * 2, r = Math.floor(k / COLS), sens = [k % COLS === 0 ? -1 : k % COLS === COLS - 1 ? 1 : 0, r < 2 ? -1 : r >= RANGS - 2 ? 1 : 0]
     l.push([a, b, 44 + ((k * 7) % 5)])
-    if (sens) for (let i = 1; i < 13; i++) l.push([a + sens[0] * i * 36, b + sens[1] * i * 48, 50 + ((k + i) * 5) % 13])
+    // Au-delà des bords, et dans l'angle quand la case touche un coin.
+    for (let i = 0; i < (sens[0] ? 13 : 1); i++) for (let j = 0; j < (sens[1] ? 13 : 1); j++) if (i || j) l.push([a + sens[0] * i * 36, b + sens[1] * j * 48, 50 + ((k + i + j) * 5) % 13])
   }
   return l
 }

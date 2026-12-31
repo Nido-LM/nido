@@ -4,7 +4,7 @@ Ambrelune est un monde original : la lune s'est cassée et ses éclats d'ambre s
 Rien n'est repris d'un autre jeu : ni personnage, ni créature, ni décor, ni icône, ni interface, ni nom.
 Trois signatures reviennent partout : **l'ambre** (losanges, gouttes, lampes), **le croissant de lune** (portes, enseignes, phare) et **le bricolé** (toits de travers, rapiéçages, plantes qui grimpent).
 
-État : la Place du Berceau (`village`) est en 2D. Les autres cartes gardent l'ancien rendu 3D jusqu'à la validation de Max.
+État : style validé par Max le 31/12. Les 16 lieux et toutes les créatures sont en 2D ; l'ambiance de chaque lieu est dans `rendu2d/themes.ts`.
 
 ## Vue, échelles et lumière
 - Isométrique 2:1, angle fixe. Une case fait 80 × 40 px de carte. Le point d'appui d'un dessin est le centre de sa case, en `0, 0`.
@@ -62,5 +62,5 @@ Aucun générateur n'est utilisé : tout est dessiné par le code. Si on en pren
 
 ## Provisoire
 - Les icônes d'objets et de sorts sont les anciennes, à redessiner en production.
-- Une créature sans dessin 2D (invocation à l'entraînement) s'affiche avec son ancienne image 3D (`Timbre`).
+- L'ancien rendu 3D (`rendu3d/`, `Timbre`) ne sert plus à l'écran ; il reste à le retirer.
 - Les planches sont peintes au chargement. Les exporter en WebP et charger par zone se fera à l'intégration.

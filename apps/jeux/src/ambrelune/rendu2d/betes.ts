@@ -1,5 +1,6 @@
 import { ovale, ton, type Ctx } from '../rendu/trait'
 import type { Membre, Vue } from './perso'
+import { BETES_PLUS } from './betes2'
 import { BRUN, lueur, dans, piece, plein, trait } from './pinceau'
 
 const oeil = (x: Ctx, a: number, b: number, r: number, iris: string) => { piece(x, ovale(a, b, r, r * 1.15), '#fff8e6', { o: 1.6, clair: 0 }); plein(x, ovale(a + r * 0.28, b + 0.8, r * 0.58, r * 0.72), iris); plein(x, ovale(a + r * 0.36, b + 1, r * 0.32, r * 0.46), '#2e1a22'); plein(x, ovale(a + r * 0.08, b - r * 0.3, r * 0.2), '#fff') }
@@ -33,4 +34,4 @@ const mannequin = (vue: Vue): Membre[] => [
     if (vue === 'face') { trait(x, 'M-9 -21 l6 6 M-3 -21 l-6 6', BRUN, 2.4); piece(x, ovale(8, -18, 4.2), '#3f8a86', { o: 1.4 }); trait(x, 'M-7 -8 Q1 -2 10 -9 M-4 -9 v4 M1 -7.6 v4 M6 -9 v4', BRUN, 1.7) }
     piece(x, 'M-6 2 Q0 -3 7 2 L10 8 L-9 8 Z', '#c8402f', { o: 1.6 }); piece(x, 'M-28 -25 C-14 -33 14 -34 30 -27 C18 -21 -16 -19 -28 -25 Z', '#6d4f8a'); piece(x, 'M-13 -28 C-11 -40 -2 -44 13 -51 C10 -42 14 -36 14 -29 Q0 -24 -13 -28 Z', '#6d4f8a', { o: 3 }); lueur(x, 13, -50, 8, '#ffc84a', 0.5); piece(x, ovale(13, -50, 3), '#f7a928', { o: 1 }) } },
 ]
-export const BETES: Record<string, (v: Vue) => Membre[]> = { toupin, mannequin }
+export const BETES: Record<string, (v: Vue) => Membre[]> = { toupin, mannequin, ...BETES_PLUS }

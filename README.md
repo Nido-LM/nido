@@ -268,8 +268,8 @@ Détail et limites des marques : [Nido Connect](apps/connect/README.md).
 - **Échecs**, seul contre l’ordinateur (quatre forces) ou contre un ami, avec ou sans pendule.
 - **Tarot** contre l’ordinateur, à 3, 4 ou 5 joueurs : règles adaptées, quatre forces, table en paysage, points de
   chaque camp, 30 secondes pour jouer (réglable), adversaires inventés tirés au sort.
-- **Ambrelune**, un jeu de rôle original en 3D : combats au tour par tour sur une grille, quatre classes, quêtes, butin, métiers
-  et un donjon, seul ou à deux. Une boussole montre la route des quêtes, un épouvantail sert à essayer ses attaques, un mode
+- **Ambrelune**, un jeu de rôle original dessiné en 2D : combats au tour par tour sur une grille, quatre classes, butin, métiers
+  et un donjon, seul ou à deux. Onze histoires à suivre, avec des dialogues à choix et des habitants qui s’en souviennent. Une boussole montre la route des quêtes, un épouvantail sert à essayer ses attaques, un mode
   tactique épure la carte en combat. Le personnage suit le compte.
 - **Jeux favoris** en haut de l’accueil, choisis avec le « + » vert.
 - **Notre nid** : un jeu de vie à deux. Chacun crée son personnage, puis on s’occupe de ses besoins, de son métier, de la
@@ -393,16 +393,15 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Nido Connect](docs/taches/connect.md) | · | 1 | 6 | 7 |
 | [Nido Drive (les fichiers sur la tour)](docs/taches/drive.md) | · | 1 | 6 | · |
 | [Nido IA (discuter avec des agents qui se relaient)](docs/taches/ia.md) | · | 3 | 5 | · |
-| [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | 1 | · | 8 | 18 |
-| **Total** | **1** | **7** | **85** | **127** |
+| [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | 1 | 1 | 8 | 18 |
+| **Total** | **1** | **8** | **85** | **127** |
 
 ### 🔨 En cours
 
 **Nido Jeux (jeux à deux)**
 
-- **Ambrelune redessiné en 2D** (demande de Max le 31/12) : style dessin animé original, interfaces mobile et PC séparées,
-  gestes du navigateur bloqués, écran d'accueil. Audit, guide de style et carte test (Place du Berceau) faits ; les 15 autres
-  cartes, 13 créatures et les icônes attendent la validation de Max.
+- **Ambrelune, icônes et chargement** : redessiner les icônes d'objets et de sorts, charger les images lieu par lieu avec une
+  barre de progression, retirer l'ancien rendu 3D.
 
 ### 🚀 Mise en prod
 
@@ -437,6 +436,12 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
   En ligne le 26/12 ; reste à relancer la commande sur la tour, puis à relier l’iPhone et le PC.
 - **Une branche pour OpenCode** (demande de Max, 26/12) : tout ce qu’il modifie arrive tout seul sur la branche `opencode`, avec une
   pull request à fusionner ensemble. Sans clé GitHub dans la cage, ni Homy, ni `main`. Prêt, pas fusionné ; ensuite, relancer la commande sur la tour.
+
+**Nido Jeux (jeux à deux)**
+
+- **Ambrelune, l'univers prend vie** (PR 104, demandes de Max le 31/12) : tout est redessiné en 2D (16 lieux, habitants, créatures),
+  interfaces mobile et PC séparées, gestes du navigateur bloqués. 38 quêtes en 11 histoires originales, dialogues avec réponses au
+  choix dont les habitants se souviennent, carnet des histoires. Aucune migration.
 
 ### 📋 À faire
 

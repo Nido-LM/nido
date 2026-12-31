@@ -39,8 +39,27 @@ function humain(p: Pose, t: number, arme: string): Os {
   o.brasP = [bp[0]]; o.avantP = [bp[1]]; o.arme = [bp[2]]; o.brasL = [bl[0]]; o.avantL = [bl[1]]
   return o
 }
+/** Toutes les autres : on respire, on se dandine, on prend son élan. Celles qui flottent n'ont pas de pas. */
+const FLOTTE = new Set(['lumiole', 'cailloutin']), GELEE = new Set(['nenuflan', 'gobulle', 'bourgeon']), GROS = new Set(['avalelune', 'souchard'])
+function vivant(id: string, p: Pose, t: number): Os {
+  const o: Os = {}, lent = GROS.has(id) ? 0.6 : 1, s = Math.sin(t * 2.6 * lent), l = FLOTTE.has(id) ? Math.sin(t * 2.2) * 4 - (id === 'lumiole' ? 8 : 0) : 0, g = GELEE.has(id) ? 0.045 : 0.018, pas = p.pas, m = pas === null ? 0 : Math.sin(pas), saut = pas === null ? 0 : Math.abs(Math.cos(pas))
+  o.corps = [m * 0.05, 0, l - saut * (GELEE.has(id) ? 9 : 3.4), 1 + s * g, 1 - s * g]; o.tete = [Math.sin(t * 2.6 * lent - 0.8) * 0.035 - m * 0.03, 0, id === 'cailloutin' ? l * 1.3 - saut * 3 : s * 0.5]
+  o.patteG = [m * 0.5, 0, id === 'cailloutin' ? l * 0.2 : -Math.max(0, m) * 3]; o.patteD = [-m * 0.5, 0, id === 'cailloutin' ? l * 0.3 : -Math.max(0, -m) * 3]
+  o.brasG = [0.08 * s + m * 0.4, 0, id === 'cailloutin' ? Math.sin(t * 2.2 - 0.6) * 5 : 0]; o.brasD = [-0.08 * s + m * 0.35, 0, id === 'cailloutin' ? Math.sin(t * 2.2 - 1.2) * 5 : 0]
+  const bat = id === 'lumiole' ? Math.sin(t * 26) * 0.42 : s * 0.06 + saut * 0.5; o.aileG = [bat]; o.aileD = [-bat]; o.plume = [Math.sin(t * 2.6 - 1.2) * 0.08 + m * 0.12]; o.queue = [Math.sin(t * 2.6 - 1) * 0.03, 0, 0, 1 + s * 0.02]
+  const corps = (r: number, x: number, y: number, sx: number, sy: number) => { const [a, b, c, d = 1, e = 1] = o.corps; o.corps = [a + r, (b ?? 0) + x, (c ?? 0) + y, d * sx, e * sy]; if (id === 'cailloutin') o.tete = [r, x * 1.2, (o.tete[2] ?? 0) + y] }
+  if (p.joie) corps(0, 0, -Math.abs(Math.sin(t * 7)) * 9, 1, 1)
+  if (p.coup > 0) {
+    if (p.geste === 'magie' || p.geste === 'tir') { const [a, r] = suivre(p.coup, [[0, 0, 0], [0.4, 1, -0.16], [0.56, 1, 0.2], [1, 0, 0]]); corps(r, 0, -7 * a, 1 - 0.06 * a, 1 + 0.1 * a); o.brasG = [1.9 * a]; o.brasD = [-1.9 * a]; o.aileG = [bat + 0.7 * a]; o.aileD = [-bat - 0.7 * a]; o.plume = [-r * 1.6] } else {
+      const [r, x, y, e, b] = suivre(p.coup, [[0, 0, 0, 0, 1, 0], [0.34, -0.24, -10, 3, 0.86, -1.7], [0.5, 0.3, 24, -6, 1.08, 0.9], [0.68, 0.14, 13, 0, 0.96, 0.5], [1, 0, 0, 0, 1, 0]]); corps(r, x, y, 2 - e, e); o.brasD = [b]; o.brasG = [-b * 0.5]; o.tete = [r * 0.5, id === 'cailloutin' ? x : 0, o.tete[2] ?? 0]; o.plume = [-r]; o.patteG = [-r * 1.2, x * 0.4]; o.patteD = [r * 1.2, x * 0.6]
+    }
+  }
+  if (p.touche > 0) { const q = Math.sin(p.touche * Math.PI); corps(-0.24 * q, -7 * q, 0, 1 + 0.12 * q, 1 - 0.14 * q); o.tete = [-0.2 * q, 0, o.tete[2] ?? 0]; o.brasG = [1.3 * q]; o.brasD = [-1.3 * q]; o.plume = [0.5 * q] }
+  return o
+}
 function bete(id: string, p: Pose, t: number): Os {
   if (id === 'mannequin') { const q = p.touche; return { corps: [Math.sin(q * 20) * q * 0.3 + Math.sin(t) * 0.012], tete: [Math.sin(q * 20 - 1) * q * 0.4 + Math.sin(t * 1.3) * 0.03] } }
+  if (id !== 'toupin') return vivant(id, p, t)
   const vif = p.pas !== null ? 1 : 0, s = Math.sin(t * 3), b = vif ? Math.abs(Math.sin(p.pas!)) : 0, o: Os = {}
   // Une toupie ne se tient jamais droite : elle penche, tourne et rattrape.
   o.pied = [Math.sin(t * 2.2) * 0.1 + vif * 0.12, 0, -b * 7]; o.corps = [Math.sin(t * 2.2 - 0.5) * 0.07 + vif * 0.14, 0, s * 1.2 - b * 9, 1 + s * 0.018, 1 - s * 0.018]
@@ -92,6 +111,8 @@ export class Timbre {
   poser(lot: Lot, x: number, y: number, taille: number, gauche: boolean, _dos: boolean, _t: number, p: Pose, alpha = 1) { lot.poser(this.i ?? this.ombre, pose(x, y - (p.pas !== null ? Math.abs(Math.sin(p.pas)) * 6 : 0), p.touche * -0.3, gauche ? -taille : taille, taille), alpha) }
 }
 
+/** Où viser pour un portrait : [hauteur du centre, demi-côté]. */
+const CADRES: Record<string, [number, number]> = { toupin: [-44, 50], pollinette: [-45, 54], epilou: [-34, 50], radichef: [-46, 58], radinette: [-36, 48], gobulle: [-32, 48], nenuflan: [-30, 46], lumiole: [-56, 60], souchard: [-46, 58], cailloutin: [-40, 54], ventrillon: [-46, 58], taupinot: [-38, 52], avalelune: [-60, 80], bourgeon: [-36, 48] }
 let tireur: Atlas | null = null
 const tirages = new Map<string, string>()
 export const sait2D = (m: Modele) => m.g === 'perso' || m.id in BETES
@@ -102,7 +123,7 @@ export function portrait2D(m: Modele, cle: string, cadre: 'pied' | 'buste', tail
   const a = (tireur ??= new Atlas()), c = document.createElement('canvas'), x = c.getContext('2d')!, buste = cadre === 'buste'
   c.width = c.height = taille
   const enfant = m.g === 'perso' && m.a.age === 'enfant', armes = m.g === 'perso' && !!m.a.classe
-  const [cx, cy, r] = m.g === 'perso' ? (buste ? [2, enfant ? -62 : -78, 29] : [armes ? -10 : 0, -54, armes ? 66 : 62]) : m.id === 'toupin' ? [4, -44, buste ? 38 : 50] : buste ? [0, -78, 34] : [0, -56, 64]
+  const [cx, cy, r] = m.g === 'perso' ? (buste ? [2, enfant ? -62 : -78, 29] : [armes ? -10 : 0, -54, armes ? 66 : 62]) : m.id in CADRES ? [4, CADRES[m.id][0], CADRES[m.id][1] * (buste ? 0.8 : 1)] : buste ? [0, -78, 34] : [0, -56, 64]
   const lot = { poser: (i: Image2, q: Aff, al = 1) => { x.globalAlpha = al; const e = taille / (r * 2); x.setTransform(e * q[0], e * q[1], e * q[2], e * q[3], e * (q[4] - cx + r), e * (q[5] - cy + r)); a.copier(x, i) } } as unknown as Lot
   const sansArme: Modele = buste && m.g === 'perso' ? { g: 'perso', a: { ...m.a, arme: undefined } } : m
   new Pantin2(a, sansArme, (buste ? 'b' : '') + cle, buste).poser(lot, 0, 0, 1, false, false, 0.4, { t: 0, pas: null, coup: 0, touche: 0 })
