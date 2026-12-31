@@ -563,7 +563,8 @@
   }
 
   function surveillerPorte() {
-    if (passive || !session()) return;
+    // Homy (appli de Léa) reste hors de la porte tant que Léa n'a pas validé ce changement.
+    if (passive || !session() || appId === 'homy') return;
     porteRpc('nido_porte_delai').then(function (d) {
       if (typeof d === 'number') porte.delai = d;
     }, function () {});
