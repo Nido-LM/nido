@@ -377,10 +377,10 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 
 | Liste | 🔨 En cours | 🚀 Mise en prod | 📋 À faire | ✅ Terminé |
 | --- | :-: | :-: | :-: | :-: |
-| [Portail et Nido Core](docs/taches/portail.md) | · | 5 | 9 | 24 |
+| [Portail et Nido Core](docs/taches/portail.md) | · | 2 | 10 | 28 |
 | [dIAy (menuiserie)](docs/taches/diay.md) | · | 1 | 13 | 20 |
 | [Auto dIAg (auto et moto)](docs/taches/auto-diag.md) | · | · | 2 | 11 |
-| [Parley (anglais)](docs/taches/parley.md) | · | 1 | 4 | 7 |
+| [Parley (anglais)](docs/taches/parley.md) | · | · | 4 | 8 |
 | [Nido Loisirs (balades moto)](docs/taches/loisirs.md) | · | · | 6 | 7 |
 | [Nido Recettes](docs/taches/recettes.md) | · | · | 5 | 6 |
 | [Nido Courses](docs/taches/courses.md) | · | · | 5 | 4 |
@@ -391,7 +391,7 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Nido Drive (les fichiers sur la tour)](docs/taches/drive.md) | · | 1 | 6 | · |
 | [Nido IA (discuter avec des agents qui se relaient)](docs/taches/ia.md) | · | 3 | 5 | · |
 | [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 1 | 5 | 16 |
-| **Total** | **0** | **13** | **81** | **119** |
+| **Total** | **0** | **9** | **82** | **124** |
 
 ### 🔨 En cours
 
@@ -401,21 +401,18 @@ _Rien pour l’instant._
 
 **Portail et Nido Core**
 
-- **Mode iPhone dans tout Nido, sauf Homy** (demande de Max, 30/12) : le réglage Réglages › Apparence › Mode iPhone vaut
-  pour le portail (couleurs système d’iOS, listes groupées, grands titres, boutons en pilule, onglets segmentés) et pour
-  les sous-applis par le kit commun (`data-style="iphone"` sur `<html>`, jetons `--a-*`, cartes, boutons, onglets, barre).
-  Désactivé : rien ne change. Plus fluide partout : fondu entre les applis (View Transitions), pas de flash au toucher.
-  Homy : ni style ni transition (SANS_STYLE dans kit.js). Pas de migration.
-- **Dossiers façon iPhone et alertes d’adresses inconnues** (demande de Max, 30/12) : en affichage iPhone, un dossier
-  s’ouvre par-dessus l’accueil (fond flouté, grandes icônes). Console admin › Alertes IP : connexions et visites de
-  l’accueil depuis une adresse inconnue, adresses connues, bannissement 7 jours. Migration `20261230010000_portail_alertes_ip`.
-- **Applis rangées à son goût et option « Affichage iPhone »** (demande de Max, 29/12) : l’accueil actuel reste par défaut,
-  avec un bouton Ranger (flèches pour déplacer applis et regroupements) ; applis à mettre dans mon menu (appui long ou
-  Réglages › Mes applis) ; option Réglages › Apparence › Affichage iPhone pour l’accueil à icônes, dossiers, dock et mode
-  Modifier. Suit le compte sur tous les appareils. Homy : seule sa vignette change d’aspect en affichage iPhone. Pas de migration.
-- **« Ne plus demander » sur les rappels** (demande de Max, 25/12) : la fenêtre « Donne une IA à tes applis » et, dans
-  Parley, les cartes « Ajoute ta clé Gemini » et « Changer de niveau » ont un bouton « Ne plus demander ». Le choix suit
-  le compte sur tous les appareils et se réaffiche dans Réglages › Notifications › Rappels masqués. Pas de migration.
+- **Porte blindée** (demande de Max, 25/12, après l'audit de sécurité) : mot de passe + clé de l'appareil (Face ID, Touch ID,
+  Windows Hello) ou code frais en secours, nouvel appareil approuvé depuis un appareil déjà approuvé (premier appareil par
+  l'admin), verrou après 5 min sans activité (réglable) et 30 s en arrière-plan, vérifié par la base (garde de l'API,
+  règle restrictive sur les tables, fichiers de Documents) et par ia-relais, parley-ai et recettes-tiktok. Réglages ›
+  Sécurité, Admin › Inscriptions. Pour la mise en ligne, dans l'ordre : 1) migration `20261225140000_porte_blindee` ;
+  2) déployer la fonction `porte` (verify_jwt) et redéployer ia-relais, parley-ai, recettes-tiktok ; 3) fusion. Puis Max
+  enregistre son iPhone (approuvé avec son code), et approuve le premier appareil de Léa dans Admin › Inscriptions.
+  Hors périmètre : Homy (à voir avec Léa) et Banque.
+  **Suite (demande de Max, 31/12)** : Face ID se lance tout seul sur un appareil déjà accepté ; un nouvel appareil
+  « demande à mon téléphone » : le téléphone relié voit une fenêtre (numéro à comparer, appareil, adresse) avec
+  « Ajouter une clé », « Cette fois seulement » (12 h au plus, verrou d'inactivité compris) ou « Refuser ». Migration
+  `20261231120000_porte_demandes`, à appliquer juste après celle de la porte.
 - **Onglet Serveur** (demande de Max, 23/12) : état et commandes de la tour, vue complète pour l'admin, vue simple pour Léa,
   alerte si la tour s'allume sans demande (PR 68, migration `20261223214903_serveur` appliquée). Reste : lancer sur la tour la
   commande affichée par l'onglet, donner l'accès simple à Léa, essayer l'alerte. Mode d'emploi : `docs/serveur.md`.
@@ -423,11 +420,6 @@ _Rien pour l’instant._
 **dIAy (menuiserie)**
 
 - Mansarde vers l'arrière (pente du mur du fond), crayon sur la vue de face (glisser les étagères, toucher une cote pour la changer), panneau « Arrondis » (portes, tiroirs, côtés, dessus, étagères, arêtes), sections repliables et écran Conception réordonné : PR 60 prête, à fusionner
-
-**Parley (anglais)**
-
-- **« Ne plus demander »** (demande de Max, 25/12) : sur les cartes « Ajoute ta clé Gemini » et « Changer de niveau ».
-  Choix gardé dans les réglages du compte Nido, réversible dans Nido › Réglages › Notifications.
 
 **Nido Connect**
 
@@ -459,7 +451,7 @@ _Rien pour l’instant._
 ### 📋 À faire
 
 <details>
-<summary><b>Portail et Nido Core</b> · 9</summary>
+<summary><b>Portail et Nido Core</b> · 10</summary>
 
 - **Serveur : allumer à distance** : acheter la prise Shelly Plug M Gen3, la régler dans l'onglet, déployer l'Edge Function
   `serveur-prise` et l'essayer pour de vrai (testée seulement avec une fausse prise).
@@ -468,7 +460,11 @@ _Rien pour l’instant._
 - **Wizz façon MSN** (demande de Max, 23/12, mis de côté par Max le même soir) : bouton dans la discussion, écran de l'ami
   qui tremble, bourdonnement synthétisé ou son choisi sur l'appareil, un wizz toutes les 15 s au plus. Le code est prêt
   et gardé hors du dépôt (`portail/wizz-mis-de-cote.bundle` dans les fichiers du projet, commit `fa0f506`).
-- **Admin : passkey à la place du code de double auth** (empreinte, Face ID, Windows Hello). Vérifier d'abord que c'est gratuit sur Supabase (Authentication › Passkeys, expérimental, supabase-js ≥ 2.105).
+- **Porte blindée, suite** : mettre les données de Homy derrière la porte (accord de Léa nécessaire) ; Banque sans 2e
+  connexion (porte + coffre Face ID) ; la porte dans l'appli Mac (WKWebView sans Face ID : code en attendant) ; codes de
+  secours imprimables pour un compte sans double auth.
+- **Porte : demande sur le téléphone même Nido fermé** (Web Push, voir ligne suivante) et **clé dans l'APK Android**
+  (activer WebAuthn dans la WebView de l'appli et publier le fichier de liaison `assetlinks.json` sur le site).
 - **Notifications appli fermée (Web Push)** : recevoir les messages et invitations même quand Nido est fermé (PC, Android,
   iPhone avec Nido sur l'écran d'accueil). Gratuit : clés VAPID, table des abonnements, Edge Function qui envoie, déclenchée
   par la base. Demande un clic de Max (secret + migration).

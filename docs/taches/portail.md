@@ -8,25 +8,18 @@ _(rien)_
 
 ## Mise en prod
 
-- **Mode iPhone dans tout Nido, sauf Homy** (demande de Max, 30/12) : le réglage Réglages › Apparence › Mode iPhone vaut
-  pour le portail (couleurs système d’iOS, listes groupées, grands titres, boutons en pilule, onglets segmentés) et pour
-  les sous-applis par le kit commun (`data-style="iphone"` sur `<html>`, jetons `--a-*`, cartes, boutons, onglets, barre).
-  Désactivé : rien ne change. Plus fluide partout : fondu entre les applis (View Transitions), pas de flash au toucher.
-  Homy : ni style ni transition (SANS_STYLE dans kit.js). Pas de migration.
-
-- **Dossiers façon iPhone et alertes d’adresses inconnues** (demande de Max, 30/12) : en affichage iPhone, un dossier
-  s’ouvre par-dessus l’accueil (fond flouté, grandes icônes). Console admin › Alertes IP : connexions et visites de
-  l’accueil depuis une adresse inconnue, adresses connues, bannissement 7 jours. Migration `20261230010000_portail_alertes_ip`.
-
-- **Applis rangées à son goût et option « Affichage iPhone »** (demande de Max, 29/12) : l’accueil actuel reste par défaut,
-  avec un bouton Ranger (flèches pour déplacer applis et regroupements) ; applis à mettre dans mon menu (appui long ou
-  Réglages › Mes applis) ; option Réglages › Apparence › Affichage iPhone pour l’accueil à icônes, dossiers, dock et mode
-  Modifier. Suit le compte sur tous les appareils. Homy : seule sa vignette change d’aspect en affichage iPhone. Pas de migration.
-
-- **« Ne plus demander » sur les rappels** (demande de Max, 25/12) : la fenêtre « Donne une IA à tes applis » et, dans
-  Parley, les cartes « Ajoute ta clé Gemini » et « Changer de niveau » ont un bouton « Ne plus demander ». Le choix suit
-  le compte sur tous les appareils et se réaffiche dans Réglages › Notifications › Rappels masqués. Pas de migration.
-
+- **Porte blindée** (demande de Max, 25/12, après l'audit de sécurité) : mot de passe + clé de l'appareil (Face ID, Touch ID,
+  Windows Hello) ou code frais en secours, nouvel appareil approuvé depuis un appareil déjà approuvé (premier appareil par
+  l'admin), verrou après 5 min sans activité (réglable) et 30 s en arrière-plan, vérifié par la base (garde de l'API,
+  règle restrictive sur les tables, fichiers de Documents) et par ia-relais, parley-ai et recettes-tiktok. Réglages ›
+  Sécurité, Admin › Inscriptions. Pour la mise en ligne, dans l'ordre : 1) migration `20261225140000_porte_blindee` ;
+  2) déployer la fonction `porte` (verify_jwt) et redéployer ia-relais, parley-ai, recettes-tiktok ; 3) fusion. Puis Max
+  enregistre son iPhone (approuvé avec son code), et approuve le premier appareil de Léa dans Admin › Inscriptions.
+  Hors périmètre : Homy (à voir avec Léa) et Banque.
+  **Suite (demande de Max, 31/12)** : Face ID se lance tout seul sur un appareil déjà accepté ; un nouvel appareil
+  « demande à mon téléphone » : le téléphone relié voit une fenêtre (numéro à comparer, appareil, adresse) avec
+  « Ajouter une clé », « Cette fois seulement » (12 h au plus, verrou d'inactivité compris) ou « Refuser ». Migration
+  `20261231120000_porte_demandes`, à appliquer juste après celle de la porte.
 - **Onglet Serveur** (demande de Max, 23/12) : état et commandes de la tour, vue complète pour l'admin, vue simple pour Léa,
   alerte si la tour s'allume sans demande (PR 68, migration `20261223214903_serveur` appliquée). Reste : lancer sur la tour la
   commande affichée par l'onglet, donner l'accès simple à Léa, essayer l'alerte. Mode d'emploi : `docs/serveur.md`.
@@ -42,7 +35,11 @@ _(rien)_
   qui tremble, bourdonnement synthétisé ou son choisi sur l'appareil, un wizz toutes les 15 s au plus. Le code est prêt
   et gardé hors du dépôt (`portail/wizz-mis-de-cote.bundle` dans les fichiers du projet, commit `fa0f506`).
 
-- **Admin : passkey à la place du code de double auth** (empreinte, Face ID, Windows Hello). Vérifier d'abord que c'est gratuit sur Supabase (Authentication › Passkeys, expérimental, supabase-js ≥ 2.105).
+- **Porte blindée, suite** : mettre les données de Homy derrière la porte (accord de Léa nécessaire) ; Banque sans 2e
+  connexion (porte + coffre Face ID) ; la porte dans l'appli Mac (WKWebView sans Face ID : code en attendant) ; codes de
+  secours imprimables pour un compte sans double auth.
+- **Porte : demande sur le téléphone même Nido fermé** (Web Push, voir ligne suivante) et **clé dans l'APK Android**
+  (activer WebAuthn dans la WebView de l'appli et publier le fichier de liaison `assetlinks.json` sur le site).
 - **Notifications appli fermée (Web Push)** : recevoir les messages et invitations même quand Nido est fermé (PC, Android,
   iPhone avec Nido sur l'écran d'accueil). Gratuit : clés VAPID, table des abonnements, Edge Function qui envoie, déclenchée
   par la base. Demande un clic de Max (secret + migration).
@@ -56,6 +53,21 @@ _(rien)_
 
 ## Terminé
 
+- **Mode iPhone dans tout Nido, sauf Homy** (demande de Max, en ligne le 30/12) : le réglage Réglages › Apparence › Mode iPhone vaut
+  pour le portail (couleurs système d’iOS, listes groupées, grands titres, boutons en pilule, onglets segmentés) et pour
+  les sous-applis par le kit commun (`data-style="iphone"` sur `<html>`, jetons `--a-*`, cartes, boutons, onglets, barre).
+  Désactivé : rien ne change. Plus fluide partout : fondu entre les applis (View Transitions), pas de flash au toucher.
+  Homy : ni style ni transition (SANS_STYLE dans kit.js). Pas de migration.
+- **Dossiers façon iPhone et alertes d’adresses inconnues** (demande de Max, en ligne le 30/12) : en affichage iPhone, un dossier
+  s’ouvre par-dessus l’accueil (fond flouté, grandes icônes). Console admin › Alertes IP : connexions et visites de
+  l’accueil depuis une adresse inconnue, adresses connues, bannissement 7 jours. Migration `20261230010000_portail_alertes_ip`.
+- **Applis rangées à son goût et option « Affichage iPhone »** (demande de Max, PR 93, en ligne le 30/12) : l’accueil actuel reste par défaut,
+  avec un bouton Ranger (flèches pour déplacer applis et regroupements) ; applis à mettre dans mon menu (appui long ou
+  Réglages › Mes applis) ; option Réglages › Apparence › Affichage iPhone pour l’accueil à icônes, dossiers, dock et mode
+  Modifier. Suit le compte sur tous les appareils. Homy : seule sa vignette change d’aspect en affichage iPhone. Pas de migration.
+- **« Ne plus demander » sur les rappels** (demande de Max, PR 80, en ligne le 25/12) : la fenêtre « Donne une IA à tes applis » et, dans
+  Parley, les cartes « Ajoute ta clé Gemini » et « Changer de niveau » ont un bouton « Ne plus demander ». Le choix suit
+  le compte sur tous les appareils et se réaffiche dans Réglages › Notifications › Rappels masqués. Pas de migration.
 - **Publication des logiciels PC et Mac réparée** (dIAy et Auto dIAg, PR 85) : la fonction `publier-logiciel` attendait
   l'ancien nom du dépôt ; elle accepte maintenant `Nido-LM/nido`. « Run workflow » sur `main` publie aussi, utile quand
   GitHub manque de machines Mac et annule la fabrication.
