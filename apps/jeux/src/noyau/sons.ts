@@ -6,11 +6,11 @@ import { useEffect, useSyncExternalStore } from 'react'
  */
 export type Son =
   | 'clic' | 'bon' | 'faux' | 'gagne' | 'perdu' | 'depart' | 'saut' | 'portail' | 'pelote' | 'chute' | 'pas' | 'plaque' | 'poser' | 'cloche' | 'mot' | 'tic'
-export type Ambiance = 'douce' | 'pressee'
+export type Ambiance = 'douce' | 'pressee' | 'balade' | 'duel' | 'terrier'
 type Reglages = { son: boolean; musique: boolean }
 
 /** Une note : [fréquence en Hz, début en s, durée en s, volume, timbre, fréquence d'arrivée]. */
-type Note = [f: number, debut: number, duree: number, volume: number, timbre?: OscillatorType, vers?: number]
+export type Note = [f: number, debut: number, duree: number, volume: number, timbre?: OscillatorType, vers?: number]
 export const SONS: Record<Son, Note[]> = {
   clic: [[660, 0, 0.05, 0.1]],
   bon: [[660, 0, 0.12, 0.16, 'triangle'], [990, 0.09, 0.22, 0.16, 'triangle']],
@@ -91,14 +91,23 @@ export function jouer(s: Son) {
   for (const n of SONS[s]) sonner(n, ctx.currentTime, ctx.destination)
 }
 
+/** Un son fourni par un jeu, note par note. */
+export function bruiter(l: Note[]) {
+  if (!reglages.son || ctx?.state !== 'running') return
+  for (const n of l) sonner(n, ctx.currentTime, ctx.destination)
+}
+
 /* ---------- Musique : une petite boucle d'accords égrenés, un peu différente à chaque tour ---------- */
 const hz = (demiTons: number) => 220 * 2 ** (demiTons / 12)
 /** Demi-tons au-dessus du la 220 : fa, do, sol, la mineur. */
 const ACCORDS: Record<Ambiance, number[][]> = {
   douce: [[-4, 0, 3, 8], [3, 7, 10, 15], [-2, 2, 5, 10], [0, 3, 7, 12]],
   pressee: [[0, 3, 7, 12], [-4, 0, 3, 8], [-2, 2, 5, 10], [-5, -1, 2, 7]],
+  balade: [[-2, 2, 5, 9], [1, 5, 8, 13], [-7, 0, 3, 5], [-4, 1, 5, 8]],
+  duel: [[-7, 0, 5, 8], [-9, -2, 3, 6], [-11, -4, 1, 5], [-5, -2, 1, 7]],
+  terrier: [[-9, -2, 1, 6], [-8, -3, 0, 4], [-9, -2, 1, 6], [-13, -6, -1, 3]],
 }
-const PAS: Record<Ambiance, number> = { douce: 0.34, pressee: 0.2 }
+const PAS: Record<Ambiance, number> = { douce: 0.34, pressee: 0.2, balade: 0.3, duel: 0.17, terrier: 0.42 }
 const MOTIF = [0, 2, 1, 3, 2, 1, 3, 2]
 
 let voulue: Ambiance | null = null

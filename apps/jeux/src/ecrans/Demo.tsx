@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import type { Etat } from '../jeux/nid/logique'
 import type { SouvenirDate } from '../jeux/nid/Vue'
 import type { LigneBilan, Partenaire } from '../lib/salons'
@@ -11,9 +11,10 @@ import type { SourceQuestions } from './Questions'
 import { Salon } from './Salon'
 import { Tarot } from './Tarot'
 
+const Ambrelune = lazy(() => import('../ambrelune/ui/Ambrelune').then((m) => ({ default: m.Ambrelune })))
 /**
  * Essai en local sans serveur (npm run dev), dans deux onglets du même navigateur :
- *   /jeux/?demo=hote   et   /jeux/?demo=invite     (&retard=80 simule la latence d'internet, &accueil pour la page d'accueil, &seul pour les échecs contre l'ordinateur, &tarot pour le tarot, &nid pour Notre nid)
+ *   /jeux/?demo=hote   et   /jeux/?demo=invite     (&retard=80 simule la latence d'internet, &accueil pour la page d'accueil, &seul pour les échecs contre l'ordinateur, &tarot pour le tarot, &nid pour Notre nid, &ambre pour Ambrelune)
  * Absent de la version en ligne.
  */
 const GENS: Partenaire[] = [
@@ -36,6 +37,8 @@ export function Demo() {
   const [tarot, setTarot] = useState(q.has('tarot'))
   const [nid, setNid] = useState(q.has('nid'))
   const salon = q.get('salon') ?? 'demo'
+  const [ambre, setAmbre] = useState(q.has('ambre'))
+  if (ambre) return <Suspense><Ambrelune uid={hote ? 'demo-hote' : 'demo-invite'} admin ami={q.has('seul') ? undefined : { nom: hote ? 'Léa' : 'Max', reseau: () => reseauLocal(`${salon}:ambre`, hote ? 'hote' : 'invite', Number(q.get('retard')) || 0) }} quitter={() => { setAmbre(false); setAccueil(true) }} /></Suspense>
   if (tarot) return <Tarot nom="Max" avatar="🦊" quitter={() => { setTarot(false); setAccueil(true) }} />
   if (seul) return <Echecs nom="Max" quitter={() => { setSeul(false); setAccueil(true) }} />
   const [moiNom, luiNom] = hote ? ['Max', 'Léa'] : ['Léa', 'Max']
@@ -55,7 +58,7 @@ export function Demo() {
         }}
         album={async () => JSON.parse(localStorage.getItem(cleAlbum) ?? '[]')} inviter={async () => {}} arrive={() => {}} quitter={() => { setNid(false); setAccueil(true) }} />
     )
-  if (accueil) return <VueAccueil favoris={favoris} changerFavoris={(l) => { setFavoris(l); localStorage.setItem(CLE_F, JSON.stringify(l)) }} nids={lireNid() ? [{ salon, autre: 'l', nom: luiNom, avatar: '🦊', minute: lireNid()!.minute, maj_le: '' }] : []} nid={() => setNid(true)} gens={GENS} erreur={null} jouer={async (_a, j) => { setAccueil(false); setNid(j === 'nid') }} seul={(j) => (j === 'tarot' ? setTarot(true) : setSeul(true))} decliner={async () => {}} />
+  if (accueil) return <VueAccueil favoris={favoris} changerFavoris={(l) => { setFavoris(l); localStorage.setItem(CLE_F, JSON.stringify(l)) }} nids={lireNid() ? [{ salon, autre: 'l', nom: luiNom, avatar: '🦊', minute: lireNid()!.minute, maj_le: '' }] : []} nid={() => setNid(true)} gens={GENS} erreur={null} jouer={async (_a, j) => { setAccueil(false); if (j === 'ambre') setAmbre(true); else setNid(j === 'nid') }} seul={(j) => (j === 'ambre' ? setAmbre(true) : j === 'tarot' ? setTarot(true) : setSeul(true))} decliner={async () => {}} />
   const moi = hote ? 'hote' : 'invite'
   const source: SourceQuestions = {
     lire: async () => ecrites().map(({ de, ...x }) => ({ ...x, mienne: de === moi })),

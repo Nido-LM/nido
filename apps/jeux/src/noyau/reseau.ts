@@ -2,7 +2,7 @@ import type { RealtimeChannel, SupabaseClient } from '@supabase/supabase-js'
 
 export type Genre = 'etat' | 'action' | 'bonjour' | 'reel' | 'mot' | 'prise'
 /** Le salon des mini-jeux et « Notre nid » partagent le canal du duo, mais pas leurs messages. */
-export type Lieu = 'salon' | 'nid'
+export type Lieu = 'salon' | 'nid' | 'ambre'
 export type Statut = 'connexion' | 'ouvert' | 'coupe'
 
 /** Tuyau entre les deux appareils d'un salon. */

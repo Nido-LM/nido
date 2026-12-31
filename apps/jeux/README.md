@@ -119,3 +119,23 @@ Base de données : `supabase/tests/isolation_jeux.sql` (lancé par `supabase/tes
 - Projet Vercel `jeux` (Root Directory `apps/jeux`, « Vercel Authentication » désactivée), servi par le portail depuis
   `jeux-phi.vercel.app`.
 - Ligne `jeux` dans `portail_apps` : c'est elle qui fait apparaître l'appli, le bouton « Jouer » et les invitations.
+
+## Ambrelune
+
+Jeu de rôle tactique original (`src/ambrelune`), chargé seulement quand on l'ouvre : `#ambre` seul, `#ambre=<salon>` à deux.
+
+- **Règles** sans affichage : `combat.ts`, `ia.ts`, `sorts.ts`, `monstres.ts`, `objets.ts`, `quetes.ts`, `monde.ts`, `heros.ts`.
+  Un combat est un objet simple, rejouable, tiré d'une graine.
+- **`jeu.ts`** relie les règles, la scène et l'interface. **`allure.ts`** décrit à quoi ressemble quelqu'un : c'est le seul
+  lien avec le dessin, donc `rendu3d/` (modèles, matières, lumières) se retouche sans toucher aux règles.
+- **Qualité** : légère, moyenne (par défaut au doigt) ou haute, dans les réglages du jeu.
+- **Sauvegarde** (`coffre.ts`) : copie sur l'appareil, et sur le compte par `ambre_garder`, qui n'accepte qu'une suite directe.
+  Sans la migration, le jeu marche avec la copie de l'appareil seule.
+- **Mode admin** (`ui/Admin.tsx`) : niveau, caractéristiques, sorts, objets, quêtes, métiers, voyage. `ambre_garder` refuse les
+  bonus de caractéristiques à qui n'est pas admin de Nido ; le personnage reste marqué.
+- **Boussole** (`guide.ts`) : prochaine étape d'une quête et route entre les cartes, sans affichage.
+- **Mode tactique** (`Scene.epurer`) : le décor s'efface, il reste les cases, les obstacles et les camps.
+- **Entraînement** : l'épouvantail du village (`Jeu.entrainer`), sans butin ni défaite, jamais envoyé à l'autre joueur.
+- **À deux** : l'appareil qui lance le combat le mène, l'autre envoie ses actions.
+- Essai local : `/jeux/?demo=hote&ambre&seul`, ou `?demo=hote&ambre` et `?demo=invite&ambre` dans deux onglets.
+- `VITE_VOIR=1 npx vitest run src/ambrelune/equilibre` affiche le tableau d'équilibrage.
