@@ -54,7 +54,7 @@ const magasin: Magasin = {
     const jusqua = new Date(Date.now() + minutes * 60_000).toISOString();
     const { error } = await db.from("nido_porte").upsert({
       session_id: sessionId, user_id: userId, appareil_id: appareilId, methode: "cle",
-      ouverte_le: new Date().toISOString(), ouverte_jusqua: jusqua,
+      ouverte_le: new Date().toISOString(), ouverte_jusqua: jusqua, limite: null,
     });
     return error ? null : jusqua;
   },
