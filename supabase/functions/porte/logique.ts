@@ -25,7 +25,7 @@ export interface Magasin {
   /** Rend le défi (et l'efface) s'il a moins de 5 minutes et le bon but. */
   prendreDefi(userId: string, but: "inscrire" | "ouvrir"): Promise<string | null>;
   appareils(userId: string): Promise<Appareil[]>;
-  ajouterAppareil(a: Omit<Appareil, "id" | "etat">): Promise<string>;
+  ajouterAppareil(a: Omit<Appareil, "id">): Promise<string>;
   majCompteur(id: string, compteur: number): Promise<void>;
   delai(userId: string): Promise<number>;
   /** Ouvre la porte pour cette session (refuse si la session est à quelqu'un d'autre). */
@@ -103,6 +103,10 @@ export async function traiter(action: string, corps: Record<string, unknown>, ct
       }
       if (!v.verified || !v.registrationInfo) return non(400, "Clé de l'appareil refusée.");
       const c = v.registrationInfo.credential;
+      // Première clé du compte (décision de Max, 31/12) : acceptée seule, et la porte s'ouvre.
+      // Les suivantes restent en attente jusqu'à l'accord d'un appareil déjà relié.
+      const premier = !(await m.appareils(ctx.userId)).some((a) => a.etat === "approuve");
+      const etat: Appareil["etat"] = premier ? "approuve" : "en_attente";
       const id = await m.ajouterAppareil({
         user_id: ctx.userId,
         nom,
@@ -110,8 +114,10 @@ export async function traiter(action: string, corps: Record<string, unknown>, ct
         cle_publique: enB64url(c.publicKey),
         compteur: c.counter,
         transports: (c.transports ?? []).slice(0, 6),
+        etat,
       });
-      return ok({ appareil: { id, nom, credential_id: c.id, etat: "en_attente" } });
+      const jusqua = premier ? await m.ouvrirPorte(ctx.sessionId, ctx.userId, id, await m.delai(ctx.userId)) : null;
+      return ok({ appareil: { id, nom, credential_id: c.id, etat }, ouverte: !!jusqua, jusqua });
     }
     case "options-ouverture": {
       const approuves = (await m.appareils(ctx.userId)).filter((a) => a.etat === "approuve");
