@@ -65,13 +65,15 @@ Aucun générateur n'est utilisé : tout est dessiné par le code. Si on en pren
 - L'ancien rendu 3D (`rendu3d/`, `Timbre`) ne sert plus à l'écran ; il reste à le retirer.
 - Les planches sont peintes au chargement. Les exporter en WebP et charger par zone se fera à l'intégration.
 
-## Direction « mature » (essai du 31/12, à valider par Max)
+## Direction « peinte » (31/12, à valider par Max)
 
-Cette partie prime sur le reste du guide là où les deux se contredisent. Tout reste propre à Ambrelune.
+Cette partie remplace le reste du guide là où les deux se contredisent. Tout reste propre à Ambrelune.
 
-- **Adultes** : environ cinq têtes de haut, petits yeux à paupière lourde, joues creusées, bouche fermée. Les enfants gardent les anciennes proportions : le contraste compte.
-- **Lumière** : un soir permanent (`SOIR` dans `rendu2d/themes.ts`), percé par des sources chaudes (`FEUX` dans `rendu2d/peintre.ts`). Le phare reste éteint jusqu'à la quête `m10`.
-- **Couleurs** : désaturées d'un quart dans le shader ; l'ambre est la seule couleur vive.
-- **Feuillages** : bords en pointes, jamais de boules.
-- **Créatures** : une menace lisible en silhouette, l'ambre qui couve à l'intérieur. Modèle : le Souchard.
-- **Textes** : phrases courtes, enjeux réels, zones grises, humour sec. Ni gore ni vulgarité.
+- **Trait** : presque plus de contour, un bord fin tiré du ton de la matière (`piece`). Jamais de gros cerne brun.
+- **Matières** : dégradé d'ombre, lumière rasante en haut à gauche, coups de brosse (`brosse`). Pierres, bardeaux et feuilles se posent un par un.
+- **Proportions** : adultes à presque sept têtes, enfants à cinq, portes à hauteur d'homme, murs droits sur l'axe de la grille.
+- **Couleurs** : terre, laine, fer, cuir (`sourd`). L'ambre est la seule couleur vive.
+- **Lumière** : un soir permanent (`SOIR`), percé par des sources chaudes (`FEUX`). Le phare reste éteint jusqu'à la quête `m10`.
+- **Créatures** : une anatomie crédible, une menace lisible en silhouette. Modèles : le Souchard, la Lumiole.
+- **Textes** : phrases courtes, enjeux réels, humour sec. Ni gore ni vulgarité.
+- **Reste à faire** : douze créatures, le moulin, les meules, les cristaux, les récoltes, les icônes.

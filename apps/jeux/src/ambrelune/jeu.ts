@@ -557,7 +557,7 @@ export class Jeu {
   private poser(g: Combattant): Etre {
     const l = g.look as LookMonde
     const modele: Etre['modele'] = g.heros ? { g: 'perso', a: allure(g.modele as ClasseId, l) } : { g: 'bete', id: g.modele }
-    return this.scene!.ajouter({ cle: `c:${g.id}`, x: px(g.case), y: py(g.case), taille: g.taille ?? 1, haut: g.heros ? 94 : HAUT[g.modele], modele })
+    return this.scene!.ajouter({ cle: `c:${g.id}`, x: px(g.case), y: py(g.case), taille: g.taille ?? 1, haut: g.heros ? 92 : HAUT[g.modele], modele })
   }
   private cadrer(c: Combat) {
     const l = c.phase === 'place' ? [...c.places[0], ...c.places[1]] : c.gens.filter((g) => !g.mort).map((g) => g.case)

@@ -112,3 +112,8 @@ body.am-plein { overflow: hidden; overscroll-behavior: none; }
 .am-scene .am-or { background: linear-gradient(#d99a45, #a8662a); color: #1c1108; box-shadow: inset 0 1px 0 #f0c98a, 0 2px 0 #5c3516; }
 .am-scene img { filter: saturate(.76) brightness(.92); } .am-dit, .am-replique h3 { font-family: Georgia, 'Times New Roman', serif; }
 .am-mini, .am-mini canvas { filter: saturate(.6) brightness(.75); } .am-scene .am-finir { background: linear-gradient(#d99a45, #a8662a); }
+
+/* Des icônes en laiton gravé plutôt qu'en bonbon. */
+.am-scene :is(.am-menu, .am-plus) button > :is(canvas, svg, img) { filter: grayscale(1) sepia(.42) contrast(1.15) brightness(.98); }
+.am-scene :is(.am-sorts, .am-file) canvas { filter: saturate(.5) contrast(1.12) brightness(.86); }
+.am-scene .am-barre i { filter: saturate(.72) brightness(.8); }

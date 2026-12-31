@@ -400,8 +400,8 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 
 **Nido Jeux (jeux à deux)**
 
-- **Ambrelune, ton plus mature** (PR 104, demande de Max le 31/12) : essai fait sur les proportions des adultes, la lumière du
-  soir, le Souchard et le dialogue d'ouverture. Après son accord : les autres créatures et tous les textes.
+- **Ambrelune, dessin adulte** (PR 104, demande de Max le 31/12) : dessin peint, proportions réalistes, matières. Fait pour tous les
+  personnages, le village, les arbres, le Souchard et la Lumiole. Après son accord : les autres créatures, décors, icônes et textes.
 - **Ambrelune, icônes et chargement** : redessiner les icônes d'objets et de sorts, charger les images lieu par lieu avec une
   barre de progression, retirer l'ancien rendu 3D.
 

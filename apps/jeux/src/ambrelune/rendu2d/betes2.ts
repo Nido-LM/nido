@@ -63,13 +63,24 @@ const nenuflan = (v: Vue): Membre[] => [
   }),
   M('tete', [0, -37], [-34, -26, 68, 36], (x) => { piece(x, 'M0 0 L27 -6 C30 8 -26 10 -29 -1 C-28 -11 10 -13 20 -10 Z', '#5f9f52', { o: 2.6 }); trait(x, 'M-2 -1 L-20 0 M-2 -1 L-8 6 M-2 -1 L12 5', ton('#5f9f52', -0.34), 1.4); for (const r of [-1.1, -0.55, 0, 0.55, 1.1]) { x.save(); x.translate(-3, -4); x.rotate(r); piece(x, feuille(4.6, 14), r % 1.1 ? '#ffd0dc' : '#ffb0c8', { o: 1.4, t: 1.3 }); x.restore() } plein(x, ovale(-3, -5, 3.4, 2.4), '#ffcf5e') }, 'corps'),
 ]
+/** La Lumiole : un grand papillon de nuit décharné. Elle a avalé de l'ambre, et on la voit brûler à travers. */
 const lumiole = (v: Vue): Membre[] => [
-  ...[['aileG', -1], ['aileD', 1]].map(([n, s]) => M(n as string, [(s as number) * 7, -64], [-44, -30, 88, 44], (x) => { const k = s as number; piece(x, `M0 0 C${k * 12} -24 ${k * 38} -26 ${k * 39} -12 C${k * 38} 0 ${k * 16} 6 0 0 Z`, '#e2f4e8', { o: 3, ombre: -0.12, clair: 0.4 }); trait(x, `M${k * 4} -2 Q${k * 18} -14 ${k * 32} -13 M${k * 8} -1 Q${k * 20} -5 ${k * 30} -6`, '#9cc8b4', 1.4) }, 'corps')),
-  M('corps', [0, 0], [-34, -72, 68, 74], (x) => {
-    lueur(x, 1, -36, 36, '#ffc84a', 0.7); piece(x, 'M-14 -50 C-20 -36 -16 -20 1 -15 C18 -20 21 -36 15 -50 Z', '#ffd55e', { o: 4.4, clair: 0.6 }); trait(x, 'M-7 -48 Q-10 -32 -4 -19 M8 -48 Q12 -32 6 -19', '#c9702c', 1.7); piece(x, ovale(1, -15, 6, 3), '#5b4a86', { o: 1.2, t: 1.4 }); piece(x, 'M-17 -49 Q-15 -64 1 -65 Q17 -64 18 -49 Q1 -43 -17 -49 Z', '#5b4a86', { o: 4 })
-    for (const s of [-1, 1]) trait(x, `M${s * 13} -50 q${s * 9} 4 ${s * 7} 11`, BRUN, 2.8)
+  ...[['aileG', -1], ['aileD', 1]].map(([n, q]) => M(n as string, [(q as number) * 4, -58], [-48, -36, 96, 82], (x) => {
+    const k = q as number, a = `M0 -4 C${k * 10} -26 ${k * 30} -34 ${k * 44} -30 L${k * 39} -21 L${k * 41} -13 L${k * 33} -9 L${k * 34} 1 L${k * 25} 1 Q${k * 12} 5 0 4 Z`, b = `M0 2 Q${k * 16} 4 ${k * 27} 12 L${k * 24} 20 L${k * 27} 32 L${k * 19} 27 L${k * 16} 41 L${k * 10} 28 Q${k * 3} 16 0 8 Z`
+    piece(x, b, '#4d4550', { o: 3 }); piece(x, a, '#6b6066', { o: 4 }); trait(x, `M${k * 3} -4 Q${k * 20} -20 ${k * 41} -28 M${k * 4} -2 Q${k * 20} -11 ${k * 37} -14 M${k * 4} 1 Q${k * 18} -2 ${k * 31} 0 M${k * 3} 6 Q${k * 14} 14 ${k * 18} 28`, '#2a2229', 1.1)
+    piece(x, `M${k * 22} -22 L${k * 30} -23 L${k * 28} -14 L${k * 21} -13 Z`, '#2a2024', { o: 1, clair: 0 }); lueur(x, k * 26, -18, 8, '#ff9a2c', 0.6); plein(x, ovale(k * 26, -18, 1.8), '#ffb84c')
+  }, 'corps')),
+  M('corps', [0, 0], [-34, -76, 68, 84], (x) => {
+    for (const q of [-1, 1]) for (let i = 0; i < 3; i++) { const d = `M${q * 4} ${-54 + i * 5} L${q * (15 + i)} ${-58 + i * 9} L${q * (13 - i * 2)} ${-38 + i * 9} L${q * (16 - i * 2)} ${-31 + i * 9}`; trait(x, d, '#17111a', 2.8); trait(x, d, '#5a4c4c', 1.5) }
+    // L'abdomen : des anneaux de chitine, la braise entre eux.
+    lueur(x, 0, -28, 30, '#ff9a2c', 0.75); const c = 'M-9 -46 C-13 -32 -9 -14 0 -3 C9 -14 13 -32 9 -46 Z'; piece(x, c, '#e08a2c', { o: 3, clair: 0.5 }); dans(x, c, () => { for (let i = 0; i < 6; i++) piece(x, `M-14 ${-46 + i * 8} Q0 ${-40 + i * 8} 14 ${-46 + i * 8} L14 ${-41 + i * 8} Q0 ${-35 + i * 8} -14 ${-41 + i * 8} Z`, '#3b2f33', { o: 1.2, t: 1 }) })
+    piece(x, 'M-10 -44 C-13 -56 -8 -64 0 -65 C8 -64 13 -56 10 -44 L4 -40 L-4 -40 Z', '#57494a', { o: 3 }); for (let i = 0; i < 16; i++) trait(x, `M${-9 + i * 1.2} ${-60 + (i % 4) * 3} l${(i - 8) * 0.3} 6`, i % 2 ? '#8b7a70' : '#2c2226', 1)
   }),
-  M('tete', [2, -63], [-26, -46, 54, 54], (x) => { trait(x, 'M-6 -20 Q-14 -32 -19 -33 M8 -20 Q14 -34 20 -33', BRUN, 2.6); for (const a of [-19, 20]) { lueur(x, a, -33, 9, '#ffc84a', 0.7); piece(x, ovale(a, -33, 3.6), '#ffd55e', { o: 1, t: 1.4 }) } piece(x, 'M-17 -8 C-18 -20 -8 -25 2 -25 C13 -25 20 -18 18 -8 C16 2 -14 3 -17 -8 Z', '#6d5a9a', { o: 3.6 }); if (v === 'dos') return; oeil(x, -4, -11, 6.6, '#c97a1e', 1); oeil(x, 12, -11, 5.8, '#c97a1e', 1); trait(x, 'M1 -1 q4 2 7 -1', BRUN, 1.8) }, 'corps'),
+  M('tete', [1, -63], [-24, -34, 50, 44], (x) => {
+    for (const q of [-1, 1]) { const d = `M${q * 3} -10 Q${q * 8} -24 ${q * 18} -28`; trait(x, d, '#1b1418', 2); for (let i = 0; i < 6; i++) { const u = q * (5 + i * 2.300), w = -14 - i * 2.400; trait(x, `M${u} ${w} l${q * 5} 1 M${u} ${w} l${q * 0.5} -5`, '#6b5a54', 0.9) } }
+    piece(x, 'M-8 -5 C-9 -13 -4 -16 1 -16 C7 -16 10 -12 9 -5 L5 2 L1 5 L-3 2 Z', '#4a3d40', { o: 2.4 }); if (v === 'dos') return
+    for (const [u, r] of [[-4, 3.4], [7, 3]] as const) { piece(x, ovale(u, -7, r, r * 1.2), '#120c10', { o: 1, t: 1 }); lueur(x, u, -7, 5, '#ff9a2c', 0.4); plein(x, ovale(u + 0.6, -8.200, 0.9), '#ffc46a') } trait(x, 'M0 3 L-1 9 M3 3 L4 9', '#1b1418', 1.4)
+  }, 'corps'),
 ]
 /** Le Souchard : un arbre abattu qui s'est relevé. Creux, fendu, l'ambre y couve encore. */
 const ECORCE = '#5f4a44', NOIR = '#1f1420'

@@ -1,6 +1,6 @@
 import * as T from 'three'
 import type { Ctx } from '../rendu/trait'
-import { BRUN, sansLueur } from './pinceau'
+import { sansLueur } from './pinceau'
 
 /** Une image rangée dans une planche : ses coins dans la texture, et sa boîte en pixels de la carte autour de son point d'appui. */
 export type Image2 = { page: number; u0: number; v0: number; u1: number; v1: number; x: number; y: number; l: number; h: number }
@@ -33,8 +33,8 @@ export class Atlas {
     if (contour) {
       const c = document.createElement('canvas'); c.width = L; c.height = H
       const x = c.getContext('2d')!; x.setTransform(e, 0, 0, e, -bx * e, -by * e); sansLueur(() => dessine(x))
-      x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = BRUN; x.fillRect(0, 0, L, H)
-      for (let i = 0; i < 16; i++) p.x.drawImage(c, X + Math.cos(i * 0.3927) * contour * e, Y + Math.sin(i * 0.3927) * contour * e)
+      x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#120d14'; x.fillRect(0, 0, L, H)
+      for (let i = 0; i < 16; i++) p.x.drawImage(c, X + Math.cos(i * 0.3927) * contour * 0.55 * e, Y + Math.sin(i * 0.3927) * contour * 0.55 * e)
       c.width = 1
     } else { p.x.setTransform(e, 0, 0, e, X - bx * e, Y - by * e); dessine(p.x) }
     p.x.restore()

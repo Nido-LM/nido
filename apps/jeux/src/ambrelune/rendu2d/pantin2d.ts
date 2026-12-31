@@ -79,20 +79,20 @@ export class Pantin2 {
   private vue(v: Vue) {
     return this.vues[v] ??= (this.m.g === 'perso' ? personnage(this.m.a, v) : BETES[this.m.id](v)).filter((q) => !(this.nu && q.nom === 'arme')).map((q) => {
       const k = `${this.cle}/${v}/${q.nom}`, [x, y, l, h] = q.boite, g = 3
-      return { ...q, fond: this.atlas.image(k + '/f', [x - g, y - g, l + g * 2, h + g * 2], q.dessine, 2.4, 1.1), dessus: this.atlas.image(k, q.boite, q.dessine, 2.4) }
+      return { ...q, fond: this.atlas.image(k + '/f', [x - g, y - g, l + g * 2, h + g * 2], q.dessine, this.nu ? 6 : 3, 1.1), dessus: this.atlas.image(k, q.boite, q.dessine, this.nu ? 6 : 3) }
     })
   }
   /** Pose la marionnette dans le lot : d'abord toutes les silhouettes, puis les couleurs, pour un contour épais qui ne coupe pas le corps. */
   poser(lot: Lot, x: number, y: number, taille: number, gauche: boolean, dos: boolean, t: number, p: Pose, alpha = 1, eclat = 0) {
     const l = this.vue(dos ? 'dos' : 'face'), os = this.m.g === 'perso' ? humain(p, t, this.arme) : bete(this.m.id, p, t), enfant = this.m.g === 'perso' && this.m.a.age === 'enfant'
-    const e = taille * (enfant ? 0.74 : 1), chute = p.mort ?? 0
+    const e = taille * (enfant ? 0.7 : 1.02), chute = p.mort ?? 0
     let base = pose(x, y, 0, gauche ? -e : e, e)
     if (chute) base = fois(base, pose(-14 * chute, -6 * Math.sin(chute * Math.PI) * 3, -1.45 * lisse(chute)))
     const faits = new Map<string, Aff>()
     const place = (q: Piece2): Aff => {
       const deja = faits.get(q.nom)
       if (deja) return deja
-      const [r, dx = 0, dy = 0, sx = 1, sy = 1] = os[q.nom] ?? [0], parent = q.dans ? l.find((z) => z.nom === q.dans) : undefined, k = enfant && q.nom === 'tete' ? 1.2 : 1
+      const [r, dx = 0, dy = 0, sx = 1, sy = 1] = os[q.nom] ?? [0], parent = q.dans ? l.find((z) => z.nom === q.dans) : undefined, k = enfant && q.nom === 'tete' ? 1.32 : 1
       const m = fois(parent ? place(parent) : base, pose(q.en[0] + dx, q.en[1] + dy, r, sx * k, sy * k)); faits.set(q.nom, m); return m
     }
     for (const q of l) lot.poser(q.fond, place(q), alpha)
@@ -123,7 +123,7 @@ export function portrait2D(m: Modele, cle: string, cadre: 'pied' | 'buste', tail
   const a = (tireur ??= new Atlas()), c = document.createElement('canvas'), x = c.getContext('2d')!, buste = cadre === 'buste'
   c.width = c.height = taille
   const enfant = m.g === 'perso' && m.a.age === 'enfant', armes = m.g === 'perso' && !!m.a.classe
-  const [cx, cy, r] = m.g === 'perso' ? (buste ? [2, enfant ? -62 : -86, 24] : [armes ? -10 : 0, enfant ? -54 : -60, armes ? 68 : 62]) : m.id in CADRES ? [4, CADRES[m.id][0], CADRES[m.id][1] * (buste ? 0.8 : 1)] : buste ? [0, -78, 34] : [0, -56, 64]
+  const [cx, cy, r] = m.g === 'perso' ? (buste ? [2, -86, 17] : [armes ? -8 : 0, -50, armes ? 60 : 54]) : m.id in CADRES ? [4, CADRES[m.id][0], CADRES[m.id][1] * (buste ? 0.8 : 1)] : buste ? [0, -78, 34] : [0, -56, 64]
   const lot = { poser: (i: Image2, q: Aff, al = 1) => { x.globalAlpha = al; const e = taille / (r * 2); x.setTransform(e * q[0], e * q[1], e * q[2], e * q[3], e * (q[4] - cx + r), e * (q[5] - cy + r)); a.copier(x, i) } } as unknown as Lot
   const sansArme: Modele = buste && m.g === 'perso' ? { g: 'perso', a: { ...m.a, arme: undefined } } : m
   new Pantin2(a, sansArme, (buste ? 'b' : '') + cle, buste).poser(lot, 0, 0, 1, false, false, 0.4, { t: 0, pas: null, coup: 0, touche: 0 })

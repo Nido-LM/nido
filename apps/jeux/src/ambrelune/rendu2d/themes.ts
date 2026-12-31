@@ -11,8 +11,8 @@ export type Ambiance2 = {
   air?: [string, number]; feuille: string[]
 }
 /** L'heure du monde : depuis la chute de la lune, il ne fait plus vraiment jour. [couleur du soir, force]. */
-export const SOIR: Partial<Record<Theme, [string, number]>> = { mousse: ['#0f1c3a', 0.5], pins: ['#14213c', 0.44], terrier: ['#120a26', 0.5], eboulis: ['#1c1434', 0.44], carriere: ['#2a1838', 0.36] }
-export const SOIR_DEFAUT: [string, number] = ['#1a1a3e', 0.38]
+export const SOIR: Partial<Record<Theme, [string, number]>> = { mousse: ['#132440', 0.36], pins: ['#14213c', 0.34], terrier: ['#120a26', 0.5], eboulis: ['#1c1434', 0.44], carriere: ['#2a1838', 0.36] }
+export const SOIR_DEFAUT: [string, number] = ['#1a1a3e', 0.3]
 const VERT = ['#6fa53c', '#86ad38', '#5b9a4a', '#a3ad3a']
 export const AMBIANCES: Record<Theme, Ambiance2> = {
   village: { sol: '#8fb552', terre: '#dcb878', dalle: true, semis: ['#fff3d0', '#ffd9a0', '#e8c8f4'], grands: ['arbre'], petits: ['buisson', 'herbes', 'fleurs'], feuille: VERT },
@@ -21,7 +21,7 @@ export const AMBIANCES: Record<Theme, Ambiance2> = {
   mare: { sol: '#79ab5c', terre: '#cfb27c', semis: ['#e6f6ff', '#c9a2f0', '#fff3d0'], grands: ['arbre', 'buisson'], petits: ['roseaux', 'herbes', 'fleurs'], feuille: ['#5b9a4a', '#4f9468', '#7aa83c', '#5fa37c'] },
   verger: { sol: '#a5bd52', terre: '#d6a86c', semis: ['#ffd0dc', '#fff0e6', '#ffcf5e'], grands: ['fruitier', 'fruitier', 'arbre'], petits: ['fleurs', 'herbes', 'buisson'], feuille: VERT },
   pins: { sol: '#6f9a55', terre: '#b88d62', semis: ['#c98a4a', '#e0b070'], grands: ['pin', 'pin', 'rocher'], petits: ['herbes', 'champi', 'herbes'], feuille: ['#4f8f56', '#5b9a4a', '#6f9a3c', '#437f58'], air: ['#2f5a78', 0.06] },
-  mousse: { sol: '#568c5c', terre: '#94785a', semis: ['#a8e0c0', '#c9a2f0', '#ffd873'], grands: ['arbre', 'arbre', 'champi'], petits: ['herbes', 'champi', 'buisson'], feuille: ['#3a6a52', '#46705a', '#55744a', '#305a58'], air: ['#1f3f78', 0.13] },
+  mousse: { sol: '#568c5c', terre: '#94785a', semis: ['#a8e0c0', '#c9a2f0', '#ffd873'], grands: ['arbre', 'arbre', 'champi'], petits: ['herbes', 'champi', 'buisson'], feuille: ['#4f8060', '#5a8462', '#6c8850', '#46766c'], air: ['#1f3f78', 0.13] },
   carriere: { sol: '#cfa370', terre: '#e6c792', semis: ['#ffbf45', '#fff0c8'], brin: 0.15, grands: ['rocher', 'rocher', 'cristal'], petits: ['cailloux', 'cailloux', 'herbes'], feuille: ['#a89a4c', '#98933f', '#b5a04a', '#8f8f48'] },
   eboulis: { sol: '#a38d8c', terre: '#c4ab9a', semis: ['#ffbf45', '#d8c8d8'], brin: 0.15, grands: ['rocher', 'cristal', 'rocher'], petits: ['cailloux', 'cailloux', 'os'], feuille: ['#7f8a4c', '#8f8a50', '#75804c', '#99935a'], air: ['#4a2f78', 0.07] },
   falaise: { sol: '#9fb85a', terre: '#d6bf8c', semis: ['#ffffff', '#ffd9a0', '#bfe0ff'], grands: ['rocher', 'pin', 'buisson'], petits: ['herbes', 'fleurs', 'cailloux'], feuille: ['#6fa53c', '#7f9f4a', '#8aa648', '#5f9a5a'] },

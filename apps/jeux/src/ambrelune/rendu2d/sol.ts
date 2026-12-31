@@ -1,7 +1,7 @@
-import { CASES, COLS, HAUTEUR, HC, LARGEUR, LC, px, py, RANGS } from '../grille'
+import { CASES, COLS, HAUTEUR, HC, LARGEUR, px, py, RANGS } from '../grille'
 import { voisineDe, type Carte, type TypeDecor } from '../monde'
 import { des, ovale, ton, type Ctx } from '../rendu/trait'
-import { BRUN, dans, plein, touffe, trait } from './pinceau'
+import { brosse, dans, plein, sourd, touffe, trait } from './pinceau'
 import { AMBIANCES } from './themes'
 
 /** Le sol dépasse largement de la grille : les écrans larges voient de l'herbe et des arbres, jamais une bande vide. */
@@ -32,46 +32,45 @@ export function abords(c: Carte): { t: TypeDecor; x: number; y: number; g: numbe
   return l
 }
 export function peindreSol(x: Ctx, c: Carte) {
-  const [X, Y, L, H] = BORD, s = des(77 + c.x * 13 + c.y * 5), chemins = [...Array(CASES).keys()].filter((k) => c.chemin[k]), A = AMBIANCES[c.theme], HERBE = A.sol, TERRE = A.terre
+  const [X, Y, L, H] = BORD, s = des(77 + c.x * 13 + c.y * 5), chemins = [...Array(CASES).keys()].filter((k) => c.chemin[k]), A = AMBIANCES[c.theme], HERBE = sourd(A.sol, 0.34), TERRE = sourd(A.terre, 0.3)
   plein(x, `M${X} ${Y} h${L} v${H} h${-L} Z`, HERBE)
-  // De grandes nappes douces : moins contrastées que tout ce qui se tient debout.
-  for (let i = 0; i < 90; i++) plein(x, ovale(X + s() * L, Y + s() * H, 60 + s() * 130, 22 + s() * 46, (s() - 0.5) * 0.3), i % 2 ? ton(HERBE, 0.075) : ton(HERBE, -0.055))
-  for (let i = 0; i < 900 * (A.brin ?? 1); i++) { const a = X + s() * L, b = Y + s() * H; trait(x, `M${a} ${b} q1 -5 -1 -8 M${a + 4} ${b + 1} q1 -4 3 -7`, ton(HERBE, i % 3 ? -0.14 : 0.2), 1.6) }
-  for (let i = 0; i < 160; i++) plein(x, ovale(X + s() * L, Y + s() * H, 1.8), A.semis[i % A.semis.length])
-  // La place et les chemins : un seul tapis de terre claire, sans bord droit.
-  const taches: [number, number, number][] = []
-  for (const k of chemins) { taches.push([px(k), py(k) * 2, 39 + s() * 7]); for (const d of [-1, 1]) if (chemins.includes(k + 2 * COLS) && s() < 0.7) taches.push([px(k) + d * 5, (py(k) + HC / 2) * 2, 34]) }
-  const col = (k: number) => k % COLS, bouts: [number, number, number][] = []
-  for (const k of chemins) { const r = Math.floor(k / COLS), sens = col(k) === 0 ? [-1, 0] : col(k) === COLS - 1 ? [1, 0] : r < 2 ? [0, -1] : r >= RANGS - 2 ? [0, 1] : null; if (sens) for (let i = 1; i < 14; i++) bouts.push([px(k) + sens[0] * i * 32 + (s() - 0.5) * 12, (py(k) + sens[1] * i * 22) * 2 + (s() - 0.5) * 20, 40 + s() * 10]) }
-  const tapis = (g: number, dx = 0, dy = 0) => touffe([...taches, ...bouts].map(([a, b, r]) => [a + dx, b + dy, r + g]))
-  x.save(); x.scale(1, 0.5)
-  plein(x, tapis(9), ton(HERBE, -0.2)); plein(x, tapis(3), ton(TERRE, -0.3)); plein(x, tapis(0, -1, -5), TERRE); dans(x, tapis(0, -1, -5), () => { for (let i = 0; i < 90; i++) { const [a, b] = taches[Math.floor(s() * taches.length)] ?? [0, 0]; plein(x, ovale(a + (s() - 0.5) * 60, b + (s() - 0.5) * 60, 20 + s() * 22), ton(TERRE, i % 2 ? 0.13 : -0.06)) } })
-  x.restore()
-  // Des dalles usées, posées en losange comme la grille ; quelques-unes gardent un éclat d'ambre.
-  if (A.dalle) for (const k of chemins) {
-    if (s() < 0.2) continue
-    for (const [u, v] of [[0, -0.25], [0.25, 0], [0, 0.25], [-0.25, 0]]) {
-      if (s() < 0.3) continue
-      const a = px(k) + u * LC + (s() - 0.5) * 5, b = py(k) + v * HC + (s() - 0.5) * 3, e = 0.17 + s() * 0.05, w = LC * e, h = HC * e, q = () => (s() - 0.5) * 4
-      const d = `M${a + q()} ${b - h} Q${a + w * 0.6} ${b - h * 0.7} ${a + w} ${b + q() * 0.5} Q${a + w * 0.6} ${b + h * 0.7} ${a + q()} ${b + h} Q${a - w * 0.6} ${b + h * 0.7} ${a - w} ${b + q() * 0.5} Q${a - w * 0.6} ${b - h * 0.7} ${a} ${b - h} Z`
-      x.save(); x.translate(1, 2.2); plein(x, d, ton(TERRE, -0.3)); x.restore(); plein(x, d, s() < 0.35 ? '#e9d2a4' : s() < 0.5 ? '#d8c2a6' : '#e2c898'); trait(x, `M${a - w * 0.7} ${b - 1} Q${a - w * 0.4} ${b - h * 0.7} ${a} ${b - h * 0.86}`, '#f6e8c4', 1.4)
-      if (s() < 0.03) { plein(x, `M${a} ${b - 6} l6 4 l-5 6 l-6 -5 Z`, BRUN); plein(x, `M${a} ${b - 4.4} l4 2.6 l-3.600 4.2 l-4 -3.4 Z`, '#ffbf45') }
+  // Des nappes très douces, puis des milliers de brins : un sol qu'on pourrait fouler.
+  for (let i = 0; i < 150; i++) { const a = X + s() * L, b = Y + s() * H, r = 60 + s() * 150, g = (x as CanvasRenderingContext2D).createRadialGradient(0, 0, 0, 0, 0, r), q = ton(HERBE, i % 2 ? 0.16 : -0.34); g.addColorStop(0, q + '66'); g.addColorStop(1, q + '00'); x.save(); x.translate(a, b); x.scale(1, 0.46); x.fillStyle = g; x.fillRect(-r, -r, r * 2, r * 2); x.restore() }
+  brosse(x, 0.7, 0.9)
+  const brins = (n: number, ou: () => [number, number], force = 1) => { const tons = [-0.46, -0.3, -0.12, 0.08, 0.2], p = tons.map(() => new Path2D()); for (let i = 0; i < n; i++) { const [a, b] = ou(), h = 3 + s() * 6, q = p[Math.floor(s() * 5)]; q.moveTo(a, b); q.quadraticCurveTo(a + (s() - 0.5) * 2, b - h * 0.6, a + (s() - 0.4) * 5, b - h) } p.forEach((q, i) => trait(x, q, ton(HERBE, tons[i] * force), 0.9)) }
+  if (A.brin !== 0) brins(15000 * (A.brin ?? 1), () => [X + s() * L, Y + s() * H])
+  for (let i = 0; i < 130; i++) plein(x, ovale(X + s() * L, Y + s() * H, 1.1, 0.8), sourd(A.semis[i % A.semis.length], 0.4))
+  const col = (k: number) => k % COLS, taches: [number, number, number][] = []
+  for (const k of chemins) { taches.push([px(k), py(k) * 2, 33 + s() * 6]); for (const d of [-1, 1]) if (chemins.includes(k + 2 * COLS) && s() < 0.7) taches.push([px(k) + d * 5, (py(k) + HC / 2) * 2, 30]) }
+  for (const k of chemins) { const r = Math.floor(k / COLS), sens = col(k) === 0 ? [-1, 0] : col(k) === COLS - 1 ? [1, 0] : r < 2 ? [0, -1] : r >= RANGS - 2 ? [0, 1] : null; if (sens) for (let i = 1; i < 14; i++) taches.push([px(k) + sens[0] * i * 32 + (s() - 0.5) * 12, (py(k) + sens[1] * i * 22) * 2 + (s() - 0.5) * 20, 34 + s() * 8]) }
+  // Un bord rongé : chaque tache de terre s'effrite en dizaines d'autres.
+  const miettes: [number, number, number][] = taches.flatMap(([a, b, r]) => Array.from({ length: 16 }, () => { const w = s() * 6.283, q = r * (0.8 + s() * 0.4); return [a + Math.cos(w) * q, b + Math.sin(w) * q, 2 + s() * 7] as [number, number, number] }))
+  const tapis = (g: number) => touffe([...taches.map(([a, b, r]) => [a, b, r + g] as [number, number, number]), ...miettes.map(([a, b, r]) => [a, b, Math.max(0.5, r + g * 0.5)] as [number, number, number])])
+  x.save(); x.scale(1, 0.5); x.globalAlpha = 0.5; plein(x, tapis(7), ton(HERBE, -0.5)); x.globalAlpha = 1; plein(x, tapis(0), ton(TERRE, -0.22))
+  dans(x, tapis(0), () => { for (let i = 0; i < taches.length * 5; i++) { const [a, b] = taches[Math.floor(s() * taches.length)]; plein(x, ovale(a + (s() - 0.5) * 70, b + (s() - 0.5) * 70, 4 + s() * 18, 4 + s() * 12), ton(TERRE, (s() - 0.55) * 0.5) + '55') } brosse(x, 0.9, 0.8) }); x.restore()
+  const dedans = (a: number, b: number, g: number) => taches.some(([m, n, r]) => Math.hypot(m - a, n - b * 2) < r + g)
+  if (A.dalle) {
+    // Des pavés de grès posés dans l'axe de la grille, disjoints, usés au milieu.
+    const pas = 11; for (let i = -80; i < 190; i++) for (let j = -80; j < 190; j++) {
+      const a = (i - j) * pas * 0.72 + 200, b = (i + j) * pas * 0.36 - 100; if (a < X || a > X + L || b < Y || b > Y + H || !dedans(a, b, -3 - s() * 9) || s() < 0.09) continue
+      const w = pas * (0.56 + s() * 0.1), h = w * 0.5, q = () => (s() - 0.5) * 1.8, d = `M${a + q()} ${b - h} L${a + w} ${b + q()} L${a + q()} ${b + h} L${a - w} ${b + q()} Z`, t = ton(TERRE, (s() - 0.5) * 0.36 + 0.02)
+      x.save(); x.translate(0.5, 1.5); plein(x, d, ton(TERRE, -0.66)); x.restore(); plein(x, d, t); trait(x, `M${a - w * 0.8} ${b} L${a} ${b - h * 0.8}`, ton(t, 0.26), 0.7)
+      if (s() < 0.002) { plein(x, `M${a} ${b - 4} l3 3 l-3 4 l-3 -4 Z`, '#ffae3c') }
     }
-  }
-  if (!A.dalle) for (let i = 0; i < chemins.length * 3; i++) { const [a, b, r] = taches[Math.floor(s() * taches.length)], u = a + (s() - 0.5) * r, w = (b + (s() - 0.5) * r) / 2; plein(x, ovale(u, w + 1.4, 3.4 + s() * 3, 2.2), ton(TERRE, -0.26)); plein(x, ovale(u, w, 3 + s() * 3, 2), ton(TERRE, 0.2)) }
+  } else for (let i = 0; i < taches.length * 9; i++) { const [a, b, r] = taches[Math.floor(s() * taches.length)], u = a + (s() - 0.5) * r * 1.8, w = (b + (s() - 0.5) * r * 1.8) / 2, e = 0.8 + s() * 2.4; plein(x, ovale(u + 0.5, w + e * 0.5, e * 1.2, e * 0.7), ton(TERRE, -0.6)); plein(x, ovale(u, w, e, e * 0.62), ton(TERRE, (s() - 0.4) * 0.5)) }
   mouiller(x, c, s, TERRE)
-  for (let i = 0; i < 160 * (A.brin ?? 1) && taches.length; i++) { const [a, b, r] = taches[Math.floor(s() * taches.length)], w = s() * 6.28, A = a + Math.cos(w) * (r + 4), B = (b + Math.sin(w) * (r + 4)) / 2; if (taches.some(([m, n, z]) => Math.hypot(m - A, n - B * 2) < z - 2)) continue; trait(x, `M${A - 5} ${B + 2} q-1 -6 -4 -9 M${A} ${B + 2} v-11 M${A + 5} ${B + 2} q1 -5 4 -8`, ton(HERBE, i % 2 ? -0.2 : 0.06), 2.4) }
+  if (taches.length && A.brin !== 0) brins(taches.length * 60, () => { for (let i = 0; i < 6; i++) { const [a, b, r] = taches[Math.floor(s() * taches.length)], w = s() * 6.28, u = a + Math.cos(w) * (r + 2), v = (b + Math.sin(w) * (r + 2)) / 2; if (!dedans(u, v, -5)) return [u, v] } return [X, Y] })
 }
 /** L'eau : une berge, un fond, puis des nappes plus claires et quelques reflets d'ambre. */
 function mouiller(x: Ctx, c: Carte, s: () => number, terre: string) {
-  const l = flaques(c), bleu = c.theme === 'mousse' ? '#3f8a96' : c.theme === 'mare' ? '#4a9cb8' : '#3f93c4'
+  const l = flaques(c), bleu = c.theme === 'mousse' ? '#2f4c50' : c.theme === 'mare' ? '#3a5c68' : '#35586c'
   if (!l.length) return
-  const nappe = (g: number, dy = 0) => touffe(l.map(([a, b, r]) => [a, b + dy, r + g]))
+  const rive = l.flatMap(([a, b, r]) => Array.from({ length: 14 }, () => { const w = s() * 6.283, q = r * (0.86 + s() * 0.26); return [a + Math.cos(w) * q, b + Math.sin(w) * q, 4 + s() * 9] as [number, number, number] })), nappe = (g: number, dy = 0) => touffe([...l.map(([a, b, r]) => [a, b + dy, r + g] as [number, number, number]), ...rive.map(([a, b, r]) => [a, b + dy, Math.max(0.5, r + g * 0.6)] as [number, number, number])])
   x.save(); x.scale(1, 0.5)
   plein(x, nappe(15), ton(terre, -0.3)); plein(x, nappe(11), ton(terre, 0.14)); plein(x, nappe(1, -5), ton(bleu, -0.42)); plein(x, nappe(-1, 5), bleu)
   dans(x, nappe(-1, 5), () => {
     plein(x, nappe(-14, 12), ton(bleu, 0.1)); plein(x, nappe(-30, 16), ton(bleu, 0.2))
-    for (let i = 0; i < l.length * 1.6; i++) { const [a, b] = l[Math.floor(s() * l.length)], u = a + (s() - 0.5) * 60, w = b + (s() - 0.5) * 60, m = 9 + s() * 14; trait(x, `M${u - m} ${w} q${m / 2} -9 ${m} 0 t${m} 0`, i % 9 ? ton(bleu, i % 2 ? 0.42 : -0.16) : '#ffdc8a', 3.2) }
+    for (let i = 0; i < l.length * 1.6; i++) { const [a, b] = l[Math.floor(s() * l.length)], u = a + (s() - 0.5) * 60, w = b + (s() - 0.5) * 60, m = 9 + s() * 14; trait(x, `M${u - m} ${w} h${m * 1.6}`, ton(bleu, i % 9 ? (i % 2 ? 0.3 : -0.3) : 0.6) + '99', 1.8) }
   })
   x.restore()
 }

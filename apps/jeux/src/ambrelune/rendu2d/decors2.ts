@@ -4,7 +4,7 @@ import type { Dessin2 } from './decors'
 import { BRUN, dans, feuillage, lueur, piece, plein, trait } from './pinceau'
 
 /** Les décors des autres lieux : bois, champs, eau, pierre et galeries. Même trait et même lumière que la Place du Berceau. */
-const BOIS = '#a8683a', PIERRE = '#b9a99a', AMBRE = '#f7a928', CREME = '#f6e3bd', OS = '#f0e2c6'
+const BOIS = '#6b4a34', PIERRE = '#77716c', AMBRE = '#d9962f', CREME = '#b5a78c', OS = '#b8ab92'
 const bois = (x: Ctx, d: string, e: number, c = BOIS) => { trait(x, d, BRUN, e + 3); trait(x, d, c, e) }
 const eclat = (x: Ctx, a: number, b: number, l: number, h: number, r: number, c: string) => {
   x.save(); x.translate(a, b); x.rotate(r)
@@ -14,7 +14,7 @@ const eclat = (x: Ctx, a: number, b: number, l: number, h: number, r: number, c:
 
 function pin(x: Ctx, g: number, v?: string) {
   const c = v ?? ['#4f8a55', '#43805c', '#5f9150', '#3f7660'][g % 4], d = (g % 3) - 1
-  piece(x, 'M-8 6 C-6 -6 -6 -20 -5 -30 L6 -30 C6 -18 8 -6 11 5 Q2 11 -8 6 Z', '#8d5a3a', { o: 3 })
+  piece(x, 'M-8 6 C-6 -6 -6 -20 -5 -30 L6 -30 C6 -18 8 -6 11 5 Q2 11 -8 6 Z', '#54402f', { o: 3 })
   // Trois jupes de branches, chacune un peu de travers, comme un chapeau trop grand.
   for (const [b, l, h, k] of [[-20, 37, 46, 0.3], [-52, 30, 44, 0.6], [-84, 21, 44, 1]] as const) {
     const X = d * 6 * k, p = `M${X - l} ${b} Q${X - l * 0.4} ${b - h * 0.42} ${X * 1.4 + d * 3} ${b - h} Q${X + l * 0.4} ${b - h * 0.42} ${X + l} ${b - 1} Q${X + l * 0.75} ${b + 9} ${X + l * 0.52} ${b + 3} Q${X + l * 0.3} ${b + 13} ${X + l * 0.04} ${b + 6} Q${X - l * 0.24} ${b + 14} ${X - l * 0.48} ${b + 4} Q${X - l * 0.78} ${b + 10} ${X - l} ${b} Z`
@@ -28,16 +28,18 @@ function fruitier(x: Ctx, g: number) {
   const X = d * 5; feuillage(x, [[X - 27, -60, 18], [X + 27, -60, 18], [X, -56, 19], [X - 17, -80, 19], [X + 17, -81, 19], [X, -91, 15]], c)
   for (const [a, b] of [[-30, -56], [-13, -66], [9, -53], [28, -64], [-20, -86], [12, -84], [0, -98]]) { const A = X + a + s() * 5, B = b + s() * 5; piece(x, ovale(A, B, 6.4), f, { o: 2.2, t: 1.6, clair: 0.4 }); trait(x, `M${A} ${B - 6} q2 -4 5 -4`, '#5f7a2f', 2) }
 }
+/** Des champignons de sous-bois : maigres, déchirés, en grappe sur le bois mort. */
 function champi(x: Ctx, g: number) {
-  const c = ['#8f4a42', '#5f5684', '#4a7472', '#94703a'][g % 4], un = (a: number, b: number, k: number, r: number) => {
-    x.save(); x.translate(a, b); x.scale(k, k); x.rotate(r); lueur(x, 0, -22, 30, ton(c, 0.4), 0.26)
-    piece(x, 'M-7 2 C-4 -8 -5 -16 -6 -22 L7 -22 C6 -14 6 -8 9 2 Q1 6 -7 2 Z', CREME, { o: 3 }); piece(x, 'M-24 -20 C-24 -40 -10 -47 2 -46 C16 -45 25 -34 24 -20 Q12 -12 0 -13 Q-13 -12 -24 -20 Z', c, { o: 4.4, clair: 0.3 })
-    for (const [u, w, q] of [[-12, -31, 4.4], [4, -38, 3.6], [13, -26, 4], [-3, -22, 2.6]]) plein(x, ovale(u, w, q * 0.6, q * 0.42, -0.2), '#d8c8a8'); trait(x, 'M-12 -15 Q0 -9 13 -15', ton(c, -0.4), 1.5); x.restore()
+  const c = ['#6d4238', '#544c62', '#4a5c58', '#75603c'][g % 4], s = des(g * 23 + 5)
+  for (let i = 0; i < 8; i++) {
+    const a = -20 + i * 5.6 + s() * 4, b = 2 + s() * 7 - 3, h = 12 + s() * 20 - Math.abs(a) * 0.3, l = 5 + s() * 5, d = (s() - 0.5) * 7
+    trait(x, `M${a} ${b} Q${a - d * 0.4} ${b - h * 0.5} ${a + d} ${b - h}`, '#1d1614', 3.6); trait(x, `M${a} ${b} Q${a - d * 0.4} ${b - h * 0.5} ${a + d} ${b - h}`, CREME, 2.2)
+    const u = a + d, v = b - h; plein(x, ovale(u, v + 1, l * 0.9, l * 0.3), '#2a211f'); piece(x, `M${u - l} ${v + 1.500} Q${u - l * 0.7} ${v - l * 0.7} ${u - 1} ${v - l * 0.95} Q${u + l * 0.8} ${v - l * 0.6} ${u + l} ${v + 1} L${u + l * 0.5} ${v - 0.4} L${u + l * 0.2} ${v + 1.8} L${u - l * 0.4} ${v} Z`, ton(c, (s() - 0.5) * 0.2), { o: 1.8 })
   }
-  un(14, 3, 0.55, 0.16); un(-4, 1, 0.95, -0.07); if (g % 2) un(-21, 5, 0.42, -0.2)
+  if (g % 2) lueur(x, 0, -14, 22, '#7fb8a0', 0.2)
 }
 function rocher(x: Ctx, g: number, v?: string) {
-  const c = v ?? ['#b0a094', '#a5979c', '#bda68e'][g % 3], l = [
+  const c = v ?? ['#77716c', '#6f6a70', '#807462'][g % 3], l = [
     'M-33 6 C-38 -8 -30 -20 -22 -32 L-6 -43 L11 -38 L25 -24 C35 -14 36 -2 31 7 Q0 19 -33 6 Z',
     'M-31 6 L-34 -13 L-19 -21 L-13 -46 L2 -56 L14 -44 L17 -22 L32 -13 C36 -4 34 4 29 8 Q0 18 -31 6 Z',
     'M-35 5 C-38 -8 -29 -17 -17 -20 L-6 -34 L13 -37 L27 -21 L36 -6 Q36 5 30 8 Q-3 18 -35 5 Z'][g % 3]
@@ -51,13 +53,13 @@ function cristal(x: Ctx, g: number) {
   piece(x, 'M-23 6 Q-20 -3 -11 1 Q-2 -4 6 2 Q17 -4 23 5 Q2 16 -23 6 Z', '#8d7a82', { o: 2.6 })
 }
 function souche(x: Ctx, g: number) {
-  piece(x, 'M-24 8 C-16 2 -18 -8 -17 -17 L17 -18 C17 -8 17 0 27 6 Q15 9 11 14 Q3 9 -4 14 Q-11 9 -24 8 Z', '#8d5a3a', { o: 4 }); trait(x, 'M-9 -10 V5 M2 -8 V8 M11 -11 V3', ton('#8d5a3a', -0.4), 1.6)
-  piece(x, ovale(0, -18, 17.5, 8.5), '#dcae78', { o: 2 }); trait(x, ovale(0, -18, 11, 5), '#a8683a', 1.5); trait(x, ovale(1, -18, 5, 2.2), '#a8683a', 1.5)
-  if (g % 2) { piece(x, 'M10 -6 Q22 -14 27 -5 Q20 0 11 0 Z', '#e0a03a', { o: 1.8, t: 1.4 }); piece(x, 'M12 3 Q21 -3 25 4 Q19 8 12 7 Z', '#e0a03a', { o: 1.4, t: 1.4 }) } else for (const [a, b, r] of [[-17, 6, 7], [-10, 9, 5]]) plein(x, ovale(a, b, r, r * 0.6), '#7aa83c')
+  piece(x, 'M-24 8 C-16 2 -18 -8 -17 -17 L17 -18 C17 -8 17 0 27 6 Q15 9 11 14 Q3 9 -4 14 Q-11 9 -24 8 Z', '#54402f', { o: 4 }); trait(x, 'M-9 -10 V5 M2 -8 V8 M11 -11 V3', ton('#54402f', -0.4), 1.6)
+  piece(x, ovale(0, -18, 17.5, 8.5), '#8d7050', { o: 2 }); trait(x, ovale(0, -18, 11, 5), '#5c4230', 1.5); trait(x, ovale(1, -18, 5, 2.2), '#5c4230', 1.5)
+  if (g % 2) { piece(x, 'M10 -6 Q22 -14 27 -5 Q20 0 11 0 Z', '#96703a', { o: 1.8, t: 1.4 }); piece(x, 'M12 3 Q21 -3 25 4 Q19 8 12 7 Z', '#96703a', { o: 1.4, t: 1.4 }) } else for (const [a, b, r] of [[-17, 6, 7], [-10, 9, 5]]) plein(x, ovale(a, b, r, r * 0.6), '#5b6b3c')
 }
 function barriere(x: Ctx, g: number) { const s = g % 2 ? 1 : -1; for (const y of [-22, -10]) bois(x, `M-34 ${y + s * 14} L34 ${y - s * 14}`, 5); for (const a of [-28, 0, 28]) { const b = -s * a * 0.42; piece(x, `M${a - 5} ${b + 4} L${a - 5} ${b - 29} L${a + 1} ${b - 36} L${a + 6} ${b - 28} L${a + 5} ${b + 5} Z`, ton(BOIS, 0.14), { o: 2.4 }) } }
-function cailloux(x: Ctx, g: number) { const s = des(g * 19 + 2); for (let i = 0; i < 5; i++) { const a = -18 + i * 9 + s() * 5, b = s() * 12 - 6, r = 3 + s() * 4; piece(x, `M${a - r} ${b} Q${a - r * 0.7} ${b - r} ${a} ${b - r * 0.9} Q${a + r} ${b - r * 0.7} ${a + r} ${b} Q${a} ${b + r * 0.6} ${a - r} ${b} Z`, ['#c4b2a2', '#a99aa0', '#d6c2a2'][i % 3], { o: 1.6, t: 1.2 }) } }
-function roseaux(x: Ctx, g: number) { const s = des(g * 41 + 9); for (let i = 0; i < 8; i++) { const a = -18 + i * 5, d = (i - 3.5) * 1.6 + s() * 4, h = 26 + s() * 18; piece(x, `M${a - 2} 3 Q${a + d * 0.2} ${-h * 0.6} ${a + d} ${-h} Q${a + d * 0.6 + 2.4} ${-h * 0.5} ${a + 2} 3 Z`, i % 2 ? '#7fae52' : '#5f9558', { t: 1.1, o: 1.2 }); if (i % 3 === 1) { trait(x, `M${a} 0 Q${a + d * 0.3} ${-h * 0.7} ${a + d * 0.9} ${-h - 10}`, '#5f8248', 2.2); piece(x, ovale(a + d * 0.86, -h - 6, 3.4, 8, 0.06), '#8d5a3a', { o: 1.4, t: 1.4 }) } } }
+function cailloux(x: Ctx, g: number) { const s = des(g * 19 + 2); for (let i = 0; i < 5; i++) { const a = -18 + i * 9 + s() * 5, b = s() * 12 - 6, r = 3 + s() * 4; piece(x, `M${a - r} ${b} Q${a - r * 0.7} ${b - r} ${a} ${b - r * 0.9} Q${a + r} ${b - r * 0.7} ${a + r} ${b} Q${a} ${b + r * 0.6} ${a - r} ${b} Z`, ['#847a70', '#716a70', '#8f836e'][i % 3], { o: 1.6, t: 1.2 }) } }
+function roseaux(x: Ctx, g: number) { const s = des(g * 41 + 9); for (let i = 0; i < 8; i++) { const a = -18 + i * 5, d = (i - 3.5) * 1.6 + s() * 4, h = 26 + s() * 18; piece(x, `M${a - 2} 3 Q${a + d * 0.2} ${-h * 0.6} ${a + d} ${-h} Q${a + d * 0.6 + 2.4} ${-h * 0.5} ${a + 2} 3 Z`, i % 2 ? '#7fae52' : '#5f9558', { t: 1.1, o: 1.2 }); if (i % 3 === 1) { trait(x, `M${a} 0 Q${a + d * 0.3} ${-h * 0.7} ${a + d * 0.9} ${-h - 10}`, '#5f8248', 2.2); piece(x, ovale(a + d * 0.86, -h - 6, 3.4, 8, 0.06), '#54402f', { o: 1.4, t: 1.4 }) } } }
 function nenuphar(x: Ctx, g: number) {
   const f = (a: number, b: number, r: number) => { piece(x, `M${a} ${b} L${a + r} ${b - r * 0.28} C${a + r * 0.9} ${b + r * 0.6} ${a - r * 0.9} ${b + r * 0.66} ${a - r} ${b} C${a - r} ${b - r * 0.6} ${a + r * 0.4} ${b - r * 0.62} ${a + r * 0.72} ${b - r * 0.4} Z`, '#6fae58', { o: 2 }); trait(x, `M${a - 1} ${b} L${a - r * 0.7} ${b - 1} M${a - 1} ${b} L${a - r * 0.3} ${b + r * 0.36}`, ton('#6fae58', -0.3), 1.2) }
   f(-7, 0, 17); f(16, 6, 10)
@@ -125,10 +127,10 @@ function atelier(x: Ctx, _g: number, v = 'mineur') {
     table(); piece(x, 'M-30 -18 L-8 -28 L12 -20 L-12 -8 Q-18 2 -26 -2 Z', '#c06a9a', { o: 3 }); piece(x, 'M12 -20 L13 -30 L23 -30 L24 -19 Q18 -16 12 -20 Z', '#4f8fae', { o: 2 }); piece(x, 'M10 -31 h16 v4 h-16 Z M11 -20 h15 v4 h-15 Z', '#c48a4c', { o: 1, t: 1.3 })
     bois(x, 'M-22 -24 V-34', 3); piece(x, 'M-34 -34 Q-36 -50 -30 -62 Q-22 -67 -14 -62 Q-8 -50 -12 -34 Q-22 -30 -34 -34 Z', '#f0d8b8', { o: 4 }); piece(x, ovale(-22, -67, 5), '#c48a4c', { o: 1.6 }); trait(x, 'M-22 -60 V-33', '#c06a9a', 1.8)
   } else if (v === 'bucheron') {
-    for (const [a, b] of [[-24, 4], [-4, 10], [-14, -9]]) { piece(x, `M${a} ${b - 9} L${a + 34} ${b - 24} Q${a + 42} ${b - 14} ${a + 36} ${b - 6} L${a + 2} ${b + 9} Z`, '#8d5a3a', { o: 4 }); piece(x, ovale(a, b, 9, 10), '#dcae78', { o: 2 }); trait(x, ovale(a, b, 4.6, 5.4), '#a8683a', 1.5) }
+    for (const [a, b] of [[-24, 4], [-4, 10], [-14, -9]]) { piece(x, `M${a} ${b - 9} L${a + 34} ${b - 24} Q${a + 42} ${b - 14} ${a + 36} ${b - 6} L${a + 2} ${b + 9} Z`, '#54402f', { o: 4 }); piece(x, ovale(a, b, 9, 10), '#8d7050', { o: 2 }); trait(x, ovale(a, b, 4.6, 5.4), '#5c4230', 1.5) }
     bois(x, 'M12 -20 L30 -58', 4); piece(x, 'M18 -60 Q32 -70 46 -58 L38 -44 Q32 -52 24 -50 Z', '#b9b2c4', { o: 3 })
   } else if (v === 'paysan') {
-    piece(x, 'M-40 8 C-44 -24 -26 -46 0 -46 C26 -46 44 -24 40 6 Q0 24 -40 8 Z', '#c4765a', { o: 7 }); trait(x, 'M-34 -14 h14 M18 -16 h14 M-20 -34 h12 M6 -36 h12', ton('#c4765a', -0.34), 1.8); piece(x, 'M-20 11 C-22 -14 -12 -22 0 -22 C12 -22 21 -14 19 11 Q0 17 -20 11 Z', '#4a2c30', { ombre: 0, clair: 0 }); lueur(x, 0, 2, 26, '#ff9a3c', 0.7); piece(x, 'M-13 9 Q-12 -2 0 -3 Q12 -2 13 8 Q0 13 -13 9 Z', '#e0a050', { o: 2.4, t: 1.4 }); trait(x, 'M-6 1 l3 5 M1 0 l3 5', '#a8683a', 1.7); piece(x, 'M8 -42 L9 -66 L24 -66 L26 -36 Z', '#8f8088', { o: 3 })
+    piece(x, 'M-40 8 C-44 -24 -26 -46 0 -46 C26 -46 44 -24 40 6 Q0 24 -40 8 Z', '#c4765a', { o: 7 }); trait(x, 'M-34 -14 h14 M18 -16 h14 M-20 -34 h12 M6 -36 h12', ton('#c4765a', -0.34), 1.8); piece(x, 'M-20 11 C-22 -14 -12 -22 0 -22 C12 -22 21 -14 19 11 Q0 17 -20 11 Z', '#4a2c30', { ombre: 0, clair: 0 }); lueur(x, 0, 2, 26, '#ff9a3c', 0.7); piece(x, 'M-13 9 Q-12 -2 0 -3 Q12 -2 13 8 Q0 13 -13 9 Z', '#e0a050', { o: 2.4, t: 1.4 }); trait(x, 'M-6 1 l3 5 M1 0 l3 5', '#5c4230', 1.7); piece(x, 'M8 -42 L9 -66 L24 -66 L26 -36 Z', '#8f8088', { o: 3 })
   } else if (v === 'herboriste') {
     table(); piece(x, 'M-6 -26 C-24 -28 -26 -48 -10 -54 L-11 -66 L3 -66 L2 -54 C16 -48 14 -28 -6 -26 Z', '#e6f3f0', { o: 3 }); piece(x, 'M-18 -40 Q-6 -34 7 -40 C8 -30 0 -27 -6 -27 C-14 -27 -19 -32 -18 -40 Z', '#8dc858', { o: 2, t: 1.2, clair: 0.4 }); trait(x, 'M2 -64 Q26 -66 27 -34', BRUN, 5); trait(x, 'M2 -64 Q26 -66 27 -34', '#d98a4a', 2.6); piece(x, 'M20 -34 L34 -34 L33 -20 Q27 -16 21 -20 Z', '#8d6fc4', { o: 2 }); feuillage(x, [[-30, -18, 5], [-25, -22, 5], [-23, -15, 5]], '#6fa53c', 1.4)
   } else {
@@ -145,7 +147,7 @@ export function recolte2(o: string, mur: boolean): { boite: [number, number, num
     ble: (x) => { for (let i = 0; i < 9; i++) { const a = -20 + i * 5, d = (i - 4) * 1.4, h = mur ? 32 + (i % 3) * 5 : 7; trait(x, `M${a} 4 Q${a} ${-h * 0.6} ${a + d} ${-h}`, BRUN, 4); trait(x, `M${a} 4 Q${a} ${-h * 0.6} ${a + d} ${-h}`, '#d0a23c', 2.2); if (mur) piece(x, ovale(a + d, -h - 5, 3.8, 8, d * 0.04), '#f2c84e', { o: 1.6, t: 1.4 }) } },
     avoine: (x) => { for (let i = 0; i < 8; i++) { const a = -19 + i * 5.4, d = (i - 3.5) * 2, h = mur ? 32 + (i % 3) * 5 : 7; trait(x, `M${a} 4 Q${a} ${-h * 0.6} ${a + d} ${-h}`, BRUN, 4); trait(x, `M${a} 4 Q${a} ${-h * 0.6} ${a + d} ${-h}`, '#6a92a8', 2.2); if (mur) for (const [u, w] of [[-4, 6], [4, 3], [0, -3]]) piece(x, ovale(a + d + u, -h + w, 3, 4.6, u * 0.1), '#9cc4e6', { o: 1.2, t: 1.2 }) } },
     menthe: (x) => { if (!mur) { trait(x, 'M-6 4 v-8 M2 5 v-10 M9 4 v-7', '#5f9a5a', 3); return } for (const [a, h] of [[-13, 18], [0, 27], [13, 19]]) { trait(x, `M${a} 5 V${-h}`, '#4f8a4a', 2.6); for (let i = 0; i < 4; i++) for (const s of [-1, 1]) piece(x, `M${a} ${2 - i * h * 0.27} q${s * 8} -8 ${s * 12} -2 q${s * -5} 6 ${s * -12} 2 Z`, '#79cf8e', { o: 1.6, t: 1.2 }) ; piece(x, ovale(a, -h - 3, 3.6, 4.4), '#f7e08a', { o: 1.2, t: 1.2 }) } },
-    orchis: (x) => { piece(x, 'M-2 5 Q-22 -2 -24 -14 Q-10 -12 -2 5 Z M2 5 Q20 -2 23 -12 Q10 -11 2 5 Z', '#4f8f68', { o: 2 }); if (!mur) return; lueur(x, 2, -34, 28, '#c9a2ff', 0.6); trait(x, 'M0 4 Q-3 -18 3 -40', '#4f8f68', 3); for (const [a, b, r] of [[-3, -18, 0.85], [6, -29, 0.9], [2, -42, 1]]) { x.save(); x.translate(a, b); x.scale(r, r); for (let i = 0; i < 5; i++) { x.save(); x.rotate(i * 1.257); piece(x, 'M-3 0 Q-6 -8 0 -12 Q6 -8 3 0 Z', '#a884e0', { o: 1.4, t: 1.2 }); x.restore() } plein(x, ovale(0, 0, 3), '#fff0b8'); x.restore() } },
+    orchis: (x) => { piece(x, 'M-2 5 Q-22 -2 -24 -14 Q-10 -12 -2 5 Z M2 5 Q20 -2 23 -12 Q10 -11 2 5 Z', '#45604a', { o: 2 }); if (!mur) return; lueur(x, 2, -34, 28, '#c9a2ff', 0.6); trait(x, 'M0 4 Q-3 -18 3 -40', '#45604a', 3); for (const [a, b, r] of [[-3, -18, 0.85], [6, -29, 0.9], [2, -42, 1]]) { x.save(); x.translate(a, b); x.scale(r, r); for (let i = 0; i < 5; i++) { x.save(); x.rotate(i * 1.257); piece(x, 'M-3 0 Q-6 -8 0 -12 Q6 -8 3 0 Z', '#75679a', { o: 1.4, t: 1.2 }); x.restore() } plein(x, ovale(0, 0, 3), '#fff0b8'); x.restore() } },
     cuivre: (x) => { rocher(x, 0, '#a29a9e'); if (mur) for (const [a, b, r] of [[-17, -14, 6.4], [4, -26, 7], [15, -7, 6], [-3, -4, 4.6]]) piece(x, `M${a - r} ${b} L${a - r * 0.3} ${b - r} L${a + r} ${b - r * 0.4} L${a + r * 0.6} ${b + r * 0.7} L${a - r * 0.5} ${b + r * 0.8} Z`, '#e58a48', { o: 2, t: 1.6, clair: 0.5 }) },
     ambre_brut: (x) => { rocher(x, 2, '#8f7f8c'); if (mur) { lueur(x, 0, -22, 42, '#ffb53c', 0.6); eclat(x, -14, -8, 6.4, 24, -0.4, AMBRE); eclat(x, 14, -10, 6, 22, 0.4, AMBRE); eclat(x, 0, -14, 7.4, 32, 0.03, AMBRE) } },
   }

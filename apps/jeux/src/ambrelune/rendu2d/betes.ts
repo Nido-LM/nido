@@ -23,15 +23,19 @@ const toupin = (vue: Vue): Membre[] => [
   { nom: 'meche', dans: 'corps', en: [0, -14], boite: [-30, -46, 62, 56], dessine: (x) => { piece(x, 'M-24 5 C-27 -10 -14 -14 -13 -20 C-12 -32 0 -42 15 -38 C27 -34 25 -20 14 -20 C8 -20 7 -26 11 -28 C2 -28 3 -18 10 -14 C22 -12 27 -4 23 5 Q0 14 -24 5 Z', POIL, { o: 3.4 }); trait(x, 'M-15 -8 Q0 0 14 -10 M-9 -21 Q-4 -14 3 -14', ton(POIL, -0.36), 1.7); plein(x, 'M-8 -24 C-5 -32 3 -36 11 -35 C3 -32 -3 -28 -4 -21 Z', PALE) } },
 ]
 /** L'épouvantail du village : une barrique en guise de ventre, une cible peinte par Pistache. */
+/** Le mannequin d'exercice : un poteau, un sac de toile éventré, un plastron cabossé. Il a pris des coups avant toi. */
 const mannequin = (vue: Vue): Membre[] => [
-  { nom: 'pied', en: [0, 0], boite: [-26, -44, 52, 56], dessine: (x) => { piece(x, 'M-22 6 Q0 -6 22 6 Q0 14 -22 6 Z', '#8d5a34'); piece(x, 'M-4 -40 L4 -40 L5 4 Q0 7 -5 4 Z', '#a8683a') } },
-  { nom: 'corps', en: [0, -34], boite: [-58, -44, 116, 72], dessine: (x) => {
-    piece(x, 'M-52 -24 Q0 -34 52 -26 L52 -19 Q0 -25 -52 -17 Z', '#a8683a'); for (const s of [-1, 1]) { piece(x, `M${s * 44} -27 L${s * 55} -34 L${s * 52} -25 L${s * 58} -20 L${s * 51} -19 L${s * 53} -10 L${s * 44} -16 Z`, '#f0c95c', { o: 2 }); piece(x, `M${s * 20} -32 Q${s * 34} -34 ${s * 43} -29 L${s * 42} -14 Q${s * 32} -14 ${s * 21} -12 Z`, '#4f7f92', { o: 2.6 }) }
-    piece(x, 'M-19 -32 Q0 -38 19 -32 Q27 -8 18 17 Q0 24 -18 17 Q-27 -8 -19 -32 Z', '#c48a4c', { o: 4 }); trait(x, 'M-8 -34 Q-11 -8 -7 20 M8 -34 Q11 -8 7 20', '#8d5a34', 1.4); trait(x, 'M-21 -22 Q0 -16 21 -22 M-20 9 Q0 15 20 9', '#7c7488', 4)
-    if (vue === 'face') { plein(x, ovale(0, -6, 12), '#fff3dc'); plein(x, ovale(0, -6, 8.4), '#d8432f'); plein(x, ovale(0, -6, 5), '#fff3dc'); plein(x, ovale(0, -6, 2.4), '#d8432f') } } },
-  { nom: 'tete', dans: 'corps', en: [0, -32], boite: [-36, -54, 72, 62], dessine: (x) => {
-    piece(x, 'M-15 -6 C-20 -20 -13 -33 0 -33 C14 -33 20 -20 15 -6 C10 1 -9 2 -15 -6 Z', '#e8cf9a', { o: 3.6 })
-    if (vue === 'face') { trait(x, 'M-9 -21 l6 6 M-3 -21 l-6 6', BRUN, 2.4); piece(x, ovale(8, -18, 4.2), '#3f8a86', { o: 1.4 }); trait(x, 'M-7 -8 Q1 -2 10 -9 M-4 -9 v4 M1 -7.6 v4 M6 -9 v4', BRUN, 1.7) }
-    piece(x, 'M-6 2 Q0 -3 7 2 L10 8 L-9 8 Z', '#c8402f', { o: 1.6 }); piece(x, 'M-28 -25 C-14 -33 14 -34 30 -27 C18 -21 -16 -19 -28 -25 Z', '#6d4f8a'); piece(x, 'M-13 -28 C-11 -40 -2 -44 13 -51 C10 -42 14 -36 14 -29 Q0 -24 -13 -28 Z', '#6d4f8a', { o: 3 }); lueur(x, 13, -50, 8, '#ffc84a', 0.5); piece(x, ovale(13, -50, 3), '#f7a928', { o: 1 }) } },
+  { nom: 'pied', en: [0, 0], boite: [-26, -50, 52, 62], dessine: (x) => { piece(x, 'M-20 4 L-3 -4 L20 5 L17 9 L0 2 L-17 9 Z', '#54402f'); piece(x, 'M-3 -46 L3 -46 L4 4 L-4 4 Z', '#5f4836') } },
+  { nom: 'corps', en: [0, -40], boite: [-48, -44, 96, 72], dessine: (x) => {
+    piece(x, 'M-42 -29 L42 -32 L42 -27 L-42 -24 Z', '#5f4836'); for (const s of [-1, 1]) { trait(x, `M${s * 34} -31 l3 7 M${s * 37} -32 l3 7`, '#a3957e', 1.8); for (let i = 0; i < 5; i++) trait(x, `M${s * 41} -28 l${s * (2 + i)} ${-5 + i * 3}`, '#9a8450', 1) }
+    const c = 'M-15 -33 Q0 -38 15 -33 L18 -10 L14 14 L6 20 L-7 19 L-15 13 L-18 -10 Z'; piece(x, c, '#85765c', { o: 5 }); dans(x, c, () => { for (let i = 0; i < 9; i++) trait(x, `M${-18 + i * 4.500} -38 q2 28 0 60`, '#4a3e3066', 0.9) })
+    if (vue === 'face') { piece(x, 'M-13 -30 L13 -31 L14 -8 L3 2 L-13 -6 Z', '#6d6f78', { o: 4 }); trait(x, 'M-7 -24 L4 -12 M6 -26 L-3 -8 M9 -14 l-5 5', '#2a2a30', 1.6); trait(x, 'M-7 -25 L4 -13', '#a8a8b0', 0.7) }
+    trait(x, 'M-17 -4 L17 -1 M-15 9 L15 8', '#2a1f1a', 3.4); trait(x, 'M-17 -4 L17 -1 M-15 9 L15 8', '#8b7a5e', 2); for (let i = 0; i < 8; i++) trait(x, `M${-8 + i * 2.200} 17 l${(i - 4) * 1.200} 8`, '#9a8450', 1)
+  } },
+  { nom: 'tete', dans: 'corps', en: [0, -34], boite: [-22, -34, 44, 42], dessine: (x) => {
+    piece(x, 'M-8 0 C-13 -8 -11 -22 0 -23 C11 -22 13 -9 8 0 L3 3 L-3 3 Z', '#8f7f63', { o: 3 }); trait(x, 'M-7 -1 Q0 3 7 -1', '#3a2c22', 2.2)
+    if (vue === 'face') { trait(x, 'M-2 -20 L1 -4', '#3a2c22', 1); trait(x, 'M-3 -17 l5 1 M-2 -12 l5 1 M-1 -7 l4 1', '#3a2c22', 1) }
+    piece(x, 'M-12 -11 C-13 -26 -4 -31 1 -31 C9 -30 13 -24 12 -11 L9 -15 L2 -17 L-8 -15 Z', '#5f616a', { o: 3 }); trait(x, 'M1 -31 V-18', '#2a2a30', 1.4)
+  } },
 ]
 export const BETES: Record<string, (v: Vue) => Membre[]> = { toupin, mannequin, ...BETES_PLUS }
