@@ -4,7 +4,7 @@ name: Auto dIAg – logiciels Windows et Mac
 # - Push sur main qui touche apps/auto-diag : logiciels Windows et Mac, déposés dans Supabase
 #   (boutons Installer de l'appli mère).
 # - Tag auto-diag-v* (ex. auto-diag-v1.2.0) : publication dans Releases.
-# - Aussi à la demande (onglet Actions > « Run workflow »).
+# - Aussi à la demande (onglet Actions > « Run workflow ») : lancé sur main, publie comme un push.
 on:
   push:
     branches: [main]
@@ -58,7 +58,7 @@ jobs:
       # l'ancienne version est supprimée. L'envoi est prouvé par le jeton OIDC
       # de GitHub : aucune clé secrète à configurer.
       - name: Publication de la version PC à jour
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         shell: bash
         env:
           FN: https://xekskwmyyafnjuumunqc.supabase.co/functions/v1/publier-logiciel
@@ -106,7 +106,7 @@ jobs:
           path: apps/auto-diag/AutoDiag-Mac.zip
 
       - name: Publication de la version Mac à jour
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         env:
           FN: https://xekskwmyyafnjuumunqc.supabase.co/functions/v1/publier-logiciel
         run: |

@@ -160,6 +160,14 @@ class AppState extends ChangeNotifier {
       ai = await AiSettings.load();
       notifyListeners();
     }
+    // Connexion ou déconnexion pendant l'utilisation : la clé du portail apparaît ou disparaît.
+    var signedIn = sync.signedIn;
+    sync.addListener(() async {
+      if (sync.signedIn == signedIn) return;
+      signedIn = sync.signedIn;
+      ai = await AiSettings.load();
+      notifyListeners();
+    });
   }
 
   Future<void> setHourlyRate(double r) async {

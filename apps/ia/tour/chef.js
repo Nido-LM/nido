@@ -5,6 +5,8 @@
  */
 import { readFileSync } from 'node:fs'
 import { chantier } from './atelier.js'
+import { tenirBureau } from './bureau.js'
+import { tenirBranche } from './branche.js'
 import { repondre } from './discussion.js'
 import { toutFermer } from './docker.js'
 import { ecouter, JetonRefuse, relier } from './nido.js'
@@ -46,3 +48,5 @@ ecouter(reglages, reveiller)
 console.log('Prêt.')
 void file('discussion', 3, repondre)
 void file('code', 1, chantier)
+void tenirBranche()
+void tenirBureau(nido).catch((e) => console.error('OpenCode :', e?.message))

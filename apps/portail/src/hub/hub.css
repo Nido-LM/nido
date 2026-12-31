@@ -3635,3 +3635,876 @@ a.p-btn {
   flex-wrap: wrap;
   gap: 8px;
 }
+
+/* =========================================================================
+   Accueil façon iPhone (Accueil.tsx) : icônes arrondies, dossiers, actions rapides, mode Modifier, dock
+   ========================================================================= */
+.a-page {
+  padding-bottom: 120px;
+}
+.a-accueil {
+  --a-icone: 72px;
+  --a-rayon: 22.5%;
+  max-width: 980px;
+  margin: 0 auto;
+}
+.a-entete {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 4px 0 18px;
+}
+.a-date {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--p-muted);
+}
+.a-entete h1 {
+  margin: 2px 0 0;
+  font-size: clamp(30px, 5vw, 40px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+}
+.a-bouton {
+  border: 0;
+  border-radius: 999px;
+  padding: 8px 16px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--p-accent);
+  background: var(--p-accent-soft);
+  cursor: pointer;
+  transition: transform 0.15s ease, background 0.2s;
+}
+.a-bouton:active {
+  transform: scale(0.96);
+}
+.a-bouton.a-plein {
+  color: #fff;
+  background: var(--p-accent);
+}
+.a-widgets {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+.a-widget {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 24px;
+  color: inherit;
+  text-decoration: none;
+  background: var(--p-card);
+  border: 1px solid var(--p-line);
+  box-shadow: var(--p-shadow);
+  backdrop-filter: blur(24px) saturate(1.6);
+  -webkit-backdrop-filter: blur(24px) saturate(1.6);
+  transition: transform 0.2s ease;
+}
+.a-widget:active {
+  transform: scale(0.98);
+}
+.a-widget strong {
+  display: block;
+  font-size: 16px;
+  letter-spacing: -0.01em;
+}
+.a-widget small {
+  display: block;
+  color: var(--p-muted);
+  font-size: 13px;
+  line-height: 1.3;
+}
+.a-widget-avatar,
+.a-widget-chiffre {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  font-size: 24px;
+  background: var(--p-fill);
+}
+.a-widget-chiffre {
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--p-muted);
+}
+.a-widget-social.actif .a-widget-chiffre {
+  color: #fff;
+  background: #ff3b30;
+}
+.a-recherche {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 22px;
+  padding: 0 14px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--p-fill);
+  color: var(--p-muted);
+}
+.a-recherche input {
+  flex: 1;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 16px;
+  color: var(--p-ink);
+  outline: none;
+}
+.a-aide,
+.a-vide {
+  margin: 0 0 18px;
+  color: var(--p-muted);
+  font-size: 14px;
+  text-align: center;
+}
+.a-grille {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(calc(var(--a-icone) + 28px), 1fr));
+  gap: 22px 8px;
+}
+.a-tuile {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  touch-action: manipulation;
+  -webkit-touch-callout: none;
+  animation: a-entree 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+  animation-delay: calc(var(--i, 0) * 22ms);
+}
+@keyframes a-entree {
+  from {
+    opacity: 0;
+    transform: scale(0.85) translateY(8px);
+  }
+}
+.a-tuile-bouton {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.a-tuile-bouton:active .a-icone {
+  transform: scale(0.92);
+  filter: brightness(0.9);
+}
+.a-tuile-bouton:focus-visible .a-icone {
+  outline: 3px solid var(--p-accent);
+  outline-offset: 3px;
+}
+.a-nom {
+  max-width: calc(var(--a-icone) + 24px);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: -0.005em;
+}
+.a-icone {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--a-icone);
+  height: var(--a-icone);
+  border-radius: 22.5%;
+  overflow: hidden;
+  background: linear-gradient(160deg, var(--cl), var(--c));
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.12),
+    0 8px 18px -8px color-mix(in srgb, var(--c) 70%, transparent),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.25);
+  transition: transform 0.18s ease, filter 0.18s;
+}
+.a-icone::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.28), transparent 46%);
+  pointer-events: none;
+}
+.a-icone.a-image {
+  background: var(--p-card-solid);
+}
+.a-icone img,
+.a-mini img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  -webkit-user-drag: none;
+  user-select: none;
+}
+.a-emoji {
+  font-size: calc(var(--a-icone) * 0.5);
+  line-height: 1;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.15));
+}
+.a-icone.petite {
+  --a-icone: 30px;
+  flex: none;
+  border-radius: 8px;
+}
+.a-icone.petite .a-emoji {
+  font-size: 17px;
+}
+/* Dossier : verre dépoli et mini-icônes, comme un dossier d'iPhone. */
+.a-dossier {
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  gap: 9%;
+  padding: 14%;
+  background: color-mix(in srgb, var(--p-ink) 9%, var(--p-card));
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1), inset 0 0 0 0.5px var(--p-line);
+}
+.a-dossier::after {
+  display: none;
+}
+.a-mini {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 24%;
+  overflow: hidden;
+  font-size: calc(var(--a-icone) * 0.2);
+  background: linear-gradient(160deg, var(--cl), var(--c));
+}
+.a-dossier.petite {
+  padding: 4px;
+  gap: 2px;
+}
+.a-dossier.petite .a-mini {
+  font-size: 7px;
+  border-radius: 3px;
+}
+.a-epingle {
+  position: absolute;
+  top: -2px;
+  left: calc(50% + var(--a-icone) / 2 - 8px);
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--p-accent);
+  border: 2px solid var(--p-bg);
+}
+/* Mode Modifier : les icônes tremblent, « − » pour masquer, on glisse pour ranger. */
+.a-modifier .a-tuile {
+  user-select: none;
+  -webkit-user-select: none;
+  animation: a-tremble 0.3s ease-in-out infinite alternate;
+  animation-delay: calc(var(--i, 0) * -70ms);
+  cursor: grab;
+  touch-action: none;
+}
+.a-modifier .a-tuile:nth-child(2n) {
+  animation-direction: alternate-reverse;
+}
+@keyframes a-tremble {
+  from {
+    transform: rotate(-1.6deg);
+  }
+  to {
+    transform: rotate(1.6deg);
+  }
+}
+.a-tuile.a-glisse {
+  animation: none;
+  z-index: 2;
+  cursor: grabbing;
+}
+.a-tuile.a-glisse .a-icone {
+  transform: scale(1.12);
+  box-shadow: var(--p-shadow-hi);
+}
+.a-moins {
+  position: absolute;
+  top: -7px;
+  left: calc(50% - var(--a-icone) / 2 - 7px);
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--p-ink);
+  background: color-mix(in srgb, var(--p-card-solid) 80%, var(--p-ink));
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+  cursor: pointer;
+}
+.a-fantome .a-icone {
+  background: var(--p-fill);
+  box-shadow: none;
+  animation: a-fondu 1.4s ease-in-out infinite alternate;
+}
+.a-masquees {
+  margin-top: 30px;
+  text-align: center;
+}
+.a-lien {
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  color: var(--p-muted);
+  cursor: pointer;
+}
+.a-masquees-liste {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+.a-masquee {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px 5px 5px;
+  border: 1px solid var(--p-line);
+  border-radius: 999px;
+  font: inherit;
+  font-size: 14px;
+  color: inherit;
+  background: var(--p-card);
+  cursor: pointer;
+}
+.a-masquee span {
+  color: var(--p-accent);
+  font-weight: 600;
+}
+/* Dock : les applis mises dans le menu, en bas, en verre dépoli. */
+.a-dock {
+  position: fixed;
+  left: 50%;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  z-index: 20;
+  display: flex;
+  gap: 12px;
+  max-width: calc(100vw - 32px);
+  overflow-x: auto;
+  padding: 12px 14px;
+  border-radius: 30px;
+  background: var(--p-glass);
+  border: 1px solid var(--p-line);
+  box-shadow: var(--p-shadow-hi);
+  backdrop-filter: blur(30px) saturate(1.8);
+  -webkit-backdrop-filter: blur(30px) saturate(1.8);
+  transform: translateX(-50%);
+  animation: a-dock 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+.p-shell[data-menu='lateral'] .a-dock,
+.p-shell[data-menu='auto'] .a-dock {
+  left: calc(50% + 124px);
+}
+@media (max-width: 860px) {
+  .p-shell[data-menu='auto'] .a-dock {
+    left: 50%;
+  }
+}
+@keyframes a-dock {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 30px);
+  }
+}
+.a-dock-bouton {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.a-dock-bouton .a-icone.petite {
+  --a-icone: 54px;
+  border-radius: 22.5%;
+}
+.a-dock-bouton .a-icone.petite .a-emoji {
+  font-size: 28px;
+}
+.a-dock-bouton .a-dossier.petite {
+  padding: 8px;
+  gap: 4px;
+}
+.a-dock-bouton .a-dossier.petite .a-mini {
+  font-size: 10px;
+  border-radius: 4px;
+}
+.a-dock-bouton:active .a-icone {
+  transform: scale(0.9);
+}
+/* Actions rapides (appui long ou clic droit). */
+.a-voile {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(0, 0, 0, 0.18);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  animation: a-fondu 0.18s ease both;
+}
+@keyframes a-fondu {
+  from {
+    opacity: 0;
+  }
+}
+.a-actions {
+  position: fixed;
+  left: clamp(12px, calc(var(--x) - 130px), calc(100vw - 272px));
+  top: clamp(12px, calc(var(--y) + 12px), calc(100vh - 260px));
+  width: 260px;
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--p-glass);
+  box-shadow: var(--p-shadow-hi);
+  backdrop-filter: blur(40px) saturate(1.8);
+  -webkit-backdrop-filter: blur(40px) saturate(1.8);
+  animation: a-pop 0.25s cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
+  transform-origin: top center;
+}
+@keyframes a-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}
+.a-actions-tete {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--p-line);
+}
+.a-actions button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  padding: 12px 16px;
+  border: 0;
+  border-top: 1px solid var(--p-line);
+  border-radius: 0;
+  background: none;
+  font: inherit;
+  font-size: 15px;
+  color: var(--p-ink);
+  text-align: left;
+  cursor: pointer;
+}
+.a-actions-tete + button {
+  border-top: 0;
+}
+.a-actions button:hover,
+.a-actions button:focus-visible {
+  background: var(--p-fill);
+  outline: none;
+}
+.a-actions button span {
+  color: var(--p-muted);
+}
+@media (min-width: 861px) {
+  .a-accueil {
+    --a-icone: 84px;
+  }
+  .a-grille {
+    gap: 30px 12px;
+  }
+  .a-nom {
+    font-size: 13.5px;
+  }
+}
+@media (max-width: 420px) {
+  .a-accueil {
+    --a-icone: 62px;
+  }
+  .a-grille {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 20px 4px;
+  }
+  .a-widget {
+    padding: 12px;
+    border-radius: 20px;
+  }
+  .a-widget-avatar,
+  .a-widget-chiffre {
+    width: 36px;
+    height: 36px;
+    font-size: 20px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .a-tuile,
+  .a-modifier .a-tuile,
+  .a-dock,
+  .a-actions {
+    animation: none;
+  }
+}
+/* Menu : la section « Mes applis » (applis mises dans le menu). */
+.p-nav-titre {
+  margin: 14px 12px 4px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--p-muted);
+}
+.p-nav ul.p-nav-raccourcis a {
+  gap: 10px;
+}
+.p-nav-raccourcis .a-icone.petite {
+  --a-icone: 24px;
+  border-radius: 7px;
+}
+.p-nav-raccourcis .a-icone.petite .a-emoji {
+  font-size: 14px;
+}
+.p-epingle.on {
+  color: #ff9f0a;
+}
+.p-order .a-icone.petite {
+  --a-icone: 34px;
+}
+.p-shell[data-menu='lateral'] .p-nav-titre,
+.p-shell[data-menu='auto'] .p-nav-titre {
+  margin: -14px 12px -18px;
+}
+.p-shell[data-menu='bas'] .p-nav-titre,
+.p-shell[data-menu='bas'] .p-nav-raccourcis {
+  display: none;
+}
+.p-shell[data-menu='bas'] .a-dock {
+  bottom: calc(env(safe-area-inset-bottom) + 84px);
+}
+.p-menu-ouvert .a-dock {
+  display: none;
+}
+.p-order .p-order-name {
+  flex: 1;
+  min-width: 0;
+}
+.p-order .p-order-name small {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+@media (max-width: 420px) {
+  .p-order .p-icon-btn {
+    width: 30px;
+  }
+}
+/* Accueil classique : mode « Ranger » (flèches sur les cartes). */
+.p-ranger-btn {
+  margin-top: 14px;
+}
+.p-ranger-aide {
+  margin: 0 0 14px;
+  color: var(--p-muted);
+  font-size: 14px;
+}
+.p-card-ranger {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 4;
+  display: flex;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--p-glass);
+  box-shadow: var(--p-shadow);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+.p-card-ranger .p-icon-btn:disabled {
+  opacity: 0.3;
+}
+/* Console admin › Alertes IP */
+.p-alertes-ip {
+  display: grid;
+  gap: var(--p-gap);
+}
+.p-alertes-actuelle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 12px;
+  font-size: 1.1rem;
+}
+.p-alertes-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.p-alertes-form input {
+  flex: 1;
+  min-width: 180px;
+  padding: 10px 12px;
+  border: 1px solid var(--p-line);
+  border-radius: 12px;
+  font: inherit;
+  color: inherit;
+  background: var(--p-bg-2);
+}
+.p-tag.ok {
+  color: #15803d;
+  background: color-mix(in srgb, #22c55e 16%, transparent);
+}
+.p-tag.alerte {
+  color: #b91c1c;
+  background: color-mix(in srgb, #ef4444 16%, transparent);
+}
+.p-alertes-liste {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.p-alertes-liste li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--p-fill);
+}
+.p-alertes-liste li.nouvelle {
+  box-shadow: inset 3px 0 0 #ef4444;
+}
+.p-alertes-type {
+  font-size: 20px;
+}
+.p-alertes-txt {
+  flex: 1;
+  min-width: 0;
+}
+.p-alertes-txt strong,
+.p-alertes-txt small {
+  display: block;
+}
+.p-alertes-txt small {
+  color: var(--p-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.p-alertes-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: flex-end;
+}
+/* Dossier ouvert (affichage iPhone) : fond flouté, nom en grand, panneau de verre avec les applis. */
+.a-dossier-voile {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: color-mix(in srgb, var(--p-bg) 35%, transparent);
+  backdrop-filter: blur(28px) saturate(1.4);
+  -webkit-backdrop-filter: blur(28px) saturate(1.4);
+  animation: a-fondu 0.2s ease both;
+}
+.a-dossier-ouvert {
+  --a-icone: 68px;
+  width: min(340px, 100%);
+  animation: a-pop 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+.a-dossier-titre {
+  margin: 0 0 18px;
+  text-align: center;
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.a-dossier-grille {
+  list-style: none;
+  margin: 0;
+  padding: 24px 18px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 22px 6px;
+  border-radius: 38px;
+  background: color-mix(in srgb, var(--p-card-solid) 55%, transparent);
+  box-shadow: var(--p-shadow-hi), inset 0 0 0 0.5px var(--p-line);
+  backdrop-filter: blur(30px);
+  -webkit-backdrop-filter: blur(30px);
+}
+.a-dossier-grille li {
+  display: flex;
+  justify-content: center;
+  animation: a-entree 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+  animation-delay: calc(var(--i, 0) * 30ms);
+}
+@media (min-width: 861px) {
+  .a-dossier-ouvert {
+    --a-icone: 84px;
+    width: 440px;
+  }
+}
+.p-alertes-ip > * {
+  min-width: 0;
+}
+@media (max-width: 600px) {
+  .p-alertes-liste li {
+    flex-wrap: wrap;
+  }
+  .p-alertes-actions {
+    width: 100%;
+  }
+}
+
+/* =========================================================================
+   Mode iPhone dans tout le portail (Réglages › Apparence › Mode iPhone) :
+   couleurs système d'iOS, listes groupées, titres en grand, boutons en pilule, barres de verre.
+   ========================================================================= */
+:root[data-style='iphone'] {
+  --p-bg: #f2f2f7;
+  --p-bg-2: #ffffff;
+  --p-card: #ffffff;
+  --p-card-solid: #ffffff;
+  --p-ink: #000000;
+  --p-muted: #8a8a8e;
+  --p-line: rgba(60, 60, 67, 0.13);
+  --p-fill: rgba(120, 120, 128, 0.12);
+  --p-glass: rgba(249, 249, 251, 0.74);
+  --p-shadow: 0 1px 2px rgba(0, 0, 0, 0.03), 0 8px 26px -14px rgba(0, 0, 0, 0.12);
+  --p-r: 24px;
+}
+:root[data-style='iphone'][data-theme='sombre'] {
+  --p-bg: #000000;
+  --p-bg-2: #1c1c1e;
+  --p-card: #1c1c1e;
+  --p-card-solid: #1c1c1e;
+  --p-ink: #ffffff;
+  --p-muted: #98989f;
+  --p-line: rgba(84, 84, 88, 0.5);
+  --p-fill: rgba(118, 118, 128, 0.24);
+  --p-glass: rgba(22, 22, 24, 0.74);
+  --p-shadow: none;
+}
+:root[data-style='iphone'] .p-shell {
+  background: var(--p-bg);
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Segoe UI Variable', system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+/* Titres en grand, comme les « Large Titles » d'iOS. */
+:root[data-style='iphone'] .p-hero h1,
+:root[data-style='iphone'] .p-page-head h1 {
+  font-size: clamp(2rem, 5vw, 2.6rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+:root[data-style='iphone'] .p-grad {
+  background: none;
+  color: inherit;
+}
+/* Listes groupées : cartes blanches sans bordure, coins très arrondis. */
+:root[data-style='iphone'] .p-section,
+:root[data-style='iphone'] .p-card {
+  border-color: transparent;
+  border-radius: var(--p-r);
+}
+:root[data-style='iphone'] .p-section-head h2 {
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+:root[data-style='iphone'] .p-row {
+  padding: 4px 0;
+  border-bottom: 0.5px solid var(--p-line);
+}
+:root[data-style='iphone'] .p-row:last-child {
+  border-bottom: 0;
+}
+/* Champs remplis de gris, sans bordure, comme dans Réglages. */
+:root[data-style='iphone'] :is(.p-field input, .p-field textarea, .p-key-form input, .p-search, .p-select, .p-docs-filtres input, .p-docs-filtres select) {
+  border-color: transparent;
+  background: var(--p-fill);
+  border-radius: 12px;
+}
+/* Boutons en pilule qui s'enfoncent au toucher. */
+:root[data-style='iphone'] .p-btn {
+  border-radius: 999px;
+  box-shadow: none;
+  font-weight: 600;
+}
+:root[data-style='iphone'] .p-btn:active,
+:root[data-style='iphone'] .p-icon-btn:active,
+:root[data-style='iphone'] .p-nav ul a:active {
+  transform: scale(0.96);
+}
+/* Onglets façon « contrôle segmenté » d'iOS. */
+:root[data-style='iphone'] .p-admin-tabs,
+:root[data-style='iphone'] .p-settings-toc {
+  border-radius: 12px;
+  padding: 3px;
+}
+:root[data-style='iphone'] .p-admin-tabs button {
+  border-radius: 9px;
+  font-weight: 600;
+}
+:root[data-style='iphone'] .p-admin-tabs button.on {
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.12), 0 0 0 0.5px rgba(0, 0, 0, 0.04);
+}
+/* Menu : verre dépoli plus marqué (grand écran ; sur téléphone, le flou est déjà sur un calque), entrée active en couleur pleine. */
+@media (min-width: 861px) {
+  :root[data-style='iphone'] .p-nav {
+    background: var(--p-glass);
+    backdrop-filter: saturate(180%) blur(24px);
+    -webkit-backdrop-filter: saturate(180%) blur(24px);
+    border-color: var(--p-line);
+  }
+}
+:root[data-style='iphone'] .p-nav ul a {
+  border-radius: 12px;
+  transition: transform 0.15s ease, background 0.2s, color 0.2s;
+}
+:root[data-style='iphone'] .p-nav ul a.on {
+  color: #fff;
+  background: var(--p-accent);
+}
+/* Changement de page plus doux. */
+:root[data-style='iphone'] .p-main {
+  animation: a-page 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes a-page {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.995);
+  }
+}

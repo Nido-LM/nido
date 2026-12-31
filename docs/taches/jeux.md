@@ -8,11 +8,8 @@ _(rien)_
 
 ## Mise en prod
 
-- **Jeux favoris** : en haut de l'accueil, un « + » vert pour choisir ses jeux ; la liste suit le compte d'un appareil à l'autre.
-- **Tarot, plus lisible et plus vivant** : réglages refaits, 30 secondes pour jouer (l'ordinateur joue à ta place, ou une
-  carte au hasard, ou sans limite), points de chaque camp pendant la donne, adversaires tirés au sort avec un prénom
-  actuel et un portrait inventé.
-- **Tarot, ordinateur plus logique** : ne gâche plus le 21, met le Petit à l'abri, prend avec de meilleures mains.
+- **Tarot, trois règles de Max** : avec le 21 et la main, on chasse le Petit ; en défense, on n'ouvre pas une couleur par
+  son roi (sauf seul ou à deux cartes) et on n'entame pas atout à l'aveugle.
 
 ## À faire
 
@@ -25,6 +22,13 @@ _(rien)_
 
 ## Terminé
 
+- **Tarot, un ordinateur qui joue comme une personne** (en ligne le 29/12, PR 84) : jeu de la carte réentraîné, quatre niveaux bien plus forts et
+  mieux étagés, annonces recalées. Rythme ralenti, avec un temps de réflexion qui varie selon la situation.
+- **Jeux favoris** (en ligne le 25/12, PR 81) : en haut de l'accueil, un « + » vert pour choisir ses jeux ; la liste suit le compte d'un appareil à l'autre.
+- **Tarot, plus lisible et plus vivant** (en ligne le 25/12, PR 81) : réglages refaits, 30 secondes pour jouer (l'ordinateur joue à ta place, ou une
+  carte au hasard, ou sans limite), points de chaque camp pendant la donne, adversaires tirés au sort avec un prénom
+  actuel et un portrait inventé.
+- **Tarot, ordinateur plus logique** (en ligne le 25/12, PR 81) : ne gâche plus le 21, met le Petit à l'abri, prend avec de meilleures mains.
 - **Tarot, premiers retours de Max** (en ligne le 25/12, PR 79) : vraies cartes du jeu Grimaud de 1898 (BnF, domaine public),
   une carte se joue d'un seul toucher, chien montré plus longtemps et à revoir, camps en or et en bleu (à cinq, seulement
   quand le roi appelé tombe), roi appelé affiché sur le preneur, niveaux moyen et difficile mieux séparés.

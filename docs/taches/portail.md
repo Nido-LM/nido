@@ -31,7 +31,6 @@ _(rien)_
   qui tremble, bourdonnement synthétisé ou son choisi sur l'appareil, un wizz toutes les 15 s au plus. Le code est prêt
   et gardé hors du dépôt (`portail/wizz-mis-de-cote.bundle` dans les fichiers du projet, commit `fa0f506`).
 
-- **Réparer la publication des logiciels PC et Mac** (dIAy et Auto dIAg) : depuis le passage du dépôt dans l'organisation Nido-LM, l'étape « Publication de la version à jour » échoue à chaque fusion. Cause probable : la fonction `publier-logiciel` n'accepte que l'ancien nom `MaxMllrd/nido` ; y mettre `Nido-LM/nido` et la redéployer. Tant que ce n'est pas fait, les téléchargements du portail restent à l'ancienne version, et la branche `sauvegarde` n'est pas créée (elle attend que tous les contrôles soient verts).
 - **Porte blindée, suite** : mettre les données de Homy derrière la porte (accord de Léa nécessaire) ; Banque sans 2e
   connexion (porte + coffre Face ID) ; la porte dans l'appli Mac (WKWebView sans Face ID : code en attendant) ; codes de
   secours imprimables pour un compte sans double auth.
@@ -48,9 +47,24 @@ _(rien)_
 
 ## Terminé
 
+- **Mode iPhone dans tout Nido, sauf Homy** (demande de Max, en ligne le 30/12) : le réglage Réglages › Apparence › Mode iPhone vaut
+  pour le portail (couleurs système d’iOS, listes groupées, grands titres, boutons en pilule, onglets segmentés) et pour
+  les sous-applis par le kit commun (`data-style="iphone"` sur `<html>`, jetons `--a-*`, cartes, boutons, onglets, barre).
+  Désactivé : rien ne change. Plus fluide partout : fondu entre les applis (View Transitions), pas de flash au toucher.
+  Homy : ni style ni transition (SANS_STYLE dans kit.js). Pas de migration.
+- **Dossiers façon iPhone et alertes d’adresses inconnues** (demande de Max, en ligne le 30/12) : en affichage iPhone, un dossier
+  s’ouvre par-dessus l’accueil (fond flouté, grandes icônes). Console admin › Alertes IP : connexions et visites de
+  l’accueil depuis une adresse inconnue, adresses connues, bannissement 7 jours. Migration `20261230010000_portail_alertes_ip`.
+- **Applis rangées à son goût et option « Affichage iPhone »** (demande de Max, PR 93, en ligne le 30/12) : l’accueil actuel reste par défaut,
+  avec un bouton Ranger (flèches pour déplacer applis et regroupements) ; applis à mettre dans mon menu (appui long ou
+  Réglages › Mes applis) ; option Réglages › Apparence › Affichage iPhone pour l’accueil à icônes, dossiers, dock et mode
+  Modifier. Suit le compte sur tous les appareils. Homy : seule sa vignette change d’aspect en affichage iPhone. Pas de migration.
 - **« Ne plus demander » sur les rappels** (demande de Max, PR 80, en ligne le 25/12) : la fenêtre « Donne une IA à tes applis » et, dans
   Parley, les cartes « Ajoute ta clé Gemini » et « Changer de niveau » ont un bouton « Ne plus demander ». Le choix suit
   le compte sur tous les appareils et se réaffiche dans Réglages › Notifications › Rappels masqués. Pas de migration.
+- **Publication des logiciels PC et Mac réparée** (dIAy et Auto dIAg, PR 85) : la fonction `publier-logiciel` attendait
+  l'ancien nom du dépôt ; elle accepte maintenant `Nido-LM/nido`. « Run workflow » sur `main` publie aussi, utile quand
+  GitHub manque de machines Mac et annule la fabrication.
 - **Ni zoom ni sélection dans tout Nido** (demande de Max, PR 64, en ligne le 23/12) : bloqués par le kit commun, sauf dans les champs, sur les
   textes à copier (messages, recettes, dialogues de Parley, codes) et dans Homy (appli de Léa, à voir avec elle). La carte
   de Loisirs et la 3D de dIAy gardent leur propre zoom.

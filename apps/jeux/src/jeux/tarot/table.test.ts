@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { alea } from '../../noyau/alea'
 import { decider } from './ordi'
 import type { Vue } from './partie'
-import { auHasard, nouveauMonde, Table, type Monde } from './table'
+import { auHasard, nouveauMonde, reflexion, Table, type Monde } from './table'
 
 const hasard = alea(3)
 const penser = async (v: Vue) => decider(v, 1, hasard)
@@ -20,7 +20,7 @@ describe('table de tarot', () => {
   it.each([3, 4, 5] as const)('à %i, une partie va jusqu’au bout, puis on peut rejouer', async (n) => {
     const t = new Table({ ...o, monde: nouveauMonde({ n, total: 3, force: 1 }, 'Max', 5), sauver: () => {} })
     const js = joueur(t)
-    await vi.advanceTimersByTimeAsync(900_000)
+    await vi.advanceTimersByTimeAsync(1_800_000)
     clearInterval(js)
     expect(t.lire().jeu.phase).toBe('fin')
     expect(t.lire().jeu.comptes).toHaveLength(3)
@@ -47,7 +47,7 @@ describe('table de tarot', () => {
     let pannes = 2
     const t = new Table({ ...o, penser: async (v) => { if (pannes-- > 0) throw new Error('panne'); return penser(v) }, monde: nouveauMonde({ n: 4, total: 1, force: 1 }, 'Max', 3), sauver: () => {} })
     const js = joueur(t)
-    await vi.advanceTimersByTimeAsync(300_000)
+    await vi.advanceTimersByTimeAsync(600_000)
     clearInterval(js)
     expect(t.lire().jeu.phase).toBe('fin')
     t.detruire()
@@ -86,5 +86,15 @@ describe('table de tarot', () => {
     expect(t.lire().secours).toEqual({ n: 1, par: 'hasard' })
     expect(auHasard(v)).toEqual({ type: 'encherir', e: 0 })
     t.detruire()
+  })
+  it('l’ordinateur prend le temps d’une personne : moins quand il n’a pas le choix, plus pour entamer', () => {
+    const v = { phase: 'jeu', ok: [1, 2], pli: [] } as unknown as Vue
+    const milieu = () => 0.5
+    const force = reflexion({ ...v, ok: [1], pli: [{ j: 0, c: 3 }] }, milieu)
+    const suivre = reflexion({ ...v, pli: [{ j: 0, c: 3 }] }, milieu)
+    expect(force).toBeLessThan(suivre)
+    expect(suivre).toBeLessThan(reflexion(v, milieu))
+    expect(force).toBeGreaterThan(700)
+    expect(reflexion({ ...v, pli: [{ j: 0, c: 13 }] }, () => 1)).toBeLessThan(3000)
   })
 })

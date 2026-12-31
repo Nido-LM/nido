@@ -31,24 +31,26 @@ import {
 import { surveiller } from '../../lib/serveur';
 import { SignalementsTab } from './Signalements';
 import { InscriptionsTab, useInscriptions } from './Inscriptions';
+import { AlertesIpTab } from './AlertesIp';
 
 /**
  * Panel d'administration : vue d'ensemble (connexions, applis), utilisateurs
  * (fiche, suspension, bannissement compte / IP, droits, accès aux applis),
  * annonces (fenêtre chez les utilisateurs) et sécurité (IP bannies, journal).
  */
-type Onglet = 'vue' | 'utilisateurs' | 'inscriptions' | 'applis' | 'annonces' | 'signalements' | 'securite';
+type Onglet = 'vue' | 'utilisateurs' | 'inscriptions' | 'alertes' | 'applis' | 'annonces' | 'signalements' | 'securite';
 const ONGLETS: { v: Onglet; l: string }[] = [
   { v: 'vue', l: 'Vue d’ensemble' },
   { v: 'utilisateurs', l: 'Utilisateurs' },
   { v: 'inscriptions', l: 'Inscriptions' },
+  { v: 'alertes', l: 'Alertes IP' },
   { v: 'applis', l: 'Applis' },
   { v: 'annonces', l: 'Annonces' },
   { v: 'signalements', l: 'Signalements' },
   { v: 'securite', l: 'Sécurité' },
 ];
 
-export function AdminPanel({ apps, meId }: { apps: App[]; meId: string }) {
+export function AdminPanel({ apps, meId, alertesIp = 0, onAlertesVues = () => {} }: { apps: App[]; meId: string; alertesIp?: number; onAlertesVues?: () => void }) {
   const [onglet, setOnglet] = useState<Onglet>(() => (sessionStorage.getItem('portail.admin.onglet') as Onglet) || 'vue');
   const [users, setUsers] = useState<AdminUser[] | null>(null);
   const [ciblesAnnonce, setCiblesAnnonce] = useState<string[] | null>(null);
@@ -75,6 +77,7 @@ export function AdminPanel({ apps, meId }: { apps: App[]; meId: string }) {
             {o.l}
             {o.v === 'utilisateurs' && users && <span className="p-count">{users.length}</span>}
             {o.v === 'inscriptions' && enAttente > 0 && <span className="p-count p-count-alerte">{enAttente}</span>}
+            {o.v === 'alertes' && alertesIp > 0 && <span className="p-count p-count-alerte">{alertesIp}</span>}
           </button>
         ))}
       </nav>
@@ -89,6 +92,7 @@ export function AdminPanel({ apps, meId }: { apps: App[]; meId: string }) {
         />
       )}
       {onglet === 'inscriptions' && <InscriptionsTab etat={inscriptions} />}
+      {onglet === 'alertes' && <AlertesIpTab onVu={onAlertesVues} />}
       {onglet === 'applis' && <AppsTab />}
       {onglet === 'annonces' && <AnnoncesTab users={users ?? []} cibles={ciblesAnnonce} onCibles={setCiblesAnnonce} />}
       {onglet === 'signalements' && <SignalementsTab />}
