@@ -46,7 +46,7 @@ export class Peintre {
     this.bloc = a.image('bloc', [-41, -56, 82, 80], (x) => { plein(x, 'M-39 0 L0 19.5 L0 -14.5 L-39 -34 Z', '#6d4f8a'); plein(x, 'M39 0 L0 19.5 L0 -14.5 L39 -34 Z', '#4f3a6c'); plein(x, 'M-39 -34 L0 -53.5 L39 -34 L0 -14.5 Z', '#a98cc4'); trait(x, 'M-39 0 L-39 -34 L0 -53.5 L39 -34 L39 0 L0 19.5 Z M-39 -34 L0 -14.5 L39 -34 M0 -14.5 V19.5', '#38243f', 2) })
     this.creux = a.image('creux', B, (x) => { plein(x, LOSANGE, '#3a6a96'); trait(x, 'M-18 0 q6 -5 12 0 t12 0 M-4 7 q5 -4 10 0', '#7fb8d8', 2) })
     this.jalon = a.image('jalon', [-16, -11, 32, 22], (x) => piece(x, 'M0 -7 L12 0 L0 7 L-12 0 Z', '#ffb63c', { t: 2.4, o: 2, clair: 0.6 }), 2.5)
-    this.troupe = new Troupe(a, echelle > 1 ? 384 : 260)
+    this.troupe = new Troupe(a, echelle > 1 ? 512 : 340)
     this.A = AMBIANCES[carte.theme]; { const [r, v, b] = rvb(this.A.sol); this.fond = new T.Color().setRGB(r, v, b, T.LinearSRGBColorSpace) }
     this.voile = a.image('voile', [0, 0, 8, 8], (x) => { x.fillStyle = '#ffffff'; x.fillRect(0, 0, 8, 8) })
     this.halo = a.image('halo', [-64, -64, 128, 128], (x) => { const g = (x as CanvasRenderingContext2D).createRadialGradient(0, 0, 0, 0, 0, 64); g.addColorStop(0, '#ffffff'); g.addColorStop(0.35, '#7a7a7a'); g.addColorStop(1, '#000000'); x.fillStyle = g; x.beginPath(); x.arc(0, 0, 64, 0, 7); x.fill() }, 1)

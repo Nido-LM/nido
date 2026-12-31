@@ -95,8 +95,8 @@ export class Lot {
   jeter() { this.geo.dispose(); this.mats.forEach((m) => m.dispose()) }
 }
 const matiere = (tex: T.Texture) => new T.ShaderMaterial({
-  uniforms: { t: { value: tex } }, transparent: true, depthTest: false, depthWrite: false, side: T.DoubleSide, toneMapped: false,
+  uniforms: { t: { value: tex }, net: { value: tex.isRenderTargetTexture ? -0.9 : 0 } }, transparent: true, depthTest: false, depthWrite: false, side: T.DoubleSide, toneMapped: false,
   blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor,
   vertexShader: 'attribute vec4 teinte; varying vec2 q; varying vec4 c; void main(){ q=uv; c=teinte; gl_Position=projectionMatrix*viewMatrix*vec4(position.xy,0.,1.); }',
-  fragmentShader: 'uniform sampler2D t; varying vec2 q; varying vec4 c; void main(){ vec4 k=texture2D(t,q); if(c.a<0.){ gl_FragColor=vec4(k.rgb*c.rgb*-c.a,0.); return; } vec3 h=k.rgb*c.rgb; float g=dot(h,vec3(.3,.59,.11)); h=mix(vec3(g),h,.94)*vec3(1.06,1.03,.97); gl_FragColor=vec4(h,k.a)*c.a; }',
+  fragmentShader: 'uniform sampler2D t; uniform float net; varying vec2 q; varying vec4 c; void main(){ vec4 k=texture2D(t,q,net); if(c.a<0.){ gl_FragColor=vec4(k.rgb*c.rgb*-c.a,0.); return; } vec3 h=k.rgb*c.rgb; float g=dot(h,vec3(.3,.59,.11)); h=mix(vec3(g),h,.94)*vec3(1.06,1.03,.97); gl_FragColor=vec4(h,k.a)*c.a; }',
 })

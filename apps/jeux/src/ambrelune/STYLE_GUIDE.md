@@ -75,6 +75,7 @@ Cette partie remplace le reste du guide là où les deux se contredisent. Tout r
 - **Couleurs** : terre, laine, fer, cuir (`sourd`). L'ambre est la seule couleur vive.
 - **Lumière** : plein jour partout. La nuit (`SOIR`) est réservée au Bois Moussu et au Terrier, percée par des sources chaudes (`FEUX`). Le phare reste éteint jusqu'à la quête `m10`.
 - **Personnages** : de vrais volumes sur un squelette (`rendu2d/volume.ts`), tirés à chaque image dans une vignette. Marche et course viennent de la vitesse réelle ; le pied qui porte touche toujours le sol.
+- **Matière des personnages** : la même que le décor. Deux tons francs séparés par un bord à la brosse, jamais de dégradé mou ; chaque pièce (sangle, manche, botte) est cernée d'encre brune, comme les pierres et les planches. Étoffe, cuir, métal, poil et peau ont chacun leur dessin (`CHAIR` et `plume` dans `rendu2d/volume.ts`).
 - **Trajets** : route lissée, élan au départ, ralenti à l'arrivée, demi-tour progressif (`arrondir` et `avancer` dans `rendu/scene.ts`).
 - **Créatures** : une anatomie crédible, une menace lisible en silhouette. Modèles : le Souchard, la Lumiole.
 - **Textes** : phrases courtes, enjeux réels, humour sec. Ni gore ni vulgarité.
