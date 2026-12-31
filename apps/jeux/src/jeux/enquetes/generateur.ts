@@ -53,24 +53,44 @@ export function nouveauPlan(n: number, theme: string, h: Alea): Plan | null {
   }
   const nb = pieces.length
   const T = PAR_THEME[theme]
-  const plan: Plan = { n, theme, zones, meubles: new Array(n * n).fill(null), pieces: h.melange(T.pieces.map((_, i) => i)).slice(0, nb) }
+  const plan: Plan = { n, theme, zones, meubles: new Array(n * n).fill(null), pieces: h.melange(T.pieces.map((_, i) => i)).slice(0, nb), portes: [] }
   const g = geo({ ...plan, meubles: [...plan.meubles] })
   for (let z = 0; z < nb; z++) {
     const cases = h.melange(zones.flatMap((v, c) => (v === z ? [c] : [])))
     const choix = h.melange(T.pieces[plan.pieces[z]].meubles)
     let bloques = 0
-    const poser = (c: number, m: Meuble) => { plan.meubles[c] = m; if (!occupable(m)) bloques++ }
     for (const m of choix.slice(0, Math.max(1, Math.round(cases.length * (0.36 + h.n() * 0.16))))) {
       if (!occupable(m) && bloques >= cases.length * 0.34) continue
       const vides = cases.filter((c) => !plan.meubles[c])
+      const pres = (c: number, x: Meuble) => g.voisins[c].some((v) => plan.meubles[v] === x)
+      if (m === 'lit') {
+        // Un lit prend deux cases et ne touche pas un autre lit : on les confondrait.
+        const paires = vides.flatMap((c) => g.voisins[c].filter((v) => v > c && !plan.meubles[v] && !pres(c, 'lit') && !pres(v, 'lit')).map((v) => [c, v]))
+        const contre = paires.filter((p) => g.mur[p[0]])
+        const p = (contre.length ? contre : paires)[0]
+        if (p) p.forEach((c) => { plan.meubles[c] = m })
+        continue
+      }
       if (!vides.length) break
-      // Les tables et comptoirs s'allongent, les sièges s'approchent d'une table, le reste se range contre un mur.
-      const pres = (x: Meuble[]) => vides.filter((c) => g.voisins[c].some((v) => plan.meubles[v] && x.includes(plan.meubles[v]!)))
-      const l = m === 'table' || m === 'comptoir' || m === 'bassin' ? pres([m]) : m === 'chaise' ? pres(['table', 'comptoir', 'piano'])
-        : ['etagere', 'lit', 'cheminee', 'fourneau', 'piano'].includes(m) ? vides.filter((c) => g.mur[c]) : []
-      poser((l.length ? l : vides)[0], m)
+      // Les tables s'allongent, les fauteuils s'approchent d'une table, les étagères se rangent contre un mur.
+      const l = m === 'table' ? vides.filter((c) => pres(c, 'table')) : m === 'fauteuil' ? vides.filter((c) => pres(c, 'table')) : m === 'etagere' ? vides.filter((c) => g.mur[c]) : []
+      plan.meubles[(l.length ? l : vides)[0]] = m
+      if (!occupable(m)) bloques++
     }
   }
+  // Des portes : assez pour aller partout, et parfois une de plus. Jamais devant un meuble qui bloque.
+  const lien = zones.map((_, z) => z) // zones déjà reliées entre elles
+  for (const [c, d] of h.melange(zones.flatMap((z, c) => [c % n < n - 1 ? c + 1 : -1, c + n].filter((d) => d >= 0 && d < n * n && z >= 0 && zones[d] >= 0 && zones[d] !== z).map((d) => [c, d] as [number, number])))) {
+    const [a, b] = [zones[c], zones[d]]
+    if (!occupable(plan.meubles[c]) || !occupable(plan.meubles[d]) || plan.portes.some((p) => p.includes(c) || p.includes(d))) continue
+    const neuf = lien[a] !== lien[b]
+    if (!neuf && (h.n() > 0.12 || plan.portes.some(([x, y]) => (zones[x] === a && zones[y] === b) || (zones[x] === b && zones[y] === a)))) continue
+    plan.portes.push([c, d])
+    const v = lien[b]
+    for (let z = 0; z < nb; z++) if (lien[z] === v) lien[z] = lien[a]
+  }
+  if (new Set(lien.slice(0, nb)).size > 1) return null
+  plan.portes.sort((a, b) => a[0] - b[0] || a[1] - b[1])
   // Il faut de la place dans chaque ligne, chaque colonne et chaque pièce.
   const fin: Plan = { ...plan }
   const libres = geo(fin).libres
@@ -106,16 +126,18 @@ function vrais(e: Enquete, q: number, niveau: number): { i: Indice; poids: numbe
   ajoute(1 - 0.6 * dur, { q, t: 'ligne', k: y })
   ajoute(1 - 0.6 * dur, { q, t: 'colonne', k: x })
   if (m) { ajoute(3, { q, t: 'sur', m }); ajoute(3, { q, t: 'seulSur', m }) }
+  ajoute(2, { q, t: 'porte' }); ajoute(1.4, { q, t: 'seulPorte' })
   const autour = new Set(g.voisins[c].map((v) => plan.meubles[v]).filter((v): v is Meuble => !!v))
-  for (const k of autour) ajoute(2.4, { q, t: 'cote', m: k })
+  for (const k of autour) { ajoute(2.4, { q, t: 'cote', m: k }); ajoute(1.8, { q, t: 'seulCote', m: k }) }
   for (const k of new Set(plan.meubles)) if (k && plan.meubles.filter((v) => v === k).length >= 3) ajoute(0.7, { q, t: 'pasCote', m: k })
   ajoute(1.4, { q, t: 'coin' }); ajoute(0.3, { q, t: 'mur' }); ajoute(2, { q, t: 'pasMur' })
   for (let p = 0; p < n; p++) if (p !== q) {
     const X = sol[p] % n, Y = (sol[p] / n) | 0
-    for (const [d, k] of [['N', Y - y], ['S', y - Y], ['E', x - X], ['O', X - x]] as [Dir, number][]) if (k > 0) {
+    for (const [d, k] of [['N', Y - y], ['S', y - Y], ['E', x - X], ['O', X - x]] as ['N' | 'S' | 'E' | 'O', number][]) if (k > 0) {
       ajoute((1 + dur) * (k > 1 ? 1 : 0.6), { q, t: 'dir', p, d })
       ajoute(0.9, { q, t: 'exact', p, d, k })
     }
+    ajoute(1 + dur, { q, t: 'dir', p, d: `${y < Y ? 'N' : 'S'}${x > X ? 'E' : 'O'}` as Dir })
     ajoute(0.8, { q, t: 'diag', p })
     // Citer la victime dans ces deux-là donnerait le coupable.
     if (p !== victime && q !== victime) { ajoute(1.2, { q, t: 'memeZone', p }); ajoute(0.8, { q, t: 'duoAvec', p }) }
@@ -127,7 +149,7 @@ function vrais(e: Enquete, q: number, niveau: number): { i: Indice; poids: numbe
 
 const cle = (i: Indice) => JSON.stringify(i)
 /** Deux indices sur la même personne ne doivent pas dire la même chose. */
-const FAMILLE: Partial<Record<Indice['t'], string>> = { sur: 'case', seulSur: 'case', mur: 'mur', coin: 'mur', pasMur: 'mur', seul: 'gens', duo: 'gens', duoGenre: 'gens', duoAvec: 'gens', trio: 'gens', avecSur: 'gens', memeZone: 'gens', cote: 'cote', pasCote: 'cote', ligne: 'rang', colonne: 'rang', zone: 'zone' }
+const FAMILLE: Partial<Record<Indice['t'], string>> = { sur: 'case', seulSur: 'case', porte: 'porte', seulPorte: 'porte', seulCote: 'cote', mur: 'mur', coin: 'mur', pasMur: 'mur', seul: 'gens', duo: 'gens', duoGenre: 'gens', duoAvec: 'gens', trio: 'gens', avecSur: 'gens', memeZone: 'gens', cote: 'cote', pasCote: 'cote', ligne: 'rang', colonne: 'rang', zone: 'zone' }
 const famille = (i: Indice) => FAMILLE[i.t] ?? i.t
 
 function tenter(graine: number, niveau: number, theme?: string): Enquete | null {

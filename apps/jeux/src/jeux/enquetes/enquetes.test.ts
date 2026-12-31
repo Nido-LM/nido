@@ -1,3 +1,4 @@
+import { EXEMPLE } from './Regles'
 import { describe, expect, it } from 'vitest'
 import { alea } from '../../noyau/alea'
 import { ajouter, lirePalmares, VIDE } from '../../lib/huisclos'
@@ -27,14 +28,17 @@ function juste(e: Enquete, i: Indice, s: number[]): boolean {
     case 'sur': return M[c] === i.m
     case 'seulSur': return M[c] === i.m && s.filter((d) => M[d] === i.m).length === 1
     case 'cote': return cote.includes(i.m)
+    case 'seulCote': return cote.includes(i.m) && s.filter((d) => [d - n, d + n, d % n ? d - 1 : -1, d % n < n - 1 ? d + 1 : -1].some((v) => Z[v] === Z[d] && M[v] === i.m)).length === 1
+    case 'porte': return e.plan.portes.flat().includes(c)
+    case 'seulPorte': return e.plan.portes.flat().includes(c) && s.filter((d) => e.plan.portes.flat().includes(d)).length === 1
     case 'pasCote': return !cote.includes(i.m)
     case 'mur': return mur.includes(true)
     case 'pasMur': return !mur.includes(true)
     case 'coin': return (mur[0] || mur[2]) && (mur[1] || mur[3])
-    case 'dir': return vers(i.p, i.d) > 0
+    case 'dir': return i.d.split('').every((d) => vers(i.p, d) > 0)
     case 'exact': return vers(i.p, i.d) === i.k
     case 'memeZone': return autres.includes(i.p)
-    case 'diag': return Math.abs(vers(i.p, 'N')) === 1 && Math.abs(vers(i.p, 'E')) === 1
+    case 'diag': return Math.abs(vers(i.p, 'N')) === Math.abs(vers(i.p, 'E'))
     case 'seul': return autres.length === 0
     case 'duo': case 'victime': return autres.length === 1
     case 'trio': return autres.length === 2
@@ -52,7 +56,7 @@ function toutes(e: Enquete): number[][] {
     for (let x = 0; x < n; x++) if (!(cols & (1 << x)) && debout[y * n + x]) for (let q = 0; q < n; q++) if (s[q] < 0) {
       s[q] = y * n + x
       // On ne coupe que sur les indices qui ne parlent que de cette case.
-      if (e.indices.every((i) => i.q !== q || !['zone', 'ligne', 'colonne', 'sur', 'cote', 'pasCote', 'mur', 'pasMur', 'coin'].includes(i.t) || juste(e, i, s))) ligne(y + 1, cols | (1 << x))
+      if (e.indices.every((i) => i.q !== q || !['zone', 'ligne', 'colonne', 'sur', 'cote', 'pasCote', 'mur', 'pasMur', 'coin', 'porte'].includes(i.t) || juste(e, i, s))) ligne(y + 1, cols | (1 << x))
       s[q] = -1
     }
   }
@@ -66,6 +70,10 @@ const bonne = (e: Enquete) => {
   expect(e.indices.filter((i) => !juste(e, i, e.solution))).toEqual([])
   expect(new Set(e.gens.map(lettre)).size).toBe(n)
   expect(e.gens.every((_, q) => e.indices.some((i) => i.q === q))).toBe(true)
+  // Des portes entre deux zones voisines, jamais bouchées ; chaque lit fait deux cases.
+  expect(e.plan.portes.length).toBeGreaterThanOrEqual(e.plan.pieces.length - 1)
+  for (const [c, d] of e.plan.portes) { expect([1, n]).toContain(d - c); expect(e.plan.zones[c]).not.toBe(e.plan.zones[d]); for (const x of [c, d]) expect(!e.plan.meubles[x] || !!MEUBLES[e.plan.meubles[x]!].dessus).toBe(true) }
+  e.plan.meubles.forEach((m, c) => { if (m === 'lit') expect([c - n, c + n, c % n ? c - 1 : -1, c % n < n - 1 ? c + 1 : -1].filter((d) => e.plan.meubles[d] === 'lit' && e.plan.zones[d] === e.plan.zones[c])).toHaveLength(1) })
   // Aucun indice ne désigne le coupable tout seul.
   expect(e.indices.some((i) => 'p' in i && (i.t === 'memeZone' || i.t === 'duoAvec') && i.p === e.victime)).toBe(false)
   expect(coupable(e)).toBeGreaterThanOrEqual(0)
@@ -93,6 +101,11 @@ describe('les enquêtes', () => {
     }
     expect(nouvelleEnquete(77, 2)).toEqual(nouvelleEnquete(77, 2))
   }, 60_000)
+  it('l’exemple des règles est juste et n’a qu’une solution', () => {
+    expect(EXEMPLE.indices.filter((i) => !juste(EXEMPLE, i, EXEMPLE.solution))).toEqual([])
+    expect(toutes(EXEMPLE)).toEqual([EXEMPLE.solution])
+    expect(EXEMPLE.gens[coupable(EXEMPLE)]).toBe('Basile')
+  })
   it('chaque phrase est complète', () => {
     for (const d of DOSSIERS) for (const i of d.e.indices) {
       const t = phrase(d.e, i)

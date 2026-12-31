@@ -3,16 +3,17 @@ import { jouer } from '../../noyau/sons'
 import { lettre } from './gens'
 import { indicesDe } from './logique'
 import { phrase, piece, type Indice } from './indices'
-import { geo, MEUBLES, type Meuble } from './plan'
+import { geo, occupable } from './plan'
 import { accuser, aide, chocs, complet, croiser, fermees, noter, placer, type Aide, type Outil, type Partie, type Verdict } from './partie'
-import { Dessin, Etiquettes, PlanSvg } from './PlanSvg'
-import { Portrait, Visage } from './Portrait'
+import { Etiquettes, PlanSvg } from './PlanSvg'
+import { Portrait } from './Portrait'
+import { Gras, Pion, Regles } from './Regles'
 import './enquetes.css'
 
 export const duree = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
-const Gras = ({ t }: { t: string }) => <>{t.split('*').map((x, i) => (i % 2 ? <b key={i}>{x}</b> : x))}</>
 export const Etoiles = ({ n }: { n: number }) => <span className="hc-etoiles" role="img" aria-label={`${n} étoile${n > 1 ? 's' : ''} sur 3`}>{[1, 2, 3].map((k) => <i key={k} className={k <= n ? 'on' : ''}>★</i>)}</span>
 
+const FONDS = ['#c9b6ec', '#a9d4c4', '#f5c79a', '#a8c8ee', '#f2b3bd', '#dbd38d', '#b9c0e8', '#c6dca0', '#e6b7dc']
 const Ic = ({ d }: { d: string }) => <svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg>
 const OUTILS: { id: Outil; nom: string; d: string }[] = [
   { id: 'placer', nom: 'Placer', d: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4.5 20c.5-4 3.5-6 7.5-6s7 2 7.5 6' },
@@ -143,15 +144,8 @@ export function VueEnquete({ depart, sauver, quitter, fini, suivante, reglages, 
               {e.plan.zones.map((z, c) => {
                 if (z < 0) return null
                 const x = (c % n) * 100, y = ((c / n) | 0) * 100, q = p.poses.indexOf(c)
-                if (q >= 0) return (
-                  <g key={c} transform={`translate(${x} ${y})`} className={`hc-pion${q === qui ? ' on' : ''}${rouges.has(q) ? ' choc' : ''}${q === e.victime ? ' victime' : ''}`}>
-                    <rect x="7" y="7" width="86" height="86" rx="20" />
-                    <svg x="11" y="6" width="78" height="78" viewBox="0 0 64 64"><Visage nom={e.gens[q]} /></svg>
-                    <circle cx="80" cy="24" r="18" /><text x="80" y="33">{lettre(e.gens[q])}</text>
-                  </g>
-                )
-                const libre = !e.plan.meubles[c] || !!MEUBLES[e.plan.meubles[c]!].dessus
-                if (!libre) return null
+                if (q >= 0) return <Pion key={c} nom={e.gens[q]} x={x} y={y} etat={`${q === qui ? ' on' : ''}${rouges.has(q) ? ' choc' : ''}${q === e.victime ? ' victime' : ''}`} />
+                if (!occupable(e.plan.meubles[c])) return null
                 const notes = p.notes[c]
                 return (
                   <g key={c} transform={`translate(${x} ${y})`}>
@@ -205,7 +199,7 @@ export function VueEnquete({ depart, sauver, quitter, fini, suivante, reglages, 
                 <li key={g}>
                   <button id={`hc-${q}`} aria-pressed={qui === q} className={`hc-fiche${qui === q ? ' on' : ''}${p.poses[q] !== null ? ' place' : ''}${q === e.victime ? ' victime' : ''}${faux?.has(q) ? ' faux' : ''}${lies?.has(q) && indice?.pas === 0 ? ' lie' : ''}`}
                     onClick={() => { setQui(qui === q ? null : q); if (outil === 'croix') setOutil('placer'); jouer('clic') }}>
-                    <span className="hc-photo"><Portrait nom={g} /></span>
+                    <span className="hc-photo" style={{ background: FONDS[q % FONDS.length] }}><Portrait nom={g} /><i>{lettre(g)}</i></span>
                     <span className="hc-nom"><strong>{g}</strong><small>{p.recit.metiers[q]}</small></span>
                     <span className="hc-indices">{l.map((i: Indice, k) => <span key={k}><Gras t={phrase(e, i)} /> </span>)}</span>
                   </button>
@@ -223,7 +217,7 @@ export function VueEnquete({ depart, sauver, quitter, fini, suivante, reglages, 
           <div className="hc-choix">{e.gens.map((g, q) => q !== e.victime && <button key={g} onClick={() => juger(q)}><Portrait nom={g} /><strong>{g}</strong></button>)}</div>
         </Boite>
       )}
-      {boite === 'regles' && <Boite titre="Comment jouer" fermer={() => setBoite(null)}><Regles meubles={[...new Set(e.plan.meubles.filter((m): m is Meuble => !!m))]} /></Boite>}
+      {boite === 'regles' && <Boite titre="Comment jouer" fermer={() => setBoite(null)}><Regles /></Boite>}
       {boite === 'menu' && (
         <Boite titre={p.recit.titre} fermer={() => setBoite(null)}>
           <div className="hc-menu">
@@ -259,35 +253,5 @@ export function Boite({ titre, fermer, children }: { titre: string; fermer: () =
     <dialog ref={d} className="hc-boite" aria-label={titre} onClose={fermer} onClick={(ev) => { if (ev.target === d.current) d.current.close() }}>
       <div><header><h2>{titre}</h2><button className="hc-rond" aria-label="Fermer" onClick={() => d.current?.close()}><Ic d="M6 6l12 12M18 6L6 18" /></button></header>{children}</div>
     </dialog>
-  )
-}
-
-export function Regles({ meubles }: { meubles?: Meuble[] }) {
-  const l = meubles ?? (Object.keys(MEUBLES) as Meuble[])
-  const pris = l.filter((m) => MEUBLES[m].dessus), non = l.filter((m) => !MEUBLES[m].dessus)
-  return (
-    <div className="hc-regles">
-      <ol>
-        <li>Au moment du crime, il y avait <b>une seule personne par ligne et une seule par colonne</b>.</li>
-        <li>Chaque suspect a son indice. <b>Tous les indices sont vrais.</b></li>
-        <li>Place tout le monde sur le plan. Une seule disposition est possible.</li>
-        <li>Le coupable est la personne qui était <b>seule avec la victime</b> dans sa zone, c’est-à-dire dans la même pièce ou le même endroit.</li>
-      </ol>
-      <h3>Bon à savoir</h3>
-      <ul>
-        <li>Le <b>nord</b> est en haut. « Au nord de » veut dire plus haut, sans être forcément dans la même colonne.</li>
-        <li><b>À côté</b> : juste au-dessus, au-dessous, à gauche ou à droite, sans mur entre les deux.</li>
-        <li>Un <b>mur</b> est un trait épais, dedans comme dehors. Dans un <b>coin</b>, deux murs se touchent.</li>
-        <li><b>Seul</b> veut dire sans personne d’autre dans la zone, victime comprise.</li>
-      </ul>
-      <h3>Les outils</h3>
-      <ul>
-        <li><b>Placer</b> : touche un suspect, puis sa case. Touche encore pour l’enlever.</li>
-        <li><b>Noter</b> : écris sa lettre dans les cases où il pourrait être.</li>
-        <li><b>Croix</b> : barre une case, ou plusieurs en glissant le doigt.</li>
-      </ul>
-      <h3>On peut s’y tenir</h3><div className="hc-meubles">{pris.map((m) => <span key={m}><Dessin m={m} />{MEUBLES[m].un.replace(/^une? /, '')}</span>)}</div>
-      <h3>Personne ne peut être dessus</h3><div className="hc-meubles">{non.map((m) => <span key={m}><Dessin m={m} />{MEUBLES[m].un.replace(/^une? /, '')}</span>)}</div>
-    </div>
   )
 }

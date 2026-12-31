@@ -1,4 +1,4 @@
-import { possible, estDeCase, seulCase, type Enquete, type Etat, type Indice } from './indices'
+import { possible, limiteCase, seulCase, type Enquete, type Etat, type Indice } from './indices'
 import { geo } from './plan'
 
 /** Pourquoi des cases tombent. `i` : numéros des indices en cause ; `et` : personnes en cause. */
@@ -8,7 +8,7 @@ export type Etape = { p: number; cases: number[]; r: Raison; /** Case trouvée, 
 const L = (n: number, c: number) => (c / n) | 0
 export const depart = (e: Enquete): Etat => {
   const { libres } = geo(e.plan)
-  return e.gens.map((_, q) => libres.filter((c) => e.indices.every((i) => i.q !== q || !(estDeCase(i) || i.t === 'seulSur') || seulCase(e.plan, i, c))))
+  return e.gens.map((_, q) => libres.filter((c) => e.indices.every((i) => i.q !== q || !limiteCase(i) || seulCase(e.plan, i, c))))
 }
 
 /** Place p en c dans une copie : la ligne et la colonne se ferment pour les autres. */

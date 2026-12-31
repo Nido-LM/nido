@@ -5,12 +5,14 @@ import type { Recit } from './recit'
 
 /** Une enquête en cours, telle qu'elle est gardée sur l'appareil. */
 export type Partie = {
+  /** Version des règles : une partie d'une version précédente n'est pas reprise. */ v: number
   id: string; e: Enquete; recit: Recit
   poses: (number | null)[]; notes: Record<number, number[]>; croix: number[]
   temps: number; aides: number; fautes: number; etoiles: number | null; maj: number
 }
+export const VERSION = 2
 export type Outil = 'placer' | 'noter' | 'croix'
-export const nouvelle = (id: string, e: Enquete, recit: Recit): Partie => ({ id, e, recit, poses: e.gens.map(() => null), notes: {}, croix: [], temps: 0, aides: 0, fautes: 0, etoiles: null, maj: Date.now() })
+export const nouvelle = (id: string, e: Enquete, recit: Recit): Partie => ({ v: VERSION, id, e, recit, poses: e.gens.map(() => null), notes: {}, croix: [], temps: 0, aides: 0, fautes: 0, etoiles: null, maj: Date.now() })
 
 /** Cases fermées par les personnes déjà placées (même ligne ou même colonne). */
 export function fermees(p: Partie): Set<number> {
