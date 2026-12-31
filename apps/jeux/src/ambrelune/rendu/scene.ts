@@ -383,8 +383,8 @@ export class Scene {
   private rendre2D(p: Peintre, t: number, sx: number, sy: number) {
     const o = this.origine, z = this.cam.z, k = this.cam2
     k.left = this.cam.x - (o.x + sx) / z; k.right = k.left + this.L / z; k.top = this.cam.y - (o.y + sy) / z; k.bottom = k.top + this.H / z; k.updateProjectionMatrix()
-    p.peindre(t, { etres: this.etres.values(), teintes: this.teintes, couleurs: COULEURS, sol: this.solCombat, tactique: this.tactique, survol: this.survol, calme: this.calme, route: this.route, but: this.but, poseDe: (e) => this.poseDe(e, t) })
-    p.monde.background = this.tactique && this.solCombat ? NUIT : Peintre.fond
+    p.peindre(t, { etres: this.etres.values(), teintes: this.teintes, couleurs: COULEURS, sol: this.solCombat, tactique: this.tactique, survol: this.survol, calme: this.calme, route: this.route, but: this.but, pret: this.pret, poseDe: (e) => this.poseDe(e, t) })
+    p.monde.background = this.tactique && this.solCombat ? NUIT : p.fond
     this.R.render(p.monde, k)
   }
   private poseDe(e: Etre, t: number): Pose3D & { mort?: number } {

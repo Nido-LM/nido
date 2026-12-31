@@ -1,10 +1,11 @@
 import type { TypeDecor } from '../monde'
 import { des, ovale, ton, type Ctx } from '../rendu/trait'
 import type { Boite } from './atlas'
+import { DECORS_PLUS } from './decors2'
 import { BRUN, lueur, dans, feuillage, piece, plein, trait } from './pinceau'
 
 /** Les décors, dessinés autour du centre de leur case. Le contour extérieur est ajouté par l'atlas. */
-export type Dessin2 = { boite: Boite; dessine: (x: Ctx, g: number, v?: string) => void; variantes: number; ombre: [rx: number, ry: number, dx?: number]; souple?: number }
+export type Dessin2 = { boite: Boite; /** `v` : variante (toit, métier) ou couleur du feuillage. */ dessine: (x: Ctx, g: number, v?: string) => void; variantes: number; ombre: [rx: number, ry: number, dx?: number]; souple?: number }
 const BOIS = '#a8683a', PIERRE = '#b9a99a', AMBRE = '#f7a928', CREME = '#f6e3bd', FEUILLE = '#6fa53c'
 const TOITS: Record<string, [toit: string, mur: string, volet: string]> = { rouge: ['#cf5638', '#f4dfb6', '#3f8a86'], bleu: ['#4a78a8', '#f7e6c4', '#d9893a'], vert: ['#5f9352', '#f2d9ae', '#b5483a'], jaune: ['#e0a03a', '#f5e2c4', '#6d5a9a'] }
 const fleurette = (x: Ctx, a: number, b: number, r: number, c: string) => { for (let i = 0; i < 5; i++) plein(x, ovale(a + Math.cos(i * 1.257 - 1.5) * r, b + Math.sin(i * 1.257 - 1.5) * r * 0.85, r * 0.72), c); plein(x, ovale(a, b, r * 0.5), '#ffd45a') }
@@ -56,8 +57,8 @@ function phare(x: Ctx) {
   trait(x, 'M-36 -211 V-227 M-18 -204 V-220 M2 -201 V-217 M20 -204 V-220 M37 -213 V-229', BRUN, 4.6); trait(x, 'M-36 -211 V-227 M-18 -204 V-220 M2 -201 V-217 M20 -204 V-220 M37 -213 V-229', BOIS, 2.2); trait(x, 'M-37 -227 Q0 -206 38 -229', BRUN, 5.6); trait(x, 'M-37 -227 Q0 -206 38 -229', ton(BOIS, 0.16), 3)
   piece(x, 'M-27 -243 C-16 -254 -10 -262 -6 -274 L10 -274 C13 -262 20 -254 30 -245 Q0 -231 -27 -243 Z', '#cf5638', { o: 4 }); lune(x, 2, -290, 19)
 }
-function arbre(x: Ctx, g: number) {
-  const s = des(g * 97 + 11), d = g % 2 ? 1 : -1, c = ['#6fa53c', '#86ad38', '#5b9a4a', '#a3ad3a'][g % 4]
+function arbre(x: Ctx, g: number, v?: string) {
+  const s = des(g * 97 + 11), d = g % 2 ? 1 : -1, c = v ?? ['#6fa53c', '#86ad38', '#5b9a4a', '#a3ad3a'][g % 4]
   piece(x, `M-13 8 C-9 -4 ${-10 + d * 4} -22 ${-7 + d * 10} -44 L${-15 + d * 6} -66 L${-5 + d * 7} -56 L${d * 9} -74 L${7 + d * 8} -56 L${17 + d * 6} -68 L${9 + d * 9} -42 C${7 + d * 4} -22 10 -6 16 7 Q8 5 4 11 Q-2 5 -13 8 Z`, '#8d5a3a', { o: 4 })
   trait(x, `M${-2 + d * 2} -8 q${d * 4} -14 ${d * 5} -26 M4 -4 q2 -8 ${2 + d * 3} -15`, ton('#8d5a3a', -0.4), 1.7); piece(x, ovale(1 + d * 4, -25, 3.4, 4.6), '#4a2c30', { t: 1.3, ombre: 0, clair: 0 })
   const X = d * 7, l: [number, number, number][] = [[X - 30, -74, 19], [X + 31, -76, 18], [X, -70, 21], [X - 22, -96, 21], [X + 20, -98, 22], [X - 1, -115, 22], [X - 40 + s() * 6, -86, 11], [X + 41 - s() * 6, -90, 11]]
@@ -65,8 +66,8 @@ function arbre(x: Ctx, g: number) {
   // Des gouttes d'ambre poussent parfois entre les feuilles.
   if (g % 3 === 0) for (const [a, b] of [[-26, -70], [14, -84], [30, -66], [-8, -103]]) { lueur(x, X + a, b, 11, '#ffc04a', 0.5); piece(x, `M${X + a} ${b - 7} C${X + a + 6} ${b} ${X + a + 4} ${b + 6} ${X + a} ${b + 6} C${X + a - 4} ${b + 6} ${X + a - 6} ${b} ${X + a} ${b - 7} Z`, AMBRE, { t: 1.4, o: 1.8, clair: 0.6 }) }
 }
-function buisson(x: Ctx, g: number) {
-  feuillage(x, [[-17, -8, 13], [17, -8, 12], [0, -7, 14], [-8, -21, 13], [9, -20, 12]], ['#5f9a44', '#7aa83c', '#4f8f56'][g % 3], 2.2)
+function buisson(x: Ctx, g: number, v?: string) {
+  feuillage(x, [[-17, -8, 13], [17, -8, 12], [0, -7, 14], [-8, -21, 13], [9, -20, 12]], v ?? ['#5f9a44', '#7aa83c', '#4f8f56'][g % 3], 2.2)
   const c = ['#ffb8d0', '#fff0d8', '#ffcf5e'][g % 3]; for (const [a, b] of [[-18, -10], [-6, -25], [8, -12], [18, -15], [-3, -4]]) fleurette(x, a, b, 2.7, c)
 }
 function lampion(x: Ctx, g: number) {
@@ -96,7 +97,7 @@ function charrette(x: Ctx) {
   piece(x, 'M-34 -32 Q0 -24 36 -34 L30 -10 Q0 -2 -28 -9 Z', '#c48a4c', { o: 4 }); trait(x, 'M-31 -20 Q0 -13 33 -22', ton('#c48a4c', -0.4), 1.7); roue(-12, -4)
 }
 function fleurs(x: Ctx, g: number) { const s = des(g * 31 + 7), c = ['#ff9a86', '#fff0d8', '#c9a2f0', '#ffcf5e'][g % 4]; for (let i = 0; i < 6; i++) { const a = -20 + i * 8 + s() * 5, b = -2 + s() * 9 - 4, h = 7 + s() * 8; trait(x, `M${a} ${b} q1 ${-h / 2} 0 ${-h}`, '#4f8238', 1.9); plein(x, `M${a} ${b - 1} q5 -5 7 -3 q-2 4 -7 3 Z`, '#6fa53c'); fleurette(x, a, b - h, 3.2, BRUN); fleurette(x, a, b - h, 2.6, c) } }
-function herbes(x: Ctx, g: number) { const s = des(g * 53 + 3); for (let k = 0; k < 2; k++) { const X = -9 + k * 19, Y = s() * 6 - 3; for (let i = 0; i < 6; i++) { const a = X - 7 + i * 2.8, d = (i - 2.5) * 2.4, h = 10 + s() * 9; piece(x, `M${a - 1.7} ${Y} Q${a + d * 0.3} ${Y - h * 0.7} ${a + d} ${Y - h} Q${a + d * 0.6 + 2} ${Y - h * 0.5} ${a + 1.9} ${Y} Z`, i % 2 ? '#93bf50' : '#7dab45', { t: 1, o: 1, encre: '#65903a' }) } } }
+function herbes(x: Ctx, g: number, v?: string) { const s = des(g * 53 + 3); for (let k = 0; k < 2; k++) { const X = -9 + k * 19, Y = s() * 6 - 3; for (let i = 0; i < 6; i++) { const a = X - 7 + i * 2.8, d = (i - 2.5) * 2.4, h = 10 + s() * 9; piece(x, `M${a - 1.7} ${Y} Q${a + d * 0.3} ${Y - h * 0.7} ${a + d} ${Y - h} Q${a + d * 0.6 + 2} ${Y - h * 0.5} ${a + 1.9} ${Y} Z`, ton(v ?? '#88b54b', i % 2 ? 0.12 : -0.05), { t: 1, o: 1, encre: ton(v ?? '#88b54b', -0.26) }) } } }
 export const DECORS2: Partial<Record<TypeDecor, Dessin2>> = {
   maison: { boite: [-122, -218, 244, 272], dessine: maison, variantes: 6, ombre: [104, 52, 12] },
   phare: { boite: [-66, -256, 132, 280], dessine: phare, variantes: 1, ombre: [42, 20, 7] },
@@ -109,4 +110,5 @@ export const DECORS2: Partial<Record<TypeDecor, Dessin2>> = {
   charrette: { boite: [-60, -66, 104, 84], dessine: charrette, variantes: 1, ombre: [40, 15, 2] },
   fleurs: { boite: [-32, -28, 64, 42], dessine: fleurs, variantes: 8, ombre: [0, 0], souple: 0.05 },
   herbes: { boite: [-32, -30, 64, 42], dessine: herbes, variantes: 6, ombre: [0, 0], souple: 0.07 },
+  ...DECORS_PLUS,
 }

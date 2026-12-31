@@ -1,22 +1,25 @@
 import * as T from 'three'
 import type { Modele } from '../allure'
 import { CASES, EAU, LIBRE, px, py, U, V, VOISINES, type Sol } from '../grille'
-import type { Carte, TypeDecor } from '../monde'
+import { CARTES, type Carte, type TypeDecor } from '../monde'
 import type { Etre, Teinte } from '../rendu/scene'
-import { ovale, type Ctx } from '../rendu/trait'
+import { ovale, ton, type Ctx } from '../rendu/trait'
 import { cleModele } from '../rendu3d/studio'
 import { Atlas, Lot, pose, type Image2 } from './atlas'
 import { DECORS2 } from './decors'
+import { ailes, recolte2 } from './decors2'
 import { Pantin2, sait2D, Timbre, type Pose } from './pantin2d'
-import { piece, plein, trait } from './pinceau'
+import { dans, lueur, piece, plein, trait } from './pinceau'
 import { abords, BORD, peindreSol } from './sol'
+import { AMBIANCES, type Ambiance2 } from './themes'
 
-/** Les cartes déjà redessinées en 2D. Les autres gardent l'ancien rendu en attendant leur tour. */
-export const CARTES_2D = new Set(['village'])
+/** Les cartes dessinées en 2D : toutes, désormais. */
+export const CARTES_2D = new Set(CARTES.map((c) => c.id))
 
+const PETITS = new Set<TypeDecor>(['fleurs', 'herbes', 'cailloux', 'nenuphar', 'os']), FEUILLU = new Set<TypeDecor>(['arbre', 'buisson'])
 const LOSANGE = 'M0 -18.6 Q1.6 -18.6 4 -17.2 L34 -2.2 Q38.4 0 34 2.2 L4 17.2 Q0 19.2 -4 17.2 L-34 2.2 Q-38.4 0 -34 -2.2 L-4 -17.2 Q-1.6 -18.6 0 -18.6 Z'
 type Teintes = Record<Teinte, [string, number]>
-type Pose2 = { i: Image2; f: Image2 | null; x: number; y: number; souple: number; s: number; ombre: [number, number, number]; c: number; haut: number; large: number }
+type Pose2 = { i: Image2; f: Image2 | null; x: number; y: number; souple: number; s: number; ombre: [number, number, number]; c: number; haut: number; large: number; /** Une récolte : ce qu'on en voit une fois cueillie. */ id?: string; vide?: [Image2, Image2]; moulin?: boolean }
 const rvb = (c: string) => { const n = parseInt(c.slice(1), 16); return [(n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255] as const }
 
 /** Peint une carte entière à plat, du fond vers l'avant. Il ne sait rien des règles : la scène lui dit qui est où. */
@@ -25,6 +28,8 @@ export class Peintre {
   private atlas = new Atlas(); private lot = new Lot(this.atlas)
   private sol: Image2[] = []; private decor: Pose2[] = []
   private plein: Image2; private cadre: Image2; private rond: Image2; private anneau: Image2; private dalle: Image2; private bloc: Image2; private creux: Image2; private jalon: Image2
+  private helice: [Image2, Image2] | null = null; private voile: Image2; private ride: Image2; private mouille: number[]; private A: Ambiance2
+  readonly fond: T.Color
   private pantins = new Map<string, Pantin2 | Timbre>()
   constructor(readonly carte: Carte, echelle: number) {
     const a = this.atlas, B: [number, number, number, number] = [-40, -21, 80, 42]
@@ -35,20 +40,42 @@ export class Peintre {
     this.bloc = a.image('bloc', [-41, -56, 82, 80], (x) => { plein(x, 'M-39 0 L0 19.5 L0 -14.5 L-39 -34 Z', '#6d4f8a'); plein(x, 'M39 0 L0 19.5 L0 -14.5 L39 -34 Z', '#4f3a6c'); plein(x, 'M-39 -34 L0 -53.5 L39 -34 L0 -14.5 Z', '#a98cc4'); trait(x, 'M-39 0 L-39 -34 L0 -53.5 L39 -34 L39 0 L0 19.5 Z M-39 -34 L0 -14.5 L39 -34 M0 -14.5 V19.5', '#38243f', 2) })
     this.creux = a.image('creux', B, (x) => { plein(x, LOSANGE, '#3a6a96'); trait(x, 'M-18 0 q6 -5 12 0 t12 0 M-4 7 q5 -4 10 0', '#7fb8d8', 2) })
     this.jalon = a.image('jalon', [-16, -11, 32, 22], (x) => piece(x, 'M0 -7 L12 0 L0 7 L-12 0 Z', '#ffb63c', { t: 2.4, o: 2, clair: 0.6 }), 2.5)
+    this.A = AMBIANCES[carte.theme]; { const [r, v, b] = rvb(this.A.sol); this.fond = new T.Color().setRGB(r, v, b, T.LinearSRGBColorSpace) }
+    this.voile = a.image('voile', [0, 0, 8, 8], (x) => { x.fillStyle = '#ffffff'; x.fillRect(0, 0, 8, 8) })
+    this.ride = a.image('ride', [-22, -7, 44, 14], (x) => trait(x, 'M-19 1 q6 -6 12 0 t12 0 t12 0', '#ffffff', 2.2))
+    this.mouille = [...Array(CASES).keys()].filter((k) => carte.eau[k] && (k * 7) % 5 < 2)
     const [X, Y, L, H] = BORD, l = L / 2, h = H / 2
     for (let i = 0; i < 4; i++) { const b: [number, number, number, number] = [X + (i % 2) * l, Y + (i >> 1) * h, l, h]; this.sol.push(a.seule(b, (x) => peindreSol(x, carte), Math.min(2, echelle, 2048 / l))) }
     for (const d of carte.decor) this.planter(d.t, px(d.c), py(d.c), d.g, d.c, d.x)
     for (const d of abords(carte)) this.planter(d.t, d.x, d.y, d.g, -1)
     if (carte.phare !== undefined) this.planter('phare', px(carte.phare), py(carte.phare), 0, carte.phare)
+    for (const r of carte.recoltes) {
+      const [m, v] = [true, false].map((mur) => { const d = recolte2(r.o, mur), k = `rec:${r.o}${mur ? 1 : 0}`; return [a.image(k, d.boite, d.dessine), a.image(k + '/f', d.boite, d.dessine, 1.5, 1.5)] as [Image2, Image2] })
+      const sec = !carte.eau[r.c], gros = r.metier === 'bucheron' || r.metier === 'mineur'
+      this.decor.push({ i: m[0], f: m[1], vide: v, id: r.id, x: px(r.c), y: py(r.c), souple: gros || !sec ? 0 : 0.03, s: (r.c % 13) / 2, ombre: sec ? (gros ? [32, 15, 5] : [18, 8, 2]) : [0, 0, 0], c: r.c, haut: gros ? 90 : 40, large: 0 })
+    }
+    if (carte.porte !== undefined && carte.salle) this.arche(px(carte.porte), py(carte.porte), carte.porte)
     this.decor.sort((p, q) => p.y - q.y)
     this.monde.add(this.lot.maille)
+  }
+  /** Le passage vers la salle suivante. */
+  private arche(x: number, y: number, c: number) {
+    const B: [number, number, number, number] = [-60, -122, 120, 146], dessine = (z: Ctx) => {
+      const bord = 'M-50 14 C-56 -40 -46 -100 0 -106 C46 -100 56 -42 50 12 L30 16 C34 -34 28 -72 0 -76 C-28 -72 -34 -32 -30 18 Z', trou = 'M-31 18 C-35 -32 -28 -73 0 -77 C28 -73 35 -34 31 16 Q0 26 -31 18 Z'
+      plein(z, trou, '#24123a'); dans(z, trou, () => lueur(z, 0, 4, 50, '#ffb53c', 0.7)); piece(z, bord, '#9c8a92', { o: 6 }); trait(z, 'M-48 -30 L-33 -28 M-42 -66 L-28 -56 M-18 -98 L-12 -76 M18 -98 L12 -76 M42 -66 L28 -56 M48 -30 L33 -28', ton('#9c8a92', -0.4), 2)
+      piece(z, 'M0 -114 L9 -100 L0 -86 L-9 -100 Z', '#f7a928', { o: 3, clair: 0.6 })
+    }
+    this.decor.push({ i: this.atlas.image('arche', B, dessine), f: this.atlas.image('arche/f', B, dessine, 1.5, 1.5), x, y, souple: 0, s: 0, ombre: [46, 18, 4], c, haut: 110, large: 45 })
   }
   private planter(t: TypeDecor, x: number, y: number, g: number, c: number, v?: string) {
     const d = DECORS2[t]
     if (!d) return
-    const n = g % d.variantes, k = `${t}${n}${v ?? ''}`, dessine = (z: Ctx) => d.dessine(z, n, v), [, by, l] = d.boite, petit = t === 'fleurs' || t === 'herbes'
+    if (v === undefined && FEUILLU.has(t)) v = this.A.feuille[(g >> 2) % this.A.feuille.length]
+    if (t === 'herbes') v = ton(this.A.sol, this.A.brin === 0 ? -0.1 : 0.04)
+    const n = g % d.variantes, k = `${t}${n}${v ?? ''}`, dessine = (z: Ctx) => d.dessine(z, n, v), [, by, l] = d.boite, petit = PETITS.has(t)
     if (petit && c >= 0) { x += ((g >> 3) % 41) - 20; y += ((g >> 7) % 19) - 9 }
-    this.decor.push({ i: this.atlas.image(k, d.boite, dessine), f: petit ? null : this.atlas.image(k + '/f', d.boite, dessine, 1.5, 1.5), x, y, souple: d.souple ?? 0, s: (g % 100) / 16, ombre: [d.ombre[0], d.ombre[1], d.ombre[2] ?? 0], c, haut: -by, large: Math.min(l / 2, petit ? 0 : 999) })
+    this.decor.push({ i: this.atlas.image(k, d.boite, dessine), f: petit ? null : this.atlas.image(k + '/f', d.boite, dessine, 1.5, 1.5), x, y, souple: d.souple ?? 0, s: (g % 100) / 16, ombre: [d.ombre[0], d.ombre[1], d.ombre[2] ?? 0], c, haut: -by, large: Math.min(l / 2, petit ? 0 : 999), moulin: t === 'moulin' })
+    if (t === 'moulin') { const b: [number, number, number, number] = [-84, -84, 168, 168]; this.helice = [this.atlas.image('ailes', b, ailes), this.atlas.image('ailes/f', b, ailes, 1.5, 1.5)] }
   }
   pantin(m: Modele) { const k = cleModele(m); let p = this.pantins.get(k); if (!p) this.pantins.set(k, (p = sait2D(m) ? new Pantin2(this.atlas, m, k) : new Timbre(this.atlas, m, k))); return p }
   /** Mode tactique : le décor s'efface, il ne reste que ce qui compte. */
@@ -59,10 +86,11 @@ export class Peintre {
       if (sol[k] === LIBRE) { const q = (U[k] + V[k]) & 1 ? 1 : 0.93; n.poser(this.dalle, m, 1, 0.9 * q, 0.86 * q, 0.95 * q) } else if (sol[k] === EAU && VOISINES[k].some((v) => sol[v] === LIBRE)) n.poser(this.creux, m)
     }
   }
-  peindre(t: number, o: { etres: Iterable<Etre>; teintes: [Teinte, number[]][]; couleurs: Teintes; sol: Sol[] | null; tactique: boolean; survol: number; calme: boolean; route: number[] | null; but: number | null; poseDe: (e: Etre) => Pose }) {
+  peindre(t: number, o: { etres: Iterable<Etre>; teintes: [Teinte, number[]][]; couleurs: Teintes; sol: Sol[] | null; tactique: boolean; survol: number; calme: boolean; route: number[] | null; but: number | null; pret: (id: string) => boolean; poseDe: (e: Etre) => Pose }) {
     const n = this.lot, s = t / 1000, plan = o.tactique && o.sol ? o.sol : null, etres = [...o.etres].filter((e) => e.alpha > 0.05)
     n.vider()
     if (plan) this.plan(plan); else for (const q of this.sol) n.poser(q, [1, 0, 0, 1, 0, 0])
+    if (!plan) for (const k of this.mouille) { const q = (s * 0.16 + (k % 17) / 17) % 1; n.poser(this.ride, pose(px(k) + (o.calme ? 0 : Math.sin(s * 0.7 + k) * 7), py(k) + (k % 5) * 3 - 6), Math.sin(q * Math.PI) * 0.6) }
     const petits = this.decor.filter((d) => !d.f), grands = plan ? [] : this.decor.filter((d) => d.f)
     const balance = (d: Pose2): [number, number, number, number, number, number] => [1, 0, d.souple && !o.calme ? -Math.sin(s * 1.3 + d.s) * d.souple : 0, 1, d.x, d.y]
     if (!plan) { for (const d of petits) n.poser(d.i, balance(d)); for (const d of grands) n.poser(this.rond, pose(d.x + d.ombre[2], d.y + 2, 0, d.ombre[0] / 30, d.ombre[1] / 30)) }
@@ -85,13 +113,14 @@ export class Peintre {
       ...blocs,
       ...grands.map((d) => ({ y: d.y, fait: () => {
         const cache = d.large > 25 && etres.some((e) => e.y < d.y - 2 && e.y > d.y - d.haut * 0.8 && Math.abs(e.x - d.x) < d.large * 0.86 && e.y - e.haut * 0.5 > d.y - d.haut), a = cache ? (o.sol ? 0.3 : 0.5) : 1, m = balance(d)
-        if (!cache) n.poser(d.f!, m); n.poser(d.i, m, a) } })),
+        const nu = d.id && !o.pret(d.id) ? d.vide! : null
+        if (!cache) n.poser(nu ? nu[1] : d.f!, m); n.poser(nu ? nu[0] : d.i, m, a)
+        if (d.moulin && this.helice) { const w = pose(d.x + 1, d.y - 132, o.calme ? 0.4 : s * 0.55); if (!cache) n.poser(this.helice[1], w); n.poser(this.helice[0], w, a) } } })),
       ...etres.map((e) => ({ y: e.y, fait: () => { const p = o.poseDe(e), c = e.cap, gauche = Math.sin(c) - Math.cos(c) < -0.01, dos = Math.sin(c) + Math.cos(c) < -0.01; this.pantin(e.modele).poser(n, e.x, e.y - e.z, e.taille * 0.9, gauche, dos, (t + e.decale) / 1000, p, e.alpha, p.touche > 0.6 ? 1 : 0) } })),
     ].sort((p, q) => p.y - q.y)
     for (const d of debout) d.fait()
+    if (this.A.air && !plan) { const [r, v, b] = rvb(this.A.air[0]), [X, Y, L, H] = BORD; n.poser(this.voile, [L / 8, 0, 0, H / 8, X, Y], this.A.air[1], r, v, b) }
     n.finir()
   }
-  /** Hors carte : la couleur du fond si l'écran dépasse encore le sol peint. */
-  static fond = new T.Color().setRGB(0x8f / 255, 0xb5 / 255, 0x52 / 255, T.LinearSRGBColorSpace)
   vider() { this.lot.jeter(); this.atlas.vider() }
 }
