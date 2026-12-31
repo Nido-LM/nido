@@ -10,7 +10,15 @@ import { hub, hubAuth } from './auth';
  *   reste plus de 30 secondes en arrière-plan ; le serveur applique le délai de son côté.
  */
 
-export type EtatPorte = { ouverte: boolean; jusqua: string | null; delai: number; approuves: number; en_attente: number };
+export type EtatPorte = {
+  ouverte: boolean;
+  jusqua: string | null;
+  delai: number;
+  approuves: number;
+  en_attente: number;
+  /** Comment cette session est entrée : clé de l'appareil, code, ou « cette fois seulement ». */
+  methode?: 'cle' | 'code' | 'temporaire' | null;
+};
 export type Appareil = { id: string; nom: string; etat: 'en_attente' | 'approuve'; cree_le: string; approuve_le: string | null; vu_le: string | null };
 
 /** Appareil enregistré dans CE navigateur (pour proposer Face ID tout de suite). */
@@ -202,4 +210,47 @@ export function surveillerActivite(delaiMinutes: number, onFermee: () => void): 
     window.removeEventListener('pagehide', visibilite);
     window.clearInterval(minuterie);
   };
+}
+
+/* ---------------------------------------------------------------------------------------------
+   Demander l'entrée au téléphone déjà relié (migration porte_demandes)
+   --------------------------------------------------------------------------------------------- */
+
+export type Demande = { id: string; nom: string; navigateur: string | null; ip: string | null; nombre: number; cree_le: string; avec_cle: boolean };
+export type EtatDemande = 'attente' | 'cle' | 'temporaire' | 'refusee' | 'annulee' | 'expiree';
+export type Choix = 'cle' | 'temporaire' | 'refuser';
+
+/** Le nouvel appareil demande l'entrée ; sa clé en attente (s'il en a une) peut être ajoutée par le téléphone. */
+export async function demanderAuTelephone(nom: string, appareilId: string | null): Promise<{ id: string; nombre: number }> {
+  const { data, error } = await hub().rpc('nido_porte_demander', { p_nom: nom, p_appareil: appareilId });
+  if (error) throw new Error(error.message);
+  return data as { id: string; nombre: number };
+}
+
+export async function etatDemande(id: string): Promise<EtatDemande> {
+  const { data, error } = await hub().rpc('nido_porte_demande_etat', { p_id: id });
+  if (error) throw new Error(error.message);
+  return (data ?? 'expiree') as EtatDemande;
+}
+
+/** Côté téléphone relié : demandes des 5 dernières minutes. */
+export async function demandesEnAttente(): Promise<Demande[]> {
+  const { data, error } = await hub().rpc('nido_porte_demandes_attente');
+  if (error) throw error;
+  return (data ?? []) as Demande[];
+}
+
+export async function repondreDemande(id: string, choix: Choix): Promise<void> {
+  const { error } = await hub().rpc('nido_porte_repondre', { p_id: id, p_choix: choix });
+  if (error) throw new Error(error.message);
+}
+
+/** « Chrome sur Windows », « Safari sur iPhone »… à partir de l'identité du navigateur. */
+export function decrireNavigateur(ua: string | null): string {
+  if (!ua) return 'Appareil inconnu';
+  const sys = /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? 'Android'
+    : /Windows/.test(ua) ? 'Windows' : /Mac OS X|Macintosh/.test(ua) ? 'Mac' : /Linux/.test(ua) ? 'Linux' : 'appareil inconnu';
+  const nav = /Edg\//.test(ua) ? 'Edge' : /Firefox\//.test(ua) ? 'Firefox' : /wv\)|; wv/.test(ua) ? 'appli Nido'
+    : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : 'navigateur';
+  return `${nav} sur ${sys}`;
 }

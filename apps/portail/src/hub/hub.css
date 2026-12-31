@@ -4508,3 +4508,19 @@ a.p-btn {
     transform: translateY(10px) scale(0.995);
   }
 }
+
+/* Porte : demande d'entrée au téléphone relié (numéro à comparer) */
+.p-porte-nombre {
+  margin: 4px auto;
+  font-size: 3.2rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
+  color: var(--p-accent);
+}
+.p-porte-demande {
+  z-index: 120;
+}
+.p-porte-demande .p-modal {
+  text-align: center;
+}

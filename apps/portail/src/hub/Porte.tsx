@@ -1,11 +1,15 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { hub } from './auth';
 import {
   aUnCode,
   appareilLocal,
   approuverAppareil,
   cleDisponible,
+  decrireNavigateur,
+  demanderAuTelephone,
+  demandesEnAttente,
   enregistrerAppareil,
+  etatDemande,
   etatPorte,
   mesAppareils,
   nomParDefaut,
@@ -13,8 +17,11 @@ import {
   ouvrirAvecCode,
   reglerDelai,
   renommerAppareil,
+  repondreDemande,
   retirerAppareil,
   type Appareil,
+  type Choix,
+  type Demande,
   type EtatPorte,
 } from './porte';
 
@@ -38,7 +45,8 @@ export function EcranPorte({ etat, onOuverte, onSortir }: { etat: EtatPorte; onO
   const [appareils, setAppareils] = useState<Appareil[] | null>(null);
   const [cle, setCle] = useState<boolean | null>(null);
   const [code, setCode] = useState<boolean>(false);
-  const [vue, setVue] = useState<'principal' | 'code'>('principal');
+  const [vue, setVue] = useState<'principal' | 'code' | 'demande'>('principal');
+  const [demande, setDemande] = useState<{ id: string; nombre: number } | null>(null);
   const [saisie, setSaisie] = useState('');
   const [nom, setNom] = useState(nomParDefaut());
   const [busy, setBusy] = useState(false);
@@ -54,6 +62,48 @@ export function EcranPorte({ etat, onOuverte, onSortir }: { etat: EtatPorte; onO
 
   const local = appareilLocal();
   const ici = appareils?.find((a) => a.id === local?.id) ?? null;
+
+  // Appareil déjà accepté : Face ID / Windows Hello se lance tout seul à l'ouverture (une fois).
+  // Si le navigateur exige un toucher d'abord, l'essai échoue sans bruit et le bouton reste là.
+  const autoEssaye = useRef(false);
+  useEffect(() => {
+    if (autoEssaye.current || !cle || ici?.etat !== 'approuve') return;
+    autoEssaye.current = true;
+    setBusy(true);
+    ouvrirAvecCle().then(onOuverte, () => setBusy(false));
+  }, [cle, ici, onOuverte]);
+
+  // Demande au téléphone relié : on suit la réponse toutes les 2 secondes.
+  useEffect(() => {
+    if (!demande) return;
+    let fini = false;
+    const id = window.setInterval(() => {
+      void etatDemande(demande.id).then(async (e) => {
+        if (fini || e === 'attente') return;
+        fini = true;
+        window.clearInterval(id);
+        if (e === 'cle' || e === 'temporaire') {
+          if ((await etatPorte()).ouverte) return onOuverte();
+        }
+        setDemande(null);
+        setVue('principal');
+        setMsg({ ok: false, t: e === 'refusee' ? 'Demande refusée depuis ton téléphone.' : 'Pas de réponse à temps. Tu peux redemander.' });
+        void relire();
+      }, () => undefined);
+    }, 2000);
+    return () => {
+      fini = true;
+      window.clearInterval(id);
+    };
+  }, [demande, onOuverte, relire]);
+
+  const demander = () => agir(async () => {
+    let appareilId = ici?.etat === 'en_attente' ? ici.id : null;
+    // Pas encore de clé ici : on la crée d'abord (le téléphone pourra l'ajouter). Sans Face ID, on demande sans clé.
+    if (!appareilId && cle && !ici) appareilId = await enregistrerAppareil(nom.trim() || nomParDefaut()).catch(() => null);
+    setDemande(await demanderAuTelephone(nom.trim() || nomParDefaut(), appareilId));
+    setVue('demande');
+  });
 
   const agir = async (f: () => Promise<void>) => {
     setBusy(true);
@@ -99,7 +149,17 @@ export function EcranPorte({ etat, onOuverte, onSortir }: { etat: EtatPorte; onO
         <div className="p-porte-icone" aria-hidden>
           🔒
         </div>
-        {vue === 'code' ? (
+        {vue === 'demande' && demande ? (
+          <>
+            <h2>Regarde ton téléphone</h2>
+            <p className="p-sub">Ouvre Nido sur ton téléphone déjà relié. Vérifie que ce numéro s’y affiche, puis choisis « Ajouter une clé » ou « Cette fois seulement ».</p>
+            <div className="p-porte-nombre" aria-label={`Numéro ${demande.nombre}`}>{demande.nombre}</div>
+            <p className="p-muted p-petit">En attente de la réponse (5 minutes au plus)…</p>
+            <button type="button" className="p-btn ghost" onClick={() => { setDemande(null); setVue('principal'); }}>
+              Annuler
+            </button>
+          </>
+        ) : vue === 'code' ? (
           <form onSubmit={parCode}>
             <h2>Code de vérification</h2>
             <p className="p-sub">Ouvre ton appli d’authentification et saisis le code à 6 chiffres affiché pour Nido.</p>
@@ -135,36 +195,62 @@ export function EcranPorte({ etat, onOuverte, onSortir }: { etat: EtatPorte; onO
             <h2>Appareil en attente</h2>
             <p className="p-sub">
               {etat.approuves > 0
-                ? 'Approuve cet appareil depuis ton téléphone : Nido › Réglages › Sécurité, puis touche « Approuver ».'
+                ? 'Demande l’entrée à ton téléphone déjà relié : une fenêtre s’y ouvrira.'
                 : 'Ton premier appareil doit être approuvé par l’administrateur de Nido.'}
               {code && ' Ou utilise ton code de double authentification.'}
             </p>
-            <button className="p-btn big" onClick={() => void agir(relire)} disabled={busy}>
-              {busy ? <span className="p-spin" /> : 'J’ai approuvé, vérifier'}
-            </button>
+            {etat.approuves > 0 ? (
+              <button className="p-btn big" onClick={() => void demander()} disabled={busy}>
+                {busy ? <span className="p-spin" /> : 'Demander à mon téléphone'}
+              </button>
+            ) : (
+              <button className="p-btn big" onClick={() => void agir(relire)} disabled={busy}>
+                {busy ? <span className="p-spin" /> : 'C’est approuvé, vérifier'}
+              </button>
+            )}
           </>
         ) : cle ? (
           <>
-            <h2>Enregistrer cet appareil</h2>
+            <h2>{etat.approuves > 0 ? 'Nouvel appareil' : 'Enregistrer cet appareil'}</h2>
             <p className="p-sub">
-              Nido s’ouvrira ensuite avec {nomCle()}. Pour ta sécurité, chaque nouvel appareil doit être approuvé
-              {etat.approuves > 0 ? ' depuis un appareil déjà approuvé.' : ' une première fois.'}
+              {etat.approuves > 0
+                ? `Ton téléphone déjà relié va recevoir la demande. Il pourra ajouter la clé de cet appareil (${nomCle()}) ou l’autoriser cette fois seulement.`
+                : `Nido s’ouvrira ensuite avec ${nomCle()}. Ton premier appareil doit être approuvé une fois par l’administrateur.`}
             </p>
             <label className="p-field">
               <span>Nom de l’appareil</span>
               <input value={nom} maxLength={60} onChange={(e) => setNom(e.target.value)} />
             </label>
-            <button className="p-btn big" onClick={() => void enregistrer()} disabled={busy}>
-              {busy ? <span className="p-spin" /> : `Enregistrer avec ${nomCle()}`}
-            </button>
+            {etat.approuves > 0 ? (
+              <button className="p-btn big" onClick={() => void demander()} disabled={busy}>
+                {busy ? <span className="p-spin" /> : 'Demander à mon téléphone'}
+              </button>
+            ) : (
+              <button className="p-btn big" onClick={() => void enregistrer()} disabled={busy}>
+                {busy ? <span className="p-spin" /> : `Enregistrer avec ${nomCle()}`}
+              </button>
+            )}
           </>
         ) : (
           <>
             <h2>Nido est verrouillé</h2>
             <p className="p-sub">
               Cet appareil ne propose ni Face ID ni Windows Hello.
-              {code ? ' Déverrouille avec ton code de double authentification.' : ' Active la double authentification depuis un autre appareil pour l’utiliser ici.'}
+              {etat.approuves > 0
+                ? ' Demande l’entrée à ton téléphone déjà relié, cette fois seulement.'
+                : code ? ' Déverrouille avec ton code de double authentification.' : ' Active la double authentification depuis un autre appareil pour l’utiliser ici.'}
             </p>
+            {etat.approuves > 0 && (
+              <>
+                <label className="p-field">
+                  <span>Nom de l’appareil</span>
+                  <input value={nom} maxLength={60} onChange={(e) => setNom(e.target.value)} />
+                </label>
+                <button className="p-btn big" onClick={() => void demander()} disabled={busy}>
+                  {busy ? <span className="p-spin" /> : 'Demander à mon téléphone'}
+                </button>
+              </>
+            )}
           </>
         )}
         {msg && <p className={msg.ok ? 'p-ok' : 'p-error'}>{msg.t}</p>}
@@ -347,5 +433,89 @@ export function AppareilsEnAttente() {
       </ul>
       {msg && <p className="p-error">{msg}</p>}
     </section>
+  );
+}
+
+/**
+ * Sur le téléphone relié (porte ouverte avec sa clé ou un code) : quand un autre appareil demande
+ * l'entrée, une fenêtre s'ouvre avec le numéro à comparer et trois choix.
+ */
+export function DemandesConnexion({ methode }: { methode: EtatPorte['methode'] }) {
+  const [liste, setListe] = useState<Demande[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  const peut = methode === 'cle' || methode === 'code';
+  const relire = useCallback(() => {
+    void demandesEnAttente().then(setListe, () => undefined);
+  }, []);
+  useEffect(() => {
+    if (!peut) return;
+    relire();
+    // Temps réel sur ses demandes + relecture de secours toutes les 15 s et au retour sur l'appli.
+    const canal = hub()
+      .channel('nido-porte-demandes')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'nido_porte_demandes' }, relire)
+      .subscribe();
+    const id = window.setInterval(() => document.visibilityState === 'visible' && relire(), 15_000);
+    const vis = () => document.visibilityState === 'visible' && relire();
+    document.addEventListener('visibilitychange', vis);
+    return () => {
+      void hub().removeChannel(canal);
+      window.clearInterval(id);
+      document.removeEventListener('visibilitychange', vis);
+    };
+  }, [peut, relire]);
+
+  const d = liste[0];
+  useEffect(() => {
+    if (!d || typeof Notification === 'undefined' || Notification.permission !== 'granted' || document.visibilityState === 'visible') return;
+    try {
+      new Notification('Nido : demande de connexion', { body: `${d.nom} veut entrer. Numéro ${d.nombre}.`, tag: `porte-${d.id}` });
+    } catch {
+      /* notifications indisponibles : la fenêtre suffit */
+    }
+  }, [d]);
+
+  if (!peut || !d) return null;
+  const repondre = async (choix: Choix) => {
+    setBusy(true);
+    setMsg(null);
+    try {
+      await repondreDemande(d.id, choix);
+      setListe((l) => l.filter((x) => x.id !== d.id));
+    } catch (e) {
+      setMsg((e as Error).message);
+      relire();
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="p-modal-back p-porte-demande" role="dialog" aria-modal="true" aria-labelledby="porte-demande-titre">
+      <div className="p-modal">
+        <div className="p-porte-icone" aria-hidden>🔐</div>
+        <h2 id="porte-demande-titre">Un appareil veut entrer</h2>
+        <p className="p-sub">
+          <strong>{d.nom}</strong>
+          <br />
+          {decrireNavigateur(d.navigateur)}
+          {d.ip && <> · adresse {d.ip}</>}
+        </p>
+        <div className="p-porte-nombre" aria-label={`Numéro ${d.nombre}`}>{d.nombre}</div>
+        <p className="p-muted p-petit">Accepte seulement si ce numéro s’affiche sur l’écran que tu es en train d’utiliser.</p>
+        {d.avec_cle && (
+          <button className="p-btn big" disabled={busy} onClick={() => void repondre('cle')}>
+            Ajouter une clé
+          </button>
+        )}
+        <button className={d.avec_cle ? 'p-btn' : 'p-btn big'} disabled={busy} onClick={() => void repondre('temporaire')}>
+          Cette fois seulement
+        </button>
+        <button className="p-btn ghost danger" disabled={busy} onClick={() => void repondre('refuser')}>
+          Refuser
+        </button>
+        {msg && <p className="p-error">{msg}</p>}
+      </div>
+    </div>
   );
 }

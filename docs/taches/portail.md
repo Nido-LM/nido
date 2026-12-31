@@ -16,6 +16,10 @@ _(rien)_
   2) déployer la fonction `porte` (verify_jwt) et redéployer ia-relais, parley-ai, recettes-tiktok ; 3) fusion. Puis Max
   enregistre son iPhone (approuvé avec son code), et approuve le premier appareil de Léa dans Admin › Inscriptions.
   Hors périmètre : Homy (à voir avec Léa) et Banque.
+  **Suite (demande de Max, 31/12)** : Face ID se lance tout seul sur un appareil déjà accepté ; un nouvel appareil
+  « demande à mon téléphone » : le téléphone relié voit une fenêtre (numéro à comparer, appareil, adresse) avec
+  « Ajouter une clé », « Cette fois seulement » (12 h au plus, verrou d'inactivité compris) ou « Refuser ». Migration
+  `20261231120000_porte_demandes`, à appliquer juste après celle de la porte.
 - **Onglet Serveur** (demande de Max, 23/12) : état et commandes de la tour, vue complète pour l'admin, vue simple pour Léa,
   alerte si la tour s'allume sans demande (PR 68, migration `20261223214903_serveur` appliquée). Reste : lancer sur la tour la
   commande affichée par l'onglet, donner l'accès simple à Léa, essayer l'alerte. Mode d'emploi : `docs/serveur.md`.
@@ -34,6 +38,8 @@ _(rien)_
 - **Porte blindée, suite** : mettre les données de Homy derrière la porte (accord de Léa nécessaire) ; Banque sans 2e
   connexion (porte + coffre Face ID) ; la porte dans l'appli Mac (WKWebView sans Face ID : code en attendant) ; codes de
   secours imprimables pour un compte sans double auth.
+- **Porte : demande sur le téléphone même Nido fermé** (Web Push, voir ligne suivante) et **clé dans l'APK Android**
+  (activer WebAuthn dans la WebView de l'appli et publier le fichier de liaison `assetlinks.json` sur le site).
 - **Notifications appli fermée (Web Push)** : recevoir les messages et invitations même quand Nido est fermé (PC, Android,
   iPhone avec Nido sur l'écran d'accueil). Gratuit : clés VAPID, table des abonnements, Edge Function qui envoie, déclenchée
   par la base. Demande un clic de Max (secret + migration).

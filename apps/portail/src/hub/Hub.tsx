@@ -7,7 +7,7 @@ import { openAtelier } from './apps';
 import { AdminPanel } from './admin/AdminPanel';
 import { AnalyticsPage } from './admin/Analytics';
 import { ReglageDoubleAuth } from './DoubleAuth';
-import { EcranPorte, ReglagesPorte } from './Porte';
+import { DemandesConnexion, EcranPorte, ReglagesPorte } from './Porte';
 import { EVT_FERMEE, etatPorte, surveillerActivite, type EtatPorte } from './porte';
 import { Confidentialite } from './Groupes';
 import { BandeauJeux } from './Jeux';
@@ -150,6 +150,7 @@ export function Hub() {
         <PortalBar app="menuiserie" />
         <Menuiserie />
         <Annonces userId={session.user.id} />
+        <DemandesConnexion methode={porte.methode} />
       </>
     );
   }
@@ -158,6 +159,7 @@ export function Hub() {
     <>
       <Shell session={session} page={pageFromHash()} />
       <Annonces userId={session.user.id} />
+      <DemandesConnexion methode={porte.methode} />
     </>
   );
 }
