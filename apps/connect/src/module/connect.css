@@ -141,8 +141,8 @@
 .nc-ios .nc-doux { border-radius: 99px; }
 .nc-ios :is(.nc-feuille, .nc-tele .nc-feuille-corps) { border-radius: 34px; }
 /* En sombre, le fond est noir : on détache le bouton choisi et le bord de la télécommande. */
-.nc-ios .nc-modes [aria-checked='true'] { background: light-dark(var(--nc-carte), #48484a); }
-.nc-ios .nc-tele .nc-feuille-corps { box-shadow: inset 0 0 0 1px light-dark(transparent, var(--nc-trait)); }
+.nc-ios .nc-modes [aria-checked='true'] { box-shadow: inset 0 0 0 1px var(--nc-trait), 0 1px 4px rgba(0, 0, 0, 0.14); }
+.nc-ios .nc-tele .nc-feuille-corps { box-shadow: inset 0 0 0 1px var(--nc-trait); }
 .nc-ios .nc-feuille[open] { animation: nc-pop 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.2); }
 @keyframes nc-pop { from { opacity: 0; transform: scale(0.9); } }
 .nc-ios .nc-ecrire { background: linear-gradient(transparent, var(--a-bg, #f6f6f9) 10px); }
