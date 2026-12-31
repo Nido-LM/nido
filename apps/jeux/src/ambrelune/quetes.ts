@@ -58,7 +58,7 @@ export const QUETES: Quete[] = [
   {
     id: 'm4', nom: 'Ça sent le roussi aux champs', de: 'tilleul', niveau: 3, principale: true, apres: ['m3'], rend: 'gaspard',
     debut: 'Gaspard, le meunier, a vu tomber un éclat de lune dans ses blés, au sud de la place. Depuis, ses hérissons se prennent pour des gerbes. Va l’aider.',
-    pendant: 'Les Épilous n’aiment pas le feu. Et ils se hérissent : tape quand ça redescend.', fin: 'Mes champs respirent. Tiens, regarde ce que l’un d’eux avait dans les piquants : une lentille de verre !',
+    pendant: 'Les Gerbeux n’aiment pas le feu. Et ils se hérissent : tape quand ça redescend.', fin: 'Mes champs respirent. Tiens, regarde ce que l’un d’eux avait dans les piquants : une lentille de verre !',
     buts: [{ t: 'parler', a: 'gaspard' }, { t: 'tuer', m: 'epilou', n: 4 }], gain: { xp: 110, lunes: 25, objets: [['lentille', 1], ['pain', 3]] },
   },
   {

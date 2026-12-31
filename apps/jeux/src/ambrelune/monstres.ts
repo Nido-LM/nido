@@ -11,7 +11,7 @@ const m = (id: string, nom: string, niveau: number, vie: number, pa: number, pm:
 export const MONSTRES: Monstre[] = [
   m('toupin', 'Toupin', 1, 20, 4, 3, ['toupie'], { rair: 10, rterre: -10, ini: 20 }, 11, [1, 3], [['peluche', 55], ['grelot', 22], ['chapeau_grelot', 2]], 'Une boule de poils qui tourne sur elle-même dès qu’elle est contente. Ou fâchée.'),
   m('pollinette', 'Pollinette', 2, 18, 5, 3, ['pollen'], { rair: 15, rfeu: -15, ini: 35 }, 15, [1, 4], [['petale', 55], ['grelot', 25], ['cape_grelot', 2]], 'Une fleur montée sur pattes. Elle éternue exprès.', { loin: true }),
-  m('epilou', 'Épilou', 3, 34, 5, 3, ['picotis', 'herisse'], { rterre: 15, rfeu: -20, tacle: 3 }, 26, [2, 5], [['paille', 55], ['piquant', 30], ['ceinture_epi', 2]], 'Un hérisson qui s’est roulé dans le blé, et qui a gardé le style.'),
+  m('epilou', 'Gerbeux', 3, 34, 5, 3, ['picotis', 'herisse'], { rterre: 15, rfeu: -20, tacle: 3 }, 26, [2, 5], [['paille', 55], ['piquant', 30], ['ceinture_epi', 2]], 'Un porc-épic qui s’est roulé dans le blé, et qui a gardé le style.'),
   m('radichef', 'Radichef', 4, 38, 6, 3, ['racinade', 'semis'], { rterre: 10, reau: 10, rfeu: -15 }, 34, [3, 6], [['fane', 50], ['piquant', 20], ['chapeau_epi', 2]], 'Il commande un potager entier, et il ne supporte pas la vinaigrette.', { loin: true }),
   m('gobulle', 'Gobulle', 4, 36, 6, 4, ['bulle', 'langue'], { reau: 20, rair: -15 }, 34, [3, 6], [['bave', 50], ['perle', 14], ['bottes_epi', 2]], 'Une grenouille qui garde sa réserve d’air sur le dos.'),
   m('nenuflan', 'Nénuflan', 5, 48, 6, 2, ['claque', 'eaudouce'], { reau: 25, rterre: -15, tacle: 4 }, 42, [3, 7], [['bave', 40], ['perle', 20], ['anneau_epi', 2]], 'Mi-nénuphar, mi-dessert. Il soigne ses copains, ce qui est agaçant.'),

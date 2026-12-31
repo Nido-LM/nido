@@ -8,9 +8,8 @@ import { CARTE, entree, groupeSalle, nouveauGroupe, passage, patience, sortieDe,
 import { MONSTRE } from './monstres'
 import { METIERS, OBJET, RECETTES, type MetierId } from './objets'
 import { cible, dispo, HABITANTS, QUETE, QUETES, type But, type Quete } from './quetes'
-import { bete, HAUT } from './rendu/betes'
+import { allure, allurePnj, HAUT, type LookMonde } from './allure'
 import { disparaitre, gesteDe, lancerSort } from './rendu/magie'
-import { CHEVEUX, PEAUX, perso, TENUES, type Allure } from './rendu/persos'
 import { Scene, type Appui, type Etre, type Teinte } from './rendu/scene'
 import { CLASSE, COULEUR_ELT, SORT, type ClasseId } from './sorts'
 import { son } from './sons'
@@ -20,14 +19,12 @@ export type Bilan = {
   gagne: boolean; tours: number; xp: number; lunes: number; objets: [string, number][]; pieces: Piece[]; montes: number; defi: { nom: string; reussi: boolean; bonus: number } | null; salle?: number
 }
 export type Dialogue = { a: string; texte: string; quete?: Quete; genre: 'salut' | 'propose' | 'encours' | 'rend' }
-type LookMonde = Heros['look'] & { porte?: Record<string, string | undefined> }
 type Fiche = { nom: string; classe: ClasseId; look: LookMonde; niveau: number }
 type Pos = { m: 'pos'; carte: string; case: number; fiche: Fiche; combat: boolean }
 const attendre = (ms: number) => new Promise<void>((ok) => setTimeout(ok, ms))
 const REPOUSSE = 50_000
-
-export const allure = (classe: ClasseId, l: LookMonde): Allure => ({ classe, corps: l.corps, peau: PEAUX[l.peau] ?? PEAUX[0], cheveux: CHEVEUX[l.cheveux] ?? CHEVEUX[0], coiffe: l.coiffe, c: TENUES[classe][l.tenue] ?? TENUES[classe][0], chapeau: l.porte?.chapeau, cape: l.porte?.cape, arme: l.porte?.arme })
-export const allurePnj = (id: string): Allure => { const l = HABITANTS[id].look; return { corps: l.corps, peau: PEAUX[l.peau], cheveux: CHEVEUX[l.cheveux], coiffe: l.coiffe, c: [l.c1, l.c2, '#4a3340'], chapeau: l.chapeau } }
+/** Cap de chaque direction de la grille. */
+const CAPS = [Math.PI / 2, 0, -Math.PI / 2, Math.PI]
 
 /** Chef d'orchestre : relie les règles, la scène et l'interface. Une partie ouverte = une instance. */
 export class Jeu {
@@ -113,13 +110,13 @@ export class Jeu {
   /** Pose tout le monde sur la carte où se trouve le héros. */
   private installer() {
     const s = this.scene!
-    s.etres.clear()
+    s.viderEtres()
     s.solCombat = null; s.cadre = null
     s.charger(this.carte)
-    const moi = s.ajouter({ cle: 'moi', x: px(this.h.case), y: py(this.h.case), dessin: (x, p) => perso(x, allure(this.h.classe, { ...this.h.look, porte: tenueDe(this.h) }), p) })
-    void moi
+    const moi = s.ajouter({ cle: 'moi', x: px(this.h.case), y: py(this.h.case), modele: this.monModele() })
+    moi.cap = 0.4
     s.suivi = 'moi'
-    for (const p of this.carte.pnj) s.ajouter({ cle: `pnj:${p.id}`, x: px(p.c), y: py(p.c), nom: HABITANTS[p.id].nom, gauche: px(p.c) > 560, taille: p.id === 'pistache' ? 0.78 : 1, dessin: (x, q) => perso(x, allurePnj(p.id), q) })
+    for (const p of this.carte.pnj) s.ajouter({ cle: `pnj:${p.id}`, x: px(p.c), y: py(p.c), nom: HABITANTS[p.id].nom, gauche: px(p.c) > 560, taille: p.id === 'pistache' ? 0.78 : 1, cap: 0.785, modele: { g: 'perso', a: allurePnj(p.id) } })
     if (this.carte.salle) { if (!this.battues.has(this.carte.salle)) this.poserGroupe({ id: -this.carte.salle, qui: groupeSalle(this.carte, this.ami?.la && this.ami.carte === this.carte.id ? 2 : 1), c: this.placeSalle(), ne: Date.now() }) }
     else {
       const l = this.groupes.get(this.carte.id) ?? []
@@ -135,7 +132,7 @@ export class Jeu {
   private placeSalle() { const l = [...portee(this.carte.porte!, 5, (k) => this.carte.sol[k] === LIBRE)]; return l.find(([, d]) => d === 5)?.[0] ?? this.carte.arrivee }
   private poserGroupe(g: Groupe) {
     const ou = this.autour(g.c, g.qui.length)
-    g.qui.forEach((m, i) => this.scene!.ajouter({ cle: `grp:${g.id}:${i}`, x: px(ou[i]), y: py(ou[i]), taille: 0.95 * (MONSTRE[m].taille ?? 1), haut: HAUT[m], gauche: Math.random() < 0.5, dessin: (x, p) => bete(x, m, p) }))
+    g.qui.forEach((m, i) => this.scene!.ajouter({ cle: `grp:${g.id}:${i}`, x: px(ou[i]), y: py(ou[i]), taille: 0.95 * (MONSTRE[m].taille ?? 1), haut: HAUT[m], cap: Math.random() * 1.6, modele: { g: 'bete', id: m } }))
   }
   private autour(c: number, n: number) { const l = [...portee(c, 3, (k) => this.carte.sol[k] === LIBRE).keys()]; return Array.from({ length: n }, (_, i) => l[i ? Math.min(l.length - 1, i * 2) : 0]) }
   get groupesIci(): Groupe[] { return this.carte.salle ? (this.battues.has(this.carte.salle) ? [] : [{ id: -this.carte.salle, qui: groupeSalle(this.carte, this.ami?.la && this.ami.carte === this.carte.id ? 2 : 1), c: this.placeSalle(), ne: Date.now() }]) : this.groupes.get(this.carte.id) ?? [] }
@@ -303,9 +300,11 @@ export class Jeu {
     son('soin'); this.changer()
   }
   /** Après un changement du héros fait par l'interface. */
-  modifie(bruit?: string) { if (bruit) son(bruit); this.progres((b) => b.t === 'porter', 0); this.changer(); this.position() }
+  private monModele(): Etre['modele'] { return { g: 'perso', a: allure(this.h.classe, { ...this.h.look, porte: tenueDe(this.h) }) } }
+  modifie(bruit?: string) { if (bruit) son(bruit); const moi = this.scene?.etres.get('moi'); if (moi) moi.modele = this.monModele(); this.progres((b) => b.t === 'porter', 0); this.changer(); this.position() }
   ouvrirPhare() {
     if (!this.h.phares.includes(this.carte.id)) this.h.phares.push(this.carte.id)
+    this.h.phare = this.carte.id
     this.voyage = true
     this.dire()
   }
@@ -333,7 +332,7 @@ export class Jeu {
   }
   parler(id: string) {
     const e = this.scene?.etres.get(`pnj:${id}`), moi = this.scene?.etres.get('moi')
-    if (e && moi) { this.scene!.tourner(e, moi.x, moi.y); e.dos = false; this.scene!.tourner(moi, e.x, e.y) }
+    if (e && moi) { this.scene!.tourner(e, moi.x, moi.y); this.scene!.tourner(moi, e.x, e.y) }
     this.progres((b) => b.t === 'parler' && b.a === id)
     const h = HABITANTS[id], enCours = QUETES.filter((q) => this.h.quetes[q.id])
     const rend = enCours.find((q) => q.rend === id && this.finie(q)), propose = QUETES.find((q) => q.de === id && dispo(this.h, q)), attente = enCours.find((q) => q.rend === id || q.de === id)
@@ -413,13 +412,13 @@ export class Jeu {
   private montrer(c: Combat, neuf = false) {
     const s = this.scene
     if (!s) return
-    if (neuf) { s.etres.clear(); s.solCombat = c.sol; s.suivi = null }
+    if (neuf) { s.viderEtres(); s.solCombat = c.sol; s.suivi = null }
     for (const g of c.gens) {
       let e = s.etres.get(`c:${g.id}`)
-      if (g.mort) { s.etres.delete(`c:${g.id}`); continue }
+      if (g.mort) { s.retirer(`c:${g.id}`); continue }
       e ??= this.poser(g)
       if (!e.route.length) { e.x = px(g.case); e.y = py(g.case) }
-      e.gauche = g.dir === 1 || g.dir === 2; e.dos = g.dir >= 2
+      e.cap = CAPS[g.dir]
       e.vie = { pv: g.pv, max: g.pvMax, bouclier: g.boucliers.reduce((a, b) => a + b.v, 0), camp: g.camp, moi: g.id === this.moi }
       e.actif = courant(c)?.id === g.id
     }
@@ -428,8 +427,8 @@ export class Jeu {
   }
   private poser(g: Combattant): Etre {
     const l = g.look as LookMonde
-    const dessin: Etre['dessin'] = g.heros ? (x, p) => perso(x, allure(g.modele as ClasseId, l), p) : (x, p) => bete(x, g.modele, p)
-    return this.scene!.ajouter({ cle: `c:${g.id}`, x: px(g.case), y: py(g.case), taille: g.taille ?? 1, haut: g.heros ? 94 : HAUT[g.modele], dessin })
+    const modele: Etre['modele'] = g.heros ? { g: 'perso', a: allure(g.modele as ClasseId, l) } : { g: 'bete', id: g.modele }
+    return this.scene!.ajouter({ cle: `c:${g.id}`, x: px(g.case), y: py(g.case), taille: g.taille ?? 1, haut: g.heros ? 94 : HAUT[g.modele], modele })
   }
   private cadrer(c: Combat) {
     const l = c.phase === 'place' ? [...c.places[0], ...c.places[1]] : c.gens.filter((g) => !g.mort).map((g) => g.case)
@@ -587,9 +586,9 @@ export class Jeu {
         case 'bouclier': { const x = E(e.id); if (x?.vie) { x.vie.bouclier = Math.max(0, x.vie.bouclier + e.v); s.texte(x.x + 14, x.y - x.haut * x.taille * 0.7, `${e.v > 0 ? '+' : ''}${e.v}`, '#9fd8ff', 22, 90) } break }
         case 'glisse': { const x = E(e.id); if (x) { await s.projeter(x, e.a, 210); if (e.choc) { s.secouer(5); son('frappe') } } break }
         case 'saut': { const x = E(e.id); if (x) await s.projeter(x, e.a, 380, 70); break }
-        case 'invoque': { const x = this.poser(e.g); x.vie = { pv: e.g.pv, max: e.g.pvMax, bouclier: 0, camp: e.g.camp }; x.gauche = e.g.dir === 1 || e.g.dir === 2; await attendre(200); break }
+        case 'invoque': { const x = this.poser(e.g); x.vie = { pv: e.g.pv, max: e.g.pvMax, bouclier: 0, camp: e.g.camp }; x.cap = CAPS[e.g.dir]; await attendre(200); break }
         case 'effet': { const x = E(e.id); if (x) s.texte(x.x, x.y - x.haut * x.taille * 0.55, e.x, e.bon ? '#ffe08a' : '#ffb27a', 18, 170); break }
-        case 'mort': { const x = E(e.id); if (x) { await attendre(160); son('mort'); disparaitre(s, x); s.etres.delete(`c:${e.id}`); await attendre(180) } break }
+        case 'mort': { const x = E(e.id); if (x) { await attendre(160); son('mort'); disparaitre(s, x); s.retirer(`c:${e.id}`); await attendre(180) } break }
         case 'glyphes': break
         case 'fin': break
       }
@@ -622,7 +621,6 @@ export class Jeu {
       if (n?.salle) this.battues.add(n.salle)
       if (n?.groupe && !n.salle) { const l = this.groupes.get(this.carte.id) ?? []; this.groupes.set(this.carte.id, l.filter((g) => g.id !== n.groupe!.id)) }
       son(b.montes ? 'niveau' : 'victoire')
-      if (b.salle === 4) this.phareAllume = true
       vaincus.forEach((g) => this.progresMuet((x) => x.t === 'tuer' && x.m === g.modele))
     } else son('defaite')
     this.bilan = b
@@ -632,7 +630,6 @@ export class Jeu {
     if (gagne && moi.mort) this.h.pv = Math.max(1, Math.round(stats(this.h).vie! * 0.2))
     this.changer()
   }
-  phareAllume = false
   private progresMuet(ok: (b: But) => boolean) { this.progres(ok) }
   async fermerBilan() {
     const b = this.bilan
@@ -674,8 +671,9 @@ export class Jeu {
     const s = this.scene, a = this.ami
     if (!s || this.combat) return
     const e = s.etres.get('ami')
-    if (!a?.la || a.carte !== this.carte.id || a.combat) { s.etres.delete('ami'); return }
-    if (!e) { s.ajouter({ cle: 'ami', x: px(a.case), y: py(a.case), nom: a.fiche.nom, dessin: (x, p) => perso(x, allure(this.ami!.fiche.classe, this.ami!.fiche.look), p) }); return }
+    if (!a?.la || a.carte !== this.carte.id || a.combat) { s.retirer('ami'); return }
+    if (!e) { s.ajouter({ cle: 'ami', x: px(a.case), y: py(a.case), nom: a.fiche.nom, modele: { g: 'perso', a: allure(a.fiche.classe, a.fiche.look) } }); return }
+    e.modele = { g: 'perso', a: allure(a.fiche.classe, a.fiche.look) }
     const l = chemin(this.caseDe(e), a.case, this.libre, true)
     if (l?.length) void s.marcher(e, l, 0.25)
   }

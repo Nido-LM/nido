@@ -1,5 +1,4 @@
 import { des, ENCRE, forme, halo, ligne, membre, ovale, P, ton, type Ctx } from './trait'
-import { arme } from './persos'
 
 /** Motifs d'icônes, dans un carré de 48 centré en (0, 0). a et b : les deux couleurs de l'objet. */
 const M: Record<string, (x: Ctx, a: string, b: string) => void> = {
@@ -74,4 +73,41 @@ export function iconeSort(x: Ctx, fond: string, motif: string) {
   x.save(); x.clip(p); halo(x, -10, -14, 30, '#fff3cf', 0.35); x.scale(0.86, 0.86); M[motif]?.(x, '#d98a4a', '#fff3cf'); x.restore()
   ligne(x, p, ENCRE, 2.4)
 }
-export { arme }
+function arme(x: Ctx, id: string) {
+  // Dessinée main en (0, 0), manche vers le haut.
+  const manche = (c: string, h = -34, b = 12) => membre(x, `M0 ${b} L0 ${h}`, c, 4)
+  switch (id) {
+    case 'maillet': manche('#a87646'); forme(x, P('M-12 -46 L12 -46 C15 -46 15 -30 12 -30 L-12 -30 C-15 -30 -15 -46 -12 -46 Z'), '#c79a62', { clair: 0.2 }); ligne(x, 'M-7 -45 L-7 -31 M7 -45 L7 -31', '#7a4f30', 2.4); break
+    case 'masse_cuivre': manche('#7a4f30', -36); forme(x, P('M-15 -50 L13 -50 L18 -40 L13 -30 L-15 -30 L-11 -40 Z'), '#d98a4a', { clair: 0.35 }); ligne(x, 'M-4 -49 L-4 -31', '#8a4a28', 2.4); break
+    case 'masse_ambre': manche('#4c3a38', -38); forme(x, P('M-15 -52 L-3 -58 L15 -53 L21 -41 L13 -29 L-10 -28 L-19 -40 Z'), '#f2a52c', { clair: 0.5 }); ligne(x, 'M-3 -57 L1 -42 L13 -30 M1 -42 L-18 -40', '#ffd980', 1.6); halo(x, 0, -42, 30, '#ffb84a', 0.35); break
+    case 'pelle_royale': manche('#5a3a2e', -32); forme(x, P('M-13 -30 L13 -30 L12 -50 C8 -60 -8 -60 -12 -50 Z'), '#f7c544', { clair: 0.4 }); ligne(x, 'M0 -34 L0 -52', '#b5762a', 2.4); break
+    case 'arc_noisetier': case 'arc_cuivre': case 'arc_ambre': {
+      const c = id === 'arc_noisetier' ? '#a87646' : id === 'arc_cuivre' ? '#d98a4a' : '#f2a52c'
+      ligne(x, 'M-3 -34 L-3 34', '#efe6cf', 1.6)
+      membre(x, 'M-3 -34 C6 -30 10 -14 7 0 C10 14 6 30 -3 34', c, 4)
+      if (id !== 'arc_noisetier') { forme(x, ovale(-1, -33, 4.5), ton(c, 0.3), { t: 1.8 }); forme(x, ovale(-1, 33, 4.5), ton(c, 0.3), { t: 1.8 }) }
+      if (id === 'arc_ambre') halo(x, 6, 0, 26, '#ffb84a', 0.35)
+      break
+    }
+    case 'baton_saule': case 'baton_perle': case 'baton_ambre': {
+      membre(x, 'M0 26 C-2 4 2 -20 0 -38 C-1 -48 10 -52 12 -44 C13 -39 7 -37 5 -40', id === 'baton_ambre' ? '#4c3a38' : '#8d6a44', 4)
+      const c = id === 'baton_saule' ? '#a7d46f' : id === 'baton_perle' ? '#9adcf2' : '#f2a52c'
+      if (id === 'baton_saule') forme(x, P('M1 -30 C-10 -34 -14 -28 -14 -22 C-6 -20 0 -22 1 -30 Z'), c, { t: 1.8 })
+      else { forme(x, ovale(4, -45, 6), c, { clair: 0.5, t: 1.8 }); halo(x, 4, -45, 20, c, 0.5) }
+      break
+    }
+    case 'cloche_fele': case 'cloche_cuivre': case 'cloche_ambre': {
+      const c = id === 'cloche_ambre' ? '#f2a52c' : id === 'cloche_cuivre' ? '#d98a4a' : '#b58a5a'
+      membre(x, 'M0 10 L0 -14', '#5a3a2e', 4)
+      forme(x, ovale(0, -14, 4), '#5a3a2e')
+      membre(x, 'M0 -14 C8 -20 14 -18 16 -12', '#5a3a2e', 3)
+      x.save(); x.translate(16, -12)
+      forme(x, ovale(0, 17, 3.4), '#4c3a38', { t: 1.6 })
+      forme(x, P('M-4 0 C-8 1 -8 9 -11 14 C-4 17 4 17 11 14 C8 9 8 1 4 0 Z'), c, { clair: 0.4 })
+      if (id === 'cloche_fele') ligne(x, 'M3 14 L1 9 L4 6', ENCRE, 1.4)
+      if (id === 'cloche_ambre') halo(x, 0, 8, 24, '#ffb84a', 0.4)
+      x.restore()
+    }
+  }
+}
+

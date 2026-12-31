@@ -1,16 +1,25 @@
+import * as T from 'three'
+import type { Modele } from '../allure'
 import { caseEn, CASES, HAUTEUR, HC, LARGEUR, LC, LIBRE, px, py, type Sol } from '../grille'
 import type { Carte } from '../monde'
-import { ailes, recolte } from './decor'
-import type { Pose } from './persos'
-import { MARGE, peindreDecors, peindreSol, TEINTES, type Debout } from './sol'
-import { ENCRE, halo, ombre, type Ctx } from './trait'
+import { AMBIANCE } from '../rendu3d/forge'
+import type { Pantin, Pose3D } from '../rendu3d/pantin'
+import { cleModele, eclairer, rendeur, sculpter } from '../rendu3d/studio'
+import { batirTerrain, type Qualite, type Terrain } from '../rendu3d/terrain'
+import { ENCRE, halo, type Ctx } from './trait'
 
-/** Un être affiché : héros, habitant, créature. Son dessin est fourni par l'appelant. */
+/** Pixels de la carte par unité du monde 3D, au sol et en hauteur : les deux calques se superposent exactement. */
+const UNITE = LC / Math.SQRT2, VERTICAL = UNITE * Math.cos(Math.PI / 6)
+const versMonde = (x: number, y: number) => { const a = (x - LC / 2) / (LC / 2), b = (y - HC / 2) / (HC / 2); return { x: (a + b) / 2, z: (b - a) / 2 } }
+
+/** Un être affiché : héros, habitant, créature. `modele` dit à quoi il ressemble ; la scène s'occupe du reste. */
 export type Etre = {
-  cle: string; x: number; y: number; z: number; dos: boolean; gauche: boolean; taille: number; haut: number; alpha: number
-  dessin: (x: Ctx, p: Pose) => void
+  cle: string; x: number; y: number; z: number; gauche: boolean; taille: number; haut: number; alpha: number
+  modele: Modele
+  /** Cap, en radians : 0 vers le bas-gauche, π/2 vers le bas-droite. */
+  cap: number; capVu?: number; pantin?: Pantin; cle3d?: string; tache?: T.Mesh; anneau?: T.Mesh
   route: { x: number; y: number; k?: number }[]; vitesse: number; pas: number | null; auPas?: (k: number) => void; auBout?: () => void
-  coup?: { t0: number; duree: number; geste: Pose['geste'] }; toucheT?: number; joie?: boolean; assis?: boolean
+  coup?: { t0: number; duree: number; geste: Pose3D['geste'] }; toucheT?: number; joie?: boolean; assis?: boolean
   nom?: string; marque?: '!' | '?' | '…'; vie?: { pv: number; max: number; bouclier: number; camp: 0 | 1; moi?: boolean }; vieVue?: number; actif?: boolean
   decale: number
 }
@@ -25,9 +34,19 @@ export class Scene {
   readonly toile: HTMLCanvasElement
   private x: CanvasRenderingContext2D
   private image = 0
-  private sol: HTMLCanvasElement | null = null
-  private debout: Debout[] = []
-  private echelle = 0
+  /** Le calque 3D, glissé sous la toile des effets. */
+  private fond: HTMLCanvasElement
+  private R: T.WebGLRenderer
+  private monde3 = new T.Scene()
+  private cam3 = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 140)
+  private lampes: ReturnType<typeof eclairer>
+  private terrain: Terrain | null = null
+  private dalles: T.InstancedMesh; private cadres: T.InstancedMesh
+  private qualite: Qualite
+  private figer = 0
+  private lentes = 0; private mesure = 0
+  /** Prévient quand l'image est trop lente pour la qualité choisie. */
+  auRalenti: () => void = () => {}
   carte: Carte | null = null
   etres = new Map<string, Etre>()
   effets: Effet[] = []
@@ -55,9 +74,21 @@ export class Scene {
   private debut: { x: number; y: number; t: number; bouge: boolean } | null = null
   private derniere = 0
 
-  constructor(toile: HTMLCanvasElement) {
+  constructor(toile: HTMLCanvasElement, qualite: Qualite = 'haute') {
     this.toile = toile
-    this.x = toile.getContext('2d', { alpha: false })!
+    this.qualite = qualite
+    this.x = toile.getContext('2d')!
+    this.fond = document.createElement('canvas')
+    this.fond.className = 'am-fond'
+    toile.before(this.fond)
+    this.R = rendeur(this.fond)
+    this.R.shadowMap.enabled = qualite !== 'legere'; this.R.shadowMap.type = T.PCFShadowMap; this.R.shadowMap.autoUpdate = false
+    this.lampes = eclairer(this.monde3, qualite === 'legere' ? 0 : 2048)
+    const o = this.lampes.soleil.shadow.camera; Object.assign(o, { left: -17, right: 17, top: 17, bottom: -17, near: 1, far: 60 }); o.updateProjectionMatrix()
+    this.lampes.soleil.position.set(13 - 12, 22, 0.5 + 15); this.lampes.soleil.target.position.set(13, 0, 0.5)
+    const plein = (e: number, bord: number) => { const f = new T.Shape(), q = 0.1; const tour = (p: T.Path, k: number) => { p.moveTo(-k + q, -k); p.lineTo(k - q, -k); p.quadraticCurveTo(k, -k, k, -k + q); p.lineTo(k, k - q); p.quadraticCurveTo(k, k, k - q, k); p.lineTo(-k + q, k); p.quadraticCurveTo(-k, k, -k, k - q); p.lineTo(-k, -k + q); p.quadraticCurveTo(-k, -k, -k + q, -k) }; tour(f, e); if (bord) { const t = new T.Path(); tour(t, e - bord); f.holes.push(t) } const g = new T.ShapeGeometry(f, 2); g.rotateX(-Math.PI / 2); return g }
+    const calque = (g: T.BufferGeometry, a: number) => { const m = new T.InstancedMesh(g, new T.MeshBasicMaterial({ transparent: true, opacity: a, depthWrite: false, toneMapped: false }), CASES * 3); m.count = 0; m.frustumCulled = false; m.renderOrder = 2; this.monde3.add(m); return m }
+    this.dalles = calque(plein(0.47, 0), 0.34); this.cadres = calque(plein(0.47, 0.05), 0.85)
     this.obs = new ResizeObserver(() => this.mesurer())
     this.obs.observe(toile)
     toile.addEventListener('pointerdown', this.bas)
@@ -74,6 +105,9 @@ export class Scene {
     this.obs.disconnect()
     this.toile.removeEventListener('wheel', this.molette)
     this.toile.width = this.toile.height = 1
+    this.terrain?.vider()
+    this.R.dispose(); this.R.forceContextLoss()
+    this.fond.remove()
   }
 
   /* ---------- Cadre et caméra ---------- */
@@ -83,8 +117,9 @@ export class Scene {
     this.dpr = Math.min(2, devicePixelRatio || 1)
     this.L = l; this.H = h
     this.toile.width = Math.round(l * this.dpr); this.toile.height = Math.round(h * this.dpr)
+    this.R.setPixelRatio(this.qualite === 'legere' ? 1 : this.qualite === 'moyenne' ? Math.min(1.5, this.dpr) : this.dpr)
+    this.R.setSize(l, h, false)
     this.viser(true)
-    this.repeindre()
   }
   private get libreL() { return this.L - this.marges.g - this.marges.d }
   private get libreH() { return this.H - this.marges.h - this.marges.b }
@@ -117,19 +152,18 @@ export class Scene {
   private monde(sx: number, sy: number) { const o = this.origine; return { x: (sx - o.x) / this.cam.z + this.cam.x, y: (sy - o.y) / this.cam.z + this.cam.y } }
 
   charger(c: Carte) {
+    const neuve = this.carte !== c || !this.terrain
     this.carte = c
-    this.echelle = 0
     this.effets = []; this.teintes = []
     this.aLaMain = false
-    this.repeindre()
-  }
-  private repeindre() {
-    if (!this.carte) return
-    const e = Math.min(1.7, Math.max(0.6, Math.ceil(Math.max(this.vise.z, this.L < 1000 ? 0.86 : this.zMin) * this.dpr * 10) / 10))
-    if (e === this.echelle) return
-    this.echelle = e
-    this.sol = peindreSol(this.carte, e)
-    this.debout = peindreDecors(this.carte, e)
+    if (!neuve) return
+    this.terrain?.vider()
+    this.terrain = batirTerrain(c, this.qualite)
+    this.monde3.add(this.terrain.groupe)
+    const k = this.terrain.climat
+    this.lampes.soleil.color.set(k.soleil); this.lampes.soleil.intensity = k.force; this.lampes.ciel.color.set(k.ciel); this.lampes.ciel.groundColor.set(k.bas)
+    this.monde3.background = new T.Color(k.brume)
+    this.figer = 0; this.mesure = 0; this.lentes = 0
   }
 
   /* ---------- Doigts et souris ---------- */
@@ -199,12 +233,16 @@ export class Scene {
   }
 
   /* ---------- Animation ---------- */
-  ajouter(e: Partial<Etre> & Pick<Etre, 'cle' | 'x' | 'y' | 'dessin'>): Etre {
-    const n: Etre = { z: 0, dos: false, gauche: false, taille: 1, haut: 92, alpha: 1, route: [], vitesse: 0.2, pas: null, decale: Math.random() * 5000, ...e }
+  ajouter(e: Partial<Etre> & Pick<Etre, 'cle' | 'x' | 'y' | 'modele'>): Etre {
+    this.oublier(this.etres.get(e.cle))
+    const n: Etre = { z: 0, gauche: false, cap: e.gauche ? 0 : Math.PI / 2, taille: 1, haut: 92, alpha: 1, route: [], vitesse: 0.2, pas: null, decale: Math.random() * 5000, ...e }
     this.etres.set(e.cle, n)
     return n
   }
-  tourner(e: Etre, x: number, y: number) { const dx = x - e.x, dy = y - e.y; if (Math.abs(dx) > 1) e.gauche = dx < 0; if (Math.abs(dx) > 1 || Math.abs(dy) > 1) e.dos = dy < -2 }
+  retirer(cle: string) { this.oublier(this.etres.get(cle)); this.etres.delete(cle) }
+  viderEtres() { this.etres.forEach((e) => this.oublier(e)); this.etres.clear() }
+  private oublier(e?: Etre) { if (!e) return; e.pantin?.racine.removeFromParent(); e.tache?.removeFromParent(); e.anneau?.removeFromParent(); e.pantin = undefined }
+  tourner(e: Etre, x: number, y: number) { const dx = x - e.x, dy = y - e.y; if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return; if (Math.abs(dx) > 1) e.gauche = dx < 0; const a = dx / LC, b = dy / HC; e.cap = Math.atan2(a + b, b - a) }
   marcher(e: Etre, l: number[], vitesse: number, auPas?: (k: number) => void): Promise<void> {
     return new Promise((ok) => {
       if (!l.length) return ok()
@@ -241,7 +279,8 @@ export class Scene {
     this.image = requestAnimationFrame(this.boucle)
     const dt = Math.min(60, t - (this.derniere || t))
     this.derniere = t
-    if (!this.carte || !this.sol) return
+    if (!this.carte || !this.terrain) return
+    this.surveiller(t, dt)
     for (const e of this.etres.values()) this.avancer(e, dt)
     this.viser()
     const k = Math.min(1, dt / (this.cadre ? 260 : 150))
@@ -265,49 +304,21 @@ export class Scene {
     if (e.route.length) e.pas = (e.pas ?? 0) + (e.vitesse * dt) / 13.5
     if (e.vie) { e.vieVue ??= e.vie.pv; e.vieVue += (e.vie.pv - e.vieVue) * Math.min(1, dt / 170) }
   }
-  private losange(x: Ctx, k: number, m = 1.5) { const a = px(k), b = py(k), w = LC / 2 - m, h = HC / 2 - m / 2; x.moveTo(a, b - h); x.lineTo(a + w, b); x.lineTo(a, b + h); x.lineTo(a - w, b); x.closePath() }
-
   private dessiner(t: number) {
-    const x = this.x, c = this.carte!, o = this.origine, z = this.cam.z
+    const x = this.x, o = this.origine, z = this.cam.z
+    const s = this.secousse > 0.4 ? this.secousse : 0, sx = Math.sin(t / 17) * s, sy = Math.cos(t / 13) * s * 0.6
+    this.rendre3D(t, sx, sy)
     x.setTransform(1, 0, 0, 1, 0, 0)
-    x.fillStyle = '#2a1832'; x.fillRect(0, 0, this.toile.width, this.toile.height)
-    const s = this.secousse > 0.4 ? this.secousse : 0
-    x.setTransform(this.dpr * z, 0, 0, this.dpr * z, this.dpr * (o.x - this.cam.x * z + Math.sin(t / 17) * s), this.dpr * (o.y - this.cam.y * z + Math.cos(t / 13) * s * 0.6))
-    x.drawImage(this.sol!, -MARGE, -MARGE, LARGEUR + MARGE * 2, HAUTEUR + MARGE * 2)
-    if (this.solCombat) {
-      // Le quadrillage n'apparaît qu'en combat, et seulement là où l'on peut marcher.
-      x.beginPath(); for (let k = 0; k < CASES; k++) if (this.solCombat[k] === LIBRE) this.losange(x, k, 0.5)
-      x.fillStyle = 'rgba(255,248,226,.1)'; x.fill(); x.strokeStyle = 'rgba(56,34,46,.26)'; x.lineWidth = 1.2; x.stroke()
-    }
-    for (const [n, l] of this.teintes) {
-      const [col, a] = COULEURS[n]
-      x.beginPath(); for (const k of l) this.losange(x, k, 2.5)
-      x.globalAlpha = n === 'glyphe' ? a + Math.sin(t / 260) * 0.12 : a; x.fillStyle = col; x.fill()
-      x.globalAlpha = Math.min(1, a * 1.7); x.strokeStyle = col; x.lineWidth = 2; x.stroke(); x.globalAlpha = 1
-    }
-    if (this.survol >= 0 && c.sol[this.survol] === LIBRE) { x.beginPath(); this.losange(x, this.survol, 3); x.strokeStyle = 'rgba(255,248,226,.85)'; x.lineWidth = 2.4; x.stroke() }
+    x.clearRect(0, 0, this.toile.width, this.toile.height)
+    x.setTransform(this.dpr * z, 0, 0, this.dpr * z, this.dpr * (o.x - this.cam.x * z + sx), this.dpr * (o.y - this.cam.y * z + sy))
     this.effets = this.effets.filter((e) => t < e.t0 + e.duree)
     const fx = (dessus: boolean) => { for (const e of this.effets) if (!!e.dessus === dessus && t >= e.t0) { x.save(); e.dessine(x, (t - e.t0) / e.duree, t); x.restore() } }
     fx(false)
-    // Tout ce qui est debout, du fond vers le devant.
-    const l: { y: number; f: () => void }[] = []
     const etres = [...this.etres.values()]
-    for (const d of this.debout) l.push({ y: d.y, f: () => {
-      const X = px(d.c), Y = py(d.c), w = d.toile.width / this.echelle, h = d.toile.height / this.echelle
-      // Un grand décor devient transparent quand quelqu'un passe derrière.
-      const derriere = !d.bas && etres.some((e) => e.y < d.y - 2 && e.y > Y - h * 0.62 && Math.abs(e.x - X) < w * 0.33)
-      if (derriere) x.globalAlpha = this.solCombat ? 0.42 : 0.6
-      x.drawImage(d.toile, X - d.dx, Y - d.dy, w, h)
-      if (d.t === 'moulin') { x.save(); x.translate(X, Y); ailes(x, t); x.restore() }
-      x.globalAlpha = 1
-    } })
-    for (const r of c.recoltes) l.push({ y: py(r.c), f: () => { x.save(); x.translate(px(r.c), py(r.c)); recolte(x, r.o, this.pret(r.id), r.c, t); x.restore() } })
-    for (const e of etres) l.push({ y: e.y + 0.5, f: () => this.etre(x, e, t) })
-    l.sort((a, b) => a.y - b.y).forEach((q) => q.f())
     fx(true)
     for (const e of etres) this.etiquette(x, e, t)
     // Des poussières d'ambre flottent partout : c'est la lune qui s'émiette.
-    const air = TEINTES[c.theme].air
+    const air = '#ffcf7a'
     for (const p of this.poussieres) {
       const a = (p.a + t * 0.008 * p.v + Math.sin(t / 1700 + p.s) * 22 + LARGEUR) % LARGEUR, b = (((p.b - t * 0.012 * p.v) % HAUTEUR) + HAUTEUR) % HAUTEUR
       x.globalAlpha = 0.3 + Math.sin(t / 620 + p.s * 1.7) * 0.26; x.fillStyle = air; x.beginPath(); x.arc(a, b, 1.6 + (p.s % 3) * 0.7, 0, 7); x.fill()
@@ -315,18 +326,64 @@ export class Scene {
     x.globalAlpha = 1
     if (this.voile > 0.01) { x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = this.voile; x.fillStyle = '#241329'; x.fillRect(0, 0, this.toile.width, this.toile.height); x.globalAlpha = 1 }
   }
-  private etre(x: Ctx, e: Etre, t: number) {
-    if (e.alpha <= 0.01) return
-    x.save(); x.translate(e.x, e.y)
-    if (e.vie) { x.globalAlpha = 0.9 * e.alpha; x.strokeStyle = e.vie.camp ? '#e2503a' : e.vie.moi ? '#ffcf5e' : '#3f8fe0'; x.lineWidth = e.actif ? 4.500 : 2.6; x.beginPath(); x.ellipse(0, 0, 27 + (e.actif ? Math.sin(t / 170) * 2 : 0), 13.5 + (e.actif ? Math.sin(t / 170) : 0), 0, 0, 7); x.stroke() }
-    x.globalAlpha = e.alpha
-    ombre(x, 22 * e.taille, undefined, 0.28)
-    x.translate(0, -e.z); x.scale((e.gauche ? -1 : 1) * e.taille, e.taille)
+  /** L'image 3D : même cadre que le calque des effets, au pixel près. */
+  private rendre3D(t: number, sx: number, sy: number) {
+    const e = UNITE * this.cam.z, o = this.origine, k = this.cam3, m = versMonde(this.cam.x, this.cam.y), s = t / 1000
+    k.left = -(o.x + sx) / e; k.right = (this.L - o.x - sx) / e; k.top = (o.y + sy) / e; k.bottom = -(this.H - o.y - sy) / e
+    k.position.set(m.x + 0.612 * 60, 0.5 * 60, m.z + 0.612 * 60); k.lookAt(m.x, 0, m.z); k.updateProjectionMatrix()
+    AMBIANCE.temps.value = s
+    this.terrain!.animer(s); this.terrain!.recoltes(this.pret)
+    this.quadriller(t)
+    for (const q of this.etres.values()) this.incarner(q, t)
+    // Un grand décor devient transparent quand quelqu'un passe derrière.
+    const l = [...this.etres.values()], combat = !!this.solCombat
+    this.terrain!.fondre((c, large) => { const X = px(c), Y = py(c), w = large ? 95 : 34, h = large ? 210 : 105; return l.some((q) => q.y < Y - (large ? 30 : 3) && q.y > Y - h && Math.abs(q.x - X) < w) ? (combat ? 0.72 : 0.5) : 0 })
+    // Les ombres du décor ne bougent pas : on ne les recalcule qu'en haute qualité, où les personnages en ont aussi.
+    if (this.R.shadowMap.enabled && (this.figer < 3 || this.qualite === 'haute')) { this.figer++; this.R.shadowMap.needsUpdate = true }
+    this.R.render(this.monde3, k)
+  }
+  private quadriller(t: number) {
+    const m = new T.Matrix4(), c = new T.Color()
+    let n = 0, p = 0
+    const case_ = (k: number, h: number, col: string, force: number, plein: boolean) => { const q = versMonde(px(k), py(k)); m.makeTranslation(q.x, h, q.z); c.set(col).multiplyScalar(force); if (plein) { this.dalles.setMatrixAt(p, m); this.dalles.setColorAt(p++, c) } this.cadres.setMatrixAt(n, m); this.cadres.setColorAt(n++, c) }
+    const max = CASES * 3 - 1
+    if (this.solCombat) {
+      const teint = new Set(this.teintes.flatMap(([, l]) => l))
+      // Le quadrillage n'apparaît qu'en combat, et seulement là où l'on peut marcher.
+      for (let k = 0; k < CASES && n < max; k++) if (this.solCombat[k] === LIBRE && !teint.has(k)) case_(k, 0.085, '#fff2d6', 0.3, false)
+      this.teintes.forEach(([nom, l], i) => { for (const k of l) if (n < max) case_(k, 0.09 + i * 0.006, COULEURS[nom][0], nom === 'glyphe' ? 0.9 + Math.sin(t / 260) * 0.2 : 0.6 + COULEURS[nom][1] * 0.7, true) })
+    }
+    if (this.survol >= 0 && this.carte!.sol[this.survol] === LIBRE) case_(this.survol, 0.13, '#fff4d8', 1, false)
+    for (const [q, k] of [[this.dalles, p], [this.cadres, n]] as const) { q.count = k; q.instanceMatrix.needsUpdate = true; if (q.instanceColor) q.instanceColor.needsUpdate = true }
+  }
+  private static disque = new T.CircleGeometry(0.34, 20).rotateX(-Math.PI / 2)
+  private static rond = new T.RingGeometry(0.4, 0.46, 36).rotateX(-Math.PI / 2)
+  private incarner(e: Etre, t: number) {
+    const k = cleModele(e.modele)
+    if (!e.pantin || e.cle3d !== k) {
+      this.oublier(e)
+      e.pantin = sculpter(e.modele); e.cle3d = k
+      if (this.qualite === 'legere') e.pantin.racine.traverse((o) => { if (o.name === 'trait') o.visible = false })
+      this.monde3.add(e.pantin.racine)
+      if (this.qualite !== 'haute') { e.tache = new T.Mesh(Scene.disque, new T.MeshBasicMaterial({ color: '#20122c', transparent: true, opacity: 0.38, depthWrite: false })); e.tache.renderOrder = 1; this.monde3.add(e.tache) }
+    }
+    const r = e.pantin.racine, m = versMonde(e.x, e.y), sol = 0.06
+    r.visible = e.alpha > 0.05
+    r.position.set(m.x, sol + e.z / VERTICAL, m.z); r.scale.setScalar(e.taille * 0.98)
+    let d = e.cap - (e.capVu ?? e.cap); d = Math.atan2(Math.sin(d), Math.cos(d)); e.capVu = (e.capVu ?? e.cap) + d * 0.28; r.rotation.y = e.capVu
     let coup = 0
-    if (e.coup) { coup = (t - e.coup.t0) / e.coup.duree; if (coup >= 1) { e.coup = undefined; coup = 0 } }
-    const touche = e.toucheT ? Math.max(0, 1 - (t - e.toucheT) / 300) : 0
-    e.dessin(x, { t: t + e.decale, pas: e.pas, dos: e.dos, coup: Math.max(0.001, coup) * (e.coup ? 1 : 0), geste: e.coup?.geste, touche, joie: e.joie, assis: e.assis })
-    x.restore()
+    if (e.coup) { coup = Math.max(0.001, (t - e.coup.t0) / e.coup.duree); if (coup >= 1) { e.coup = undefined; coup = 0 } }
+    e.pantin.animer((t + e.decale) / 1000, { t: t / 1000, pas: e.pas, coup, geste: e.coup?.geste, touche: e.toucheT ? Math.max(0, 1 - (t - e.toucheT) / 300) : 0, joie: e.joie, assis: e.assis })
+    if (e.tache) { e.tache.position.set(m.x, sol + 0.03, m.z); e.tache.scale.setScalar(e.taille * (e.z ? 0.75 : 1)); e.tache.visible = r.visible }
+    if (e.vie && !e.anneau) { e.anneau = new T.Mesh(Scene.rond, new T.MeshBasicMaterial({ transparent: true, opacity: 0.95, depthWrite: false, toneMapped: false })); e.anneau.renderOrder = 3; this.monde3.add(e.anneau) }
+    if (e.anneau) { e.anneau.visible = !!e.vie; e.anneau.position.set(m.x, 0.15, m.z); e.anneau.scale.setScalar(e.actif ? 1.06 + Math.sin(t / 170) * 0.06 : 0.92); (e.anneau.material as T.MeshBasicMaterial).color.set(e.vie?.camp ? '#ff5a3c' : e.vie?.moi ? '#ffc84a' : '#4fa8ff') }
+  }
+  /** Sous 24 images par seconde pendant cinq secondes, on le signale une fois. */
+  private surveiller(t: number, dt: number) {
+    if (document.hidden || !dt || this.mesure < 0) return
+    this.mesure += dt; if (this.mesure > 2500 && dt > 42) this.lentes++
+    if (this.mesure > 7500) { if (this.lentes > 90) { this.mesure = -1; this.auRalenti() } else { this.mesure = 2500; this.lentes = 0 } }
+    void t
   }
   private etiquette(x: Ctx, e: Etre, t: number) {
     if (e.alpha < 0.5) return

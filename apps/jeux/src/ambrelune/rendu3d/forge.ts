@@ -16,7 +16,12 @@ export type Peinture = {
   /** Bosselle la surface. */
   bosse?: number
   facettes?: boolean
+  /** La pièce éclaire par elle-même (verre de lanterne, ambre) : force de sa lumière. */
+  luit?: number
+  /** Petit détail sans contour (œil, joue). */
+  fin?: boolean
 }
+export type Halo = [x: number, y: number, z: number, taille: number, couleur: string, force: number]
 const NUIT = new T.Color('#2b1a45'), AMBRE = new T.Color('#ffd9a0')
 const bruit3 = (x: number, y: number, z: number) => { const n = Math.sin(x * 12.9898 + y * 78.233 + z * 37.719) * 43758.5453; return n - Math.floor(n) }
 
@@ -24,11 +29,12 @@ export class Forge {
   private l: T.BufferGeometry[] = []
   private pile: T.Matrix4[] = [new T.Matrix4()]
   r: () => number
+  halos: Halo[] = []
   constructor(g = 1) { this.r = hasard(g) }
   get vide() { return !this.l.length }
   /** Tout ce qui est posé dans `f` est déplacé d'un bloc. */
   dans(o: Pose3, f: () => void) { this.pile.push(this.pile[this.pile.length - 1].clone().multiply(matrice(o))); f(); this.pile.pop() }
-  pose(geo: T.BufferGeometry, couleur: string | T.Color, o: Pose3 = {}, { bas = 0.22, haut = 0.08, varie = 0.05, bosse = 0, facettes = false }: Peinture = {}) {
+  pose(geo: T.BufferGeometry, couleur: string | T.Color, o: Pose3 = {}, { bas = 0.22, haut = 0.08, varie = 0.05, bosse = 0, facettes = false, luit = 0, fin = false }: Peinture = {}) {
     let g = geo.index ? geo.toNonIndexed() : geo.clone()
     const p = g.attributes.position as T.BufferAttribute
     if (bosse) for (let i = 0; i < p.count; i++) {
@@ -48,10 +54,13 @@ export class Forge {
     }
     const f = new T.BufferGeometry()
     f.setAttribute('position', g.attributes.position); f.setAttribute('normal', g.attributes.normal); f.setAttribute('color', new T.BufferAttribute(col, 3))
+    f.setAttribute('brille', new T.BufferAttribute(new Float32Array(q.count).fill(fin ? -1 : luit), 1))
     f.applyMatrix4(this.pile[this.pile.length - 1].clone().multiply(matrice(o)))
     this.l.push(f)
     return this
   }
+  /** Une tache de lumière, posée au même endroit que les pièces. */
+  halo(x: number, y: number, z: number, taille: number, couleur = '#ff9f3a', force = 0.6) { const v = new T.Vector3(x, y, z).applyMatrix4(this.pile[this.pile.length - 1]); this.halos.push([v.x, v.y, v.z, taille, couleur, force]) }
   souder(): T.BufferGeometry { const g = mergeGeometries(this.l)!; this.l = []; return g }
 }
 const matrice = ({ p = [0, 0, 0], r = [0, 0, 0], s = 1 }: Pose3) => new T.Matrix4().compose(new T.Vector3(...p), new T.Quaternion().setFromEuler(new T.Euler(...r)), typeof s === 'number' ? new T.Vector3(s, s, s) : new T.Vector3(...s))
@@ -82,55 +91,61 @@ export function tube(pts: [number, number, number][], rayon: (k: number) => numb
 export function decoupe(f: (s: T.Shape) => void, e: number, biseau = 0) { const s = new T.Shape(); f(s); return new T.ExtrudeGeometry(s, { depth: e, bevelEnabled: biseau > 0, bevelSize: biseau, bevelThickness: biseau, bevelSegments: 1, curveSegments: 6 }) }
 
 /* ---------- Matières ---------- */
-const LUMIERE = { value: new T.Color('#ffb45e') }
+/** Ambiance commune à toutes les matières : changer de carte, c'est changer ces valeurs. */
+export const AMBIANCE = { lisere: { value: new T.Color('#ffb45e') }, brume: { value: new T.Color('#3a2850') }, temps: { value: 0 }, fondBrume: { value: 5 } }
 /**
- * La matière peinte : lumière douce, coups de pinceau dans la teinte, et un liseré d'ambre sur les bords tournés vers le ciel.
+ * La matière peinte : lumière douce, coups de pinceau dans la teinte, liseré d'ambre sur les bords tournés vers le ciel, et brume au-delà de la carte.
+ * `fondu` : chaque copie peut devenir à demi transparente (décor qui cache quelqu'un).
  */
-export function peinte(o: { liseré?: number; grain?: number; vent?: number; brille?: number } = {}) {
-  const m = new T.MeshLambertMaterial({ vertexColors: true })
-  const temps = { value: 0 }
-  m.userData.temps = temps
+export function peinte(o: { lisere?: number; grain?: number; vent?: number; fondu?: boolean; brume?: boolean; doux?: boolean; clair?: boolean } = {}) {
+  const m = new T.MeshLambertMaterial({ vertexColors: true }), brume = o.brume !== false
   m.onBeforeCompile = (s) => {
-    s.uniforms.uTemps = temps; s.uniforms.uLisere = { value: o.liseré ?? 0.35 }; s.uniforms.uGrain = { value: o.grain ?? 0.1 }; s.uniforms.uCol = LUMIERE; s.uniforms.uVent = { value: o.vent ?? 0 }
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vMonde; varying vec3 vNorm; uniform float uTemps; uniform float uVent;')
+    s.uniforms.uTemps = AMBIANCE.temps; s.uniforms.uCol = AMBIANCE.lisere; s.uniforms.uBrume = AMBIANCE.brume; s.uniforms.uFond = AMBIANCE.fondBrume
+    s.uniforms.uLisere = { value: o.lisere ?? 0.35 }; s.uniforms.uGrain = { value: o.grain ?? 0.1 }; s.uniforms.uVent = { value: o.vent ?? 0 }
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
+      varying vec3 vMonde; varying vec3 vNorm; varying float vBrille; varying float vFondu; attribute float brille; ${o.fondu ? 'attribute float fondu;' : ''} uniform float uTemps; uniform float uVent;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         #ifdef USE_INSTANCING
           vec4 mo = modelMatrix * instanceMatrix * vec4(position, 1.0); vNorm = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * normal);
         #else
           vec4 mo = modelMatrix * vec4(position, 1.0); vNorm = normalize(mat3(modelMatrix) * normal);
         #endif
-        vMonde = mo.xyz;
+        vMonde = mo.xyz; vBrille = brille; vFondu = ${o.fondu ? 'fondu' : '0.0'};
         if (uVent > 0.0) { float f = uVent * max(0.0, position.y); transformed.x += sin(uTemps * 1.6 + mo.x * 0.9 + mo.z * 0.6) * f; transformed.z += cos(uTemps * 1.3 + mo.x * 0.5 - mo.z) * f * 0.7; }`)
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 vMonde; varying vec3 vNorm; uniform float uLisere; uniform float uGrain; uniform vec3 uCol;
+      varying vec3 vMonde; varying vec3 vNorm; varying float vBrille; varying float vFondu; uniform float uLisere; uniform float uGrain; uniform vec3 uCol; uniform vec3 uBrume; uniform float uFond;
       float h3(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
       float n3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f*f*(3.0-2.0*f); return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z); }`)
-      .replace('#include <color_fragment>', `#include <color_fragment>
-        float g1 = n3(vMonde * vec3(7.0, 3.5, 7.0)), g2 = n3(vMonde * vec3(22.0, 9.0, 22.0) + 7.0);
-        diffuseColor.rgb *= 1.0 + uGrain * ((g1 - 0.5) * 1.7 + (g2 - 0.5));`)
+      .replace('#include <color_fragment>', `
+        ${o.fondu ? 'if (vFondu > 0.01) { vec2 q = mod(gl_FragCoord.xy, 2.0); float seuil = (q.x < 1.0 ? (q.y < 1.0 ? 0.2 : 0.7) : (q.y < 1.0 ? 0.95 : 0.45)); if (vFondu > seuil) discard; }' : ''}
+        #include <color_fragment>
+        ${o.clair ? 'diffuseColor.rgb = pow(diffuseColor.rgb, vec3(0.74));' : ''}
+        ${o.grain === 0 ? '' : 'diffuseColor.rgb *= 1.0 + uGrain * ((n3(vMonde * vec3(7.0, 3.5, 7.0)) - 0.5) * 1.7 + (n3(vMonde * vec3(22.0, 9.0, 22.0) + 7.0) - 0.5));'}`)
       .replace('#include <opaque_fragment>', `
-        vec3 oeil = normalize(vec3(0.612, 0.5, 0.612));
+        vec3 oeil = vec3(0.612, 0.5, 0.612);
         float bord = pow(1.0 - clamp(dot(normalize(vNorm), oeil), 0.0, 1.0), 3.0) * clamp(vNorm.y * 0.6 + 0.5 - vNorm.x * 0.2, 0.0, 1.0);
         outgoingLight += uCol * bord * uLisere * (diffuseColor.rgb + 0.12);
+        if (vBrille > 0.0) outgoingLight = diffuseColor.rgb * vBrille;
+        ${brume ? 'float ex = max(max(-1.0 - (vMonde.x - vMonde.z), (vMonde.x - vMonde.z) - 28.0), 0.0), ey = max(max(-1.0 - (vMonde.x + vMonde.z), (vMonde.x + vMonde.z) - 28.0), 0.0); outgoingLight = mix(outgoingLight, uBrume, smoothstep(0.6, uFond, length(vec2(ex, ey))) * 0.96);' : ''}
         #include <opaque_fragment>`)
-    // Les brins d'herbe se voient des deux côtés : on garde la normale vers le ciel.
-    if (o.vent) s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'float faceDirection = 1.0; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;')
+    // Herbe et feuilles se voient des deux côtés : on garde la normale vers le ciel.
+    if (o.vent || o.doux) s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'float faceDirection = 1.0; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;')
   }
-  m.customProgramCacheKey = () => (o.vent ? 'herbe' : 'peinte')
+  if (o.vent || o.doux) m.side = T.DoubleSide
+  m.customProgramCacheKey = () => `peinte${o.fondu ? 1 : 0}${brume ? 1 : 0}${o.vent || o.doux ? 1 : 0}${o.grain === 0 ? 1 : 0}`
   return m
 }
-export const lueur = (c: string, k = 1.6) => new T.MeshBasicMaterial({ color: new T.Color(c).multiplyScalar(k), toneMapped: true })
 /** Contour très fin, seulement sur les personnages : le même volume, gonflé et retourné. */
-export function contour(e = 0.012) {
+export function contour(e = 0.0065) {
   const m = new T.MeshBasicMaterial({ color: '#2a1420', side: T.BackSide })
-  m.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', `vec3 transformed = position + normal * ${e.toFixed(4)};`) }
+  m.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float brille;').replace('#include <begin_vertex>', `vec3 transformed = brille < 0.0 ? vec3(0.0) : position + normal * ${e.toFixed(4)};`) }
   m.customProgramCacheKey = () => `contour${e}`
   return m
 }
-let texHalo: T.Texture | null = null
-export function halo3(c: string, taille: number, force = 0.8) {
-  if (!texHalo) { const q = document.createElement('canvas'); q.width = q.height = 64; const x = q.getContext('2d')!, g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.3, 'rgba(255,255,255,.42)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); texHalo = new T.CanvasTexture(q) }
-  const s = new T.Sprite(new T.SpriteMaterial({ map: texHalo, color: c, blending: T.AdditiveBlending, depthWrite: false, transparent: true, opacity: force }))
-  s.scale.setScalar(taille)
-  return s
+export function textureHalo() {
+  const q = document.createElement('canvas'); q.width = q.height = 64
+  const x = q.getContext('2d')!, g = x.createRadialGradient(32, 32, 0, 32, 32, 32)
+  g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.3, 'rgba(255,255,255,.42)'); g.addColorStop(1, 'rgba(255,255,255,0)')
+  x.fillStyle = g; x.fillRect(0, 0, 64, 64)
+  return new T.CanvasTexture(q)
 }
