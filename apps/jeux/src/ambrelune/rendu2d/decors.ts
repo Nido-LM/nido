@@ -45,7 +45,6 @@ function maison(x: Ctx, g: number, v = 'rouge') {
 }
 function phare(x: Ctx) {
   x.scale(0.8, 0.74)
-  lueur(x, 0, -262, 74, '#ffc04a', 0.6)
   piece(x, 'M-42 0 Q-40 22 0 25 Q41 22 42 0 Q38 -20 0 -20 Q-38 -20 -42 0 Z', PIERRE, { o: 5 }); trait(x, 'M-24 9 v12 M2 12 v12 M24 9 v12 M-40 4 Q0 24 41 3', ton(PIERRE, -0.36), 1.7)
   const tour = 'M-33 5 C-25 -56 -29 -128 -20 -206 L22 -206 C29 -128 25 -56 34 5 Q0 22 -33 5 Z'
   piece(x, tour, CREME, { o: 8 })
@@ -53,7 +52,7 @@ function phare(x: Ctx) {
   piece(x, 'M-15 13 C-18 -26 -9 -34 0 -34 C10 -34 17 -24 15 13 Q0 17 -15 13 Z', BOIS, { o: 2.4 }); trait(x, 'M-5 -32 V14 M5 -32 V14', ton(BOIS, -0.36), 1.6); lune(x, 9, -8, 3.4)
   for (const y of [-88, -150]) { piece(x, ovale(2, y, 8, 11), BOIS, { o: 1.8 }); piece(x, ovale(2, y, 5, 7.6), '#ffd06a', { t: 1.4, o: 2, clair: 0.6 }); trait(x, `M2 ${y - 7} v14`, BOIS, 1.6) }
   // La galerie de bois, un peu de travers, et la lampe cassée où brûle un quartier de lune.
-  piece(x, 'M-37 -211 Q0 -190 39 -214 L35 -201 Q0 -180 -33 -199 Z', BOIS, { o: 2.6 }); piece(x, 'M-19 -214 L-17 -246 L19 -247 L21 -215 Q0 -205 -19 -214 Z', '#ffd873', { o: 4, clair: 0.6 }); trait(x, 'M-6 -209 V-246 M8 -209 V-246', BRUN, 2)
+  piece(x, 'M-37 -211 Q0 -190 39 -214 L35 -201 Q0 -180 -33 -199 Z', BOIS, { o: 2.6 }); piece(x, 'M-19 -214 L-17 -246 L19 -247 L21 -215 Q0 -205 -19 -214 Z', '#7d7f92', { o: 4, clair: 0.3 }); trait(x, 'M-6 -209 V-246 M8 -209 V-246', BRUN, 2)
   trait(x, 'M-36 -211 V-227 M-18 -204 V-220 M2 -201 V-217 M20 -204 V-220 M37 -213 V-229', BRUN, 4.6); trait(x, 'M-36 -211 V-227 M-18 -204 V-220 M2 -201 V-217 M20 -204 V-220 M37 -213 V-229', BOIS, 2.2); trait(x, 'M-37 -227 Q0 -206 38 -229', BRUN, 5.6); trait(x, 'M-37 -227 Q0 -206 38 -229', ton(BOIS, 0.16), 3)
   piece(x, 'M-27 -243 C-16 -254 -10 -262 -6 -274 L10 -274 C13 -262 20 -254 30 -245 Q0 -231 -27 -243 Z', '#cf5638', { o: 4 }); lune(x, 2, -290, 19)
 }

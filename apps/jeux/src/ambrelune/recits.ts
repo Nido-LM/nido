@@ -29,9 +29,9 @@ export const SERIES: Record<string, { nom: string; resume: string }> = {
 export const RECITS: Record<string, Recit> = {
   /* ---------- La lune cassée ---------- */
   m1: {
-    avant: [['loupiote', 'Doucement, doucement. Tu as un morceau de ciel dans les cheveux.'], ['moi', 'Un morceau de… quoi ?'], ['loupiote', 'De lune. Elle est tombée cette nuit, vers trois heures. Un bruit d’assiettes. J’ai d’abord cru que c’était mon placard.'],
-      { cle: 'reveil', choix: [['Je vais vous aider.', [['loupiote', 'Tu n’as même pas demandé si c’était dangereux. Bien. Moi non plus, à ton âge. Regarde où ça m’a menée : à un très joli phare.']]], ['C’est dangereux ?', [['loupiote', 'Oui. Mais il y aura du pain.'], ['moi', '…Du bon pain ?'], ['loupiote', 'Je vois qu’on se comprend.']]], ['Pourquoi moi ?', [['loupiote', 'Parce que tout le village dormait et que toi, tu étais assis là, à regarder en l’air. Un Veilleur, c’est exactement ça. Le reste s’apprend.']]]] }],
-    apres: [['tilleul', 'Halte ! …Non, reste où tu es. Un pas à gauche. Voilà. Tu étais sur mon déjeuner.'], ['moi', 'C’est Mamie Loupiote qui m’envoie.']],
+    avant: [['loupiote', 'Reste assis. Tu saignes un peu, rien de grave. Compte jusqu’à dix pour moi.'], ['moi', 'Qu’est-ce qui s’est passé ?'], ['loupiote', 'La lune s’est brisée cette nuit. Trois maisons sont tombées avec. On a sorti tout le monde, sauf deux.'],
+      { cle: 'reveil', choix: [['Dites-moi quoi faire.', [['loupiote', 'Tu ne demandes pas ce que tu y gagnes. Méfie-toi de ça, ici. Des gens s’en serviront. Moi la première, sans doute.']]], ['C’est fini, au moins ?', [['loupiote', 'Non. L’ambre est encore chaude, et ceux qui la touchent ne dorment plus. Les bêtes, c’est pire. Elles, elles la mangent.']]], ['Pourquoi moi ?', [['loupiote', 'J’ai demandé à six personnes avant toi. Quatre ont dit non.'], ['moi', 'Et les deux autres ?'], ['loupiote', 'Elles ont dit oui.']]]] }],
+    apres: [['tilleul', 'Encore un. Elle les choisit de plus en plus jeunes, ou c’est moi qui vieillis.'], ['moi', 'Loupiote dit que vous formez les Veilleurs.'], ['tilleul', 'Je les formais. Ensuite, j’ai surtout écrit aux familles.']],
   },
   m2: { avant: [['tilleul', 'J’ai enseigné quarante ans. J’ai eu une élève. Une seule, mais bruyante.'], ['moi', 'Et elle est devenue quoi ?'], ['tilleul', 'Partie. On parlait de Toupins, je crois.']], apres: [['tilleul', 'Le troisième coup était presque volontaire. C’est rare, au début.']] },
   m3: { apres: [['tilleul', 'Tourne-toi. Encore. La couture tient, le pli tombe bien. Perrine a serré les dents ou elle a souri ?'], ['moi', 'Les deux, je crois.'], ['tilleul', 'Alors elle t’aime bien.']] },
@@ -260,7 +260,7 @@ export const SUITES: Quete[] = [
 ]
 /** Ce qu'on entend en passant. Quelques mots, jamais une consigne. */
 export const MURMURES: Record<string, string[]> = {
-  loupiote: ['Tourne, ma belle, tourne…', 'Où ai-je mis mon châle ?', 'Hum hum hum…'], zelie: ['Deux pour le prix de trois !', 'Il est frais, mon grelot !'], pistache: ['Ding !', 'Y a pas de boîte !', 'Treize… quatorze…'],
+  loupiote: ['Trente et un ans…', 'Encore une nuit sans elle.'], zelie: ['Je rachète l’ambre. Discrètement.', 'Tout se vend. Surtout maintenant.'], pistache: ['Papa rentrera avec la marée.', 'J’ai pas peur du noir. J’ai pas peur.'],
   tilleul: ['Gauche, droite… l’autre gauche.', 'Mes pauvres genoux.'], basile: ['*cling* Un sol.', 'Chaud devant !'], perrine: ['Un point, deux points…', 'Quatorze pas.'], gaspard: ['Le vent tourne. Enfin.', 'Chhh toi-même.'],
   nenesse: ['Là ! …Non.', 'Chut.'], odette: ['Toi, tu as besoin d’eau.', 'Pousse, pousse…'], firmin: ['Pardon, monsieur le pin.', 'Demain, je replante.'], bertille: ['Y a quelqu’un ?', '« Y a personne. » Bien sûr.'], rosalie: ['Allez, souffle un peu !', 'Cap sur… quelque part.'],
 }

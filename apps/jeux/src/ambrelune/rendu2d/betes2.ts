@@ -71,18 +71,27 @@ const lumiole = (v: Vue): Membre[] => [
   }),
   M('tete', [2, -63], [-26, -46, 54, 54], (x) => { trait(x, 'M-6 -20 Q-14 -32 -19 -33 M8 -20 Q14 -34 20 -33', BRUN, 2.6); for (const a of [-19, 20]) { lueur(x, a, -33, 9, '#ffc84a', 0.7); piece(x, ovale(a, -33, 3.6), '#ffd55e', { o: 1, t: 1.4 }) } piece(x, 'M-17 -8 C-18 -20 -8 -25 2 -25 C13 -25 20 -18 18 -8 C16 2 -14 3 -17 -8 Z', '#6d5a9a', { o: 3.6 }); if (v === 'dos') return; oeil(x, -4, -11, 6.6, '#c97a1e', 1); oeil(x, 12, -11, 5.8, '#c97a1e', 1); trait(x, 'M1 -1 q4 2 7 -1', BRUN, 1.8) }, 'corps'),
 ]
-const souchard = (v: Vue): Membre[] => [
-  ...[['patteG', -13], ['patteD', 14]].map(([n, a]) => M(n as string, [a as number, -14], [-20, -8, 40, 28], (x) => piece(x, 'M-7 -4 L8 -4 C8 4 11 8 17 13 L7 12 L4 16 L-3 12 L-13 15 C-9 8 -7 4 -7 -4 Z', '#7a5038', { o: 2.8 }))),
-  M('brasG', [-20, -44], [-34, -12, 42, 52], (x) => { const d = 'M2 0 Q-15 4 -14 24 M-14 22 l-8 8 M-14 22 l0 11 M-14 22 l7 8'; trait(x, d, BRUN, 8); trait(x, d, '#8d5f42', 5) }, 'corps'),
-  M('corps', [0, -12], [-38, -74, 78, 86], (x) => {
-    piece(x, 'M-22 4 C-19 -14 -25 -36 -20 -58 L-9 -62 L-3 -56 L6 -64 L21 -58 C24 -38 19 -14 25 4 Q2 12 -22 4 Z', '#8d5f42', { o: 6 }); trait(x, 'M-15 -48 q3 14 0 24 M16 -46 q-3 10 1 20 M-9 -4 q2 -6 0 -10 M10 -2 q-2 -7 1 -12', ton('#8d5f42', -0.4), 1.9); piece(x, ovale(1, -58, 18, 6), '#dcae78', { o: 1.8 }); trait(x, ovale(1, -58, 10, 3.2), '#a8683a', 1.4)
-    if (v === 'dos') { feuillage(x, [[-8, -34, 9], [5, -28, 10], [-2, -20, 8]], '#7fae4a', 1.6); return }
-    // Des sourcils de mousse, une moustache de mousse : la mauvaise humeur demande de l'entretien.
-    oeil(x, -4, -36, 5.6, '#c98a24'); oeil(x, 12, -36, 5, '#c98a24'); feuillage(x, [[-10, -45, 4.6], [-3, -43, 4.6], [3, -41, 3.6]], '#7fae4a', 1.4); feuillage(x, [[9, -42, 3.4], [15, -45, 4.4]], '#7fae4a', 1.4); piece(x, 'M1 -34 L10 -30 L9 -22 L0 -24 Z', '#a87450', { o: 2 }); feuillage(x, [[-9, -18, 5], [-2, -19, 5.4], [6, -20, 5.4], [13, -19, 5], [18, -16, 3.6]], '#8fbc52', 1.4); trait(x, 'M-1 -9 q6 -4 12 0', BRUN, 2.4)
-  }),
-  M('plume', [-12, -60], [-20, -24, 42, 32], (x) => { piece(x, 'M-3 3 L-2 -8 L4 -8 L5 3 Z', CREME, { o: 1.4 }); piece(x, 'M-11 -7 C-11 -19 13 -20 14 -7 Q2 -3 -11 -7 Z', '#d9574a', { o: 2.4 }); plein(x, ovale(-3, -13, 2.4), '#fff3dc'); plein(x, ovale(6, -11, 1.9), '#fff3dc') }, 'corps'),
-  M('brasD', [22, -42], [-10, -14, 44, 52], (x) => { const d = 'M-2 0 Q14 3 14 20 M14 18 l9 7 M14 18 l1 11 M14 18 l-6 9'; trait(x, d, BRUN, 8); trait(x, d, '#8d5f42', 5) }, 'corps'),
-]
+/** Le Souchard : un arbre abattu qui s'est relevé. Creux, fendu, l'ambre y couve encore. */
+const ECORCE = '#5f4a44', NOIR = '#1f1420'
+const souchard = (v: Vue): Membre[] => {
+  const racine = (s: number) => (x: Ctx) => piece(x, `M${s * -8} -6 L${s * 7} -5 C${s * 9} 4 ${s * 15} 9 ${s * 25} 11 L${s * 13} 13 L${s * 15} 18 L${s * 5} 14 L${s * -2} 18 L${s * -4} 12 L${s * -13} 14 C${s * -8} 8 ${s * -9} 2 ${s * -8} -6 Z`, ECORCE, { o: 3 })
+  const griffe = (s: number) => (x: Ctx) => { piece(x, `M${s * -5} -6 C${s * 8} -10 ${s * 21} 2 ${s * 20} 22 L${s * 31} 42 L${s * 20} 35 L${s * 21} 52 L${s * 13} 37 L${s * 5} 48 L${s * 8} 28 C${s * 9} 14 ${s * 2} 8 ${s * -6} 7 Z`, ECORCE, { o: 3.4 }); trait(x, `M${s * 4} -1 Q${s * 14} 8 ${s * 14} 24`, ton(ECORCE, -0.4), 1.6) }
+  return [
+    M('patteG', [-13, -14], [-30, -10, 48, 32], racine(-1)), M('patteD', [14, -14], [-18, -10, 48, 32], racine(1)),
+    M('brasG', [-21, -62], [-36, -14, 48, 70], griffe(-1), 'corps'),
+    M('corps', [0, -12], [-44, -120, 90, 134], (x) => {
+      const c = 'M-23 5 C-18 -18 -29 -44 -23 -70 L-31 -96 L-18 -84 L-15 -112 L-6 -88 L2 -101 L8 -86 L24 -106 L20 -80 L33 -88 L23 -68 C29 -44 19 -18 25 5 Q2 13 -23 5 Z'
+      piece(x, c, ECORCE, { o: 7 }); dans(x, c, () => { trait(x, 'M-16 -66 q5 22 0 40 M18 -64 q-6 18 1 36 M-10 -14 q2 -6 -1 -12 M12 -8 q-3 -8 1 -16 M-20 -40 q4 3 6 9', ton(ECORCE, -0.45), 2.1); plein(x, 'M-30 0 Q0 -8 30 0 L30 14 L-30 14 Z', '#46603e') })
+      if (v === 'dos') { feuillage(x, [[-10, -52, 8], [2, -46, 9], [-3, -38, 8]], '#4f6b42', 1.4); return }
+      // La fente du tronc : une braise d'ambre à la place du cœur, et deux orbites qui l'ont suivie.
+      lueur(x, 4, -30, 34, '#ff9a2c', 0.6); piece(x, 'M3 -44 L10 -30 L6 -16 L9 -4 L2 -10 L-2 -24 L1 -32 Z', NOIR, { ombre: 0, clair: 0 }); plein(x, 'M4 -36 L7 -28 L4 -17 L2 -24 Z', '#ffab3c')
+      piece(x, 'M-13 -66 L1 -60 L-1 -51 Q-9 -50 -13 -57 Z', NOIR, { ombre: 0, clair: 0 }); piece(x, 'M21 -67 L8 -60 L9 -51 Q17 -51 20 -58 Z', NOIR, { ombre: 0, clair: 0 })
+      for (const a of [-5, 14]) { lueur(x, a, -57, 11, '#ffb53c', 0.9); plein(x, ovale(a, -57, 2.7, 2.2), '#ffd98a') }
+      feuillage(x, [[-22, -72, 5], [-17, -78, 4], [23, -70, 4.6]], '#4f6b42', 1.3)
+    }),
+    M('brasD', [23, -60], [-12, -14, 48, 70], griffe(1), 'corps'),
+  ]
+}
 const galet = (x: Ctx, a: number, b: number, r: number, c: string) => piece(x, `M${a - r} ${b + r * 0.2} C${a - r} ${b - r * 0.8} ${a - r * 0.2} ${b - r} ${a + r * 0.4} ${b - r * 0.8} C${a + r * 1.1} ${b - r * 0.5} ${a + r} ${b + r * 0.6} ${a + r * 0.3} ${b + r * 0.8} C${a - r * 0.4} ${b + r} ${a - r * 0.9} ${b + r * 0.8} ${a - r} ${b + r * 0.2} Z`, c, { o: r * 0.26, clair: 0.3 })
 const cailloutin = (v: Vue): Membre[] => [
   M('patteG', [-12, -9], [-16, -14, 32, 28], (x) => galet(x, 0, 0, 10, '#a99aa0')), M('patteD', [14, -9], [-16, -14, 32, 28], (x) => galet(x, 0, 0, 10, '#b8a894')),

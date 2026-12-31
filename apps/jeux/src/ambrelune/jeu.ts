@@ -103,6 +103,7 @@ export class Jeu {
     s.auSurvol = (c) => this.survoler(c)
     s.auMaintien = (a) => this.lire(a)
     s.auRenoncer = () => this.renoncer()
+    s.phare = () => this.h.finies.includes('m10')
     s.pret = (id) => (this.cueilli[id] ?? 0) < Date.now()
     s.toile.addEventListener('pointerdown', (e) => { this.tactile = e.pointerType !== 'mouse' }, { capture: true })
     this.installer()

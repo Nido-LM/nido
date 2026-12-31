@@ -79,7 +79,7 @@ export class Pantin2 {
   private vue(v: Vue) {
     return this.vues[v] ??= (this.m.g === 'perso' ? personnage(this.m.a, v) : BETES[this.m.id](v)).filter((q) => !(this.nu && q.nom === 'arme')).map((q) => {
       const k = `${this.cle}/${v}/${q.nom}`, [x, y, l, h] = q.boite, g = 3
-      return { ...q, fond: this.atlas.image(k + '/f', [x - g, y - g, l + g * 2, h + g * 2], q.dessine, 2.4, 1.5), dessus: this.atlas.image(k, q.boite, q.dessine, 2.4) }
+      return { ...q, fond: this.atlas.image(k + '/f', [x - g, y - g, l + g * 2, h + g * 2], q.dessine, 2.4, 1.1), dessus: this.atlas.image(k, q.boite, q.dessine, 2.4) }
     })
   }
   /** Pose la marionnette dans le lot : d'abord toutes les silhouettes, puis les couleurs, pour un contour épais qui ne coupe pas le corps. */
@@ -112,7 +112,7 @@ export class Timbre {
 }
 
 /** Où viser pour un portrait : [hauteur du centre, demi-côté]. */
-const CADRES: Record<string, [number, number]> = { toupin: [-44, 50], pollinette: [-45, 54], epilou: [-34, 50], radichef: [-46, 58], radinette: [-36, 48], gobulle: [-32, 48], nenuflan: [-30, 46], lumiole: [-56, 60], souchard: [-46, 58], cailloutin: [-40, 54], ventrillon: [-46, 58], taupinot: [-38, 52], avalelune: [-60, 80], bourgeon: [-36, 48] }
+const CADRES: Record<string, [number, number]> = { toupin: [-44, 50], pollinette: [-45, 54], epilou: [-34, 50], radichef: [-46, 58], radinette: [-36, 48], gobulle: [-32, 48], nenuflan: [-30, 46], lumiole: [-56, 60], souchard: [-62, 72], cailloutin: [-40, 54], ventrillon: [-46, 58], taupinot: [-38, 52], avalelune: [-60, 80], bourgeon: [-36, 48] }
 let tireur: Atlas | null = null
 const tirages = new Map<string, string>()
 export const sait2D = (m: Modele) => m.g === 'perso' || m.id in BETES
@@ -123,7 +123,7 @@ export function portrait2D(m: Modele, cle: string, cadre: 'pied' | 'buste', tail
   const a = (tireur ??= new Atlas()), c = document.createElement('canvas'), x = c.getContext('2d')!, buste = cadre === 'buste'
   c.width = c.height = taille
   const enfant = m.g === 'perso' && m.a.age === 'enfant', armes = m.g === 'perso' && !!m.a.classe
-  const [cx, cy, r] = m.g === 'perso' ? (buste ? [2, enfant ? -62 : -78, 29] : [armes ? -10 : 0, -54, armes ? 66 : 62]) : m.id in CADRES ? [4, CADRES[m.id][0], CADRES[m.id][1] * (buste ? 0.8 : 1)] : buste ? [0, -78, 34] : [0, -56, 64]
+  const [cx, cy, r] = m.g === 'perso' ? (buste ? [2, enfant ? -62 : -86, 24] : [armes ? -10 : 0, enfant ? -54 : -60, armes ? 68 : 62]) : m.id in CADRES ? [4, CADRES[m.id][0], CADRES[m.id][1] * (buste ? 0.8 : 1)] : buste ? [0, -78, 34] : [0, -56, 64]
   const lot = { poser: (i: Image2, q: Aff, al = 1) => { x.globalAlpha = al; const e = taille / (r * 2); x.setTransform(e * q[0], e * q[1], e * q[2], e * q[3], e * (q[4] - cx + r), e * (q[5] - cy + r)); a.copier(x, i) } } as unknown as Lot
   const sansArme: Modele = buste && m.g === 'perso' ? { g: 'perso', a: { ...m.a, arme: undefined } } : m
   new Pantin2(a, sansArme, (buste ? 'b' : '') + cle, buste).poser(lot, 0, 0, 1, false, false, 0.4, { t: 0, pas: null, coup: 0, touche: 0 })

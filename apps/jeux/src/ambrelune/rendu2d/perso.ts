@@ -9,6 +9,14 @@ export type Membre = { nom: string; dans?: string; en: [number, number]; boite: 
 export type Vue = 'face' | 'dos'
 const AMBRE = '#f7a928', FER = '#8f8aa0', BOIS = '#a8683a', CUIVRE = '#d98a4a'
 
+/** Un regard d'adulte : l'œil est petit, la paupière lourde, le cerne marqué. */
+function regard(x: Ctx, fem: boolean, iris: string, peau: string) {
+  for (const [a, r] of [[-3.4, 3.3], [9.2, 2.9]] as const) {
+    const o = `M${a - r} -14.6 Q${a - 0.4} -17.8 ${a + r} -15 Q${a + 0.4} -12.4 ${a - r} -14.6 Z`
+    plein(x, o, '#efe4d2'); dans(x, o, () => { plein(x, ovale(a + 0.8, -15, 1.7, 2.2), iris); plein(x, ovale(a + 0.9, -15, 0.9, 1.3), '#1e1218') })
+    trait(x, `M${a - r - 0.5} -14.8 Q${a - 0.4} -18.4 ${a + r + 0.5} -15.2`, BRUN, fem ? 2.1 : 1.8); trait(x, `M${a - r * 0.7} -11.6 q${r * 0.8} 1.2 ${r * 1.5} -0.2`, ton(peau, -0.3), 1.2)
+  }
+}
 function yeux(x: Ctx, fem: boolean, iris: string, vieux: boolean) {
   for (const [a, r] of [[-3.2, 3.7], [9.6, 3.2]] as const) {
     if (vieux) { trait(x, `M${a - 3} -15 q3 -3.4 6 0`, BRUN, 2); continue }
@@ -51,7 +59,7 @@ function chapeau(x: Ctx, id: string, dos: boolean) {
   piece(x, 'M-20 -23 Q0 -32 20 -24 L20 -17 Q0 -25 -20 -16 Z', ton(b, dos ? -0.05 : 0.1)); piece(x, ovale(29, -28, 4.6), AMBRE)
 }
 function tete(x: Ctx, a: Allure, vue: Vue) {
-  const fem = a.corps === 1, vieux = a.age === 'ancien', cab = a.classe === 'cabosseur', poil = a.cheveux
+  const fem = a.corps === 1, vieux = a.age === 'ancien', cab = a.classe === 'cabosseur', poil = a.cheveux, enfant = a.age === 'enfant'
   cheveux(x, a.coiffe, poil, vue === 'dos', false)
   if (vue === 'dos') {
     piece(x, 'M-15 -14 C-17 -31 -9 -35 1 -35 C13 -35 18 -28 16 -14 C15 -3 7 0 0 0 C-7 0 -14 -4 -15 -14 Z', a.peau); for (const s of [-17, 18]) piece(x, ovale(s, -14, 3.6, 5), a.peau, { o: 1.4 })
@@ -59,15 +67,17 @@ function tete(x: Ctx, a: Allure, vue: Vue) {
     if (cab) piece(x, 'M-19 -23 Q0 -29 19 -24 L19 -19 Q0 -24 -19 -18 Z', a.c[2])
   } else {
     piece(x, 'M-15 -15 C-17 -31 -8 -36 3 -35 C14 -35 19 -27 17.5 -15 C17 -5 11 1 4 1 C-6 1 -14 -4 -15 -15 Z', a.peau, { o: 3.4 })
-    dans(x, ovale(2, -17, 18, 19), () => { for (const q of [-6.5, 13]) plein(x, ovale(q, -8, 4, 2.6), ton(a.peau, -0.12).replace(/^/, '')) })
-    yeux(x, fem, cab ? '#4d8a5c' : '#5a6fae', vieux)
-    const sourcil = ton(poil, -0.18); trait(x, cab ? 'M-8 -22.5 q5 -2.6 9 0.8 M7 -21.6 q4 -3 7.6 -1' : 'M-7.4 -23.4 q4.5 -2.8 8 -0.6 M7 -23.4 q3.6 -2.4 6.4 -0.2', sourcil, fem ? 2 : 3.2)
-    if (vieux) { for (const q of [-3.2, 9.6]) { trait(x, ovale(q, -14.6, 5.4, 5), CUIVRE, 1.8) } trait(x, 'M2.2 -15 q1.6 -1.4 2.2 0', CUIVRE, 1.8) }
+    if (enfant) dans(x, ovale(2, -17, 18, 19), () => { for (const q of [-6.5, 13]) plein(x, ovale(q, -8, 4, 2.6), ton(a.peau, -0.12).replace(/^/, '')) })
+    // Des joues creusées et une mâchoire : l'ombre fait l'âge.
+    if (!enfant) { dans(x, 'M-15 -15 C-17 -31 -8 -36 3 -35 C14 -35 19 -27 17.5 -15 C17 -5 11 1 4 1 C-6 1 -14 -4 -15 -15 Z', () => { plein(x, 'M-15 -13 Q-9 -10 -7 -2 L-4 3 L-18 3 Z', ton(a.peau, -0.17)); plein(x, 'M18 -13 Q13 -9 12 -2 L9 3 L20 3 Z', ton(a.peau, -0.2)) }) }
+    if (enfant) yeux(x, fem, '#5a6fae', false); else regard(x, fem, cab ? '#5f8a62' : '#66789a', a.peau)
+    const sourcil = ton(poil, -0.18); trait(x, !enfant ? 'M-8.6 -20.4 q5 -1.4 9.4 1.6 M6.4 -18.8 q3.4 -2.6 7.4 -1.8' : cab ? 'M-8 -22.5 q5 -2.6 9 0.8 M7 -21.6 q4 -3 7.6 -1' : 'M-7.4 -23.4 q4.5 -2.8 8 -0.6 M7 -23.4 q3.6 -2.4 6.4 -0.2', sourcil, fem ? 2 : 3.2)
+    if (vieux) trait(x, 'M-6 -27 q8 -2.4 17 0 M-4 -24 q6 -1.6 13 0 M-11 -12 q1 5 4 7 M13.500 -11 q0 4 -3 6 M-12 -17 l-2.4 -1.400 M-12 -15 l-2.6 0.6', ton(a.peau, -0.36), 1.2)
     // La bouche, puis la barbe : une masse qui avance sous le nez.
     if (cab && !fem) {
       piece(x, 'M-14 -13 C-12 -9 -9 -7 -5 -7 C0 -11 3 -9 5 -7 C8 -10 13 -9 16 -13 C18 -4 16 5 10 7 C9 10 5 11 3 9 C0 12 -5 10 -6 7 C-12 6 -15 -3 -14 -13 Z', poil, { o: 2.6 })
-      plein(x, 'M1 -4.6 q4.6 -1.6 8.6 -0.4 q-1.4 5 -5.2 4.6 q-2.8 -0.4 -3.4 -4.2 Z', '#6d2430'); plein(x, 'M2 -4.4 q4 -1.4 7 -0.4 l-0.5 1.4 q-3 -0.7 -6 0.2 Z', '#fff6e6'); trait(x, 'M-9 -1 q1 4 4 5 M12 -1 q0 3 -2 5', ton(poil, -0.38), 1.4)
-    } else trait(x, fem ? 'M1.6 -4.6 q3.4 2.6 6.6 -0.2' : 'M1 -5 q4 3.4 8 0', '#8a3a3c', 1.9)
+      trait(x, 'M1 -3 q4 -1.8 8 0.2', '#4a1f24', 2); trait(x, 'M-4 3 q1 4 3 6 M8 3 q0 3 -1 5 M-9 -7 q3 1 6 0', ton(poil, 0.3), 1.3); trait(x, 'M13 -23 l2.6 5 l-1.4 4', ton(a.peau, 0.35), 1.7); trait(x, 'M-9 -1 q1 4 4 5 M12 -1 q0 3 -2 5', ton(poil, -0.38), 1.4)
+    } else trait(x, enfant ? 'M1 -5 q4 3.4 8 0' : fem ? 'M1.8 -4.4 q3.2 0.8 6.2 -0.6' : 'M1 -4.2 q4 -0.4 7.6 0.2', enfant ? '#8a3a3c' : '#6f3034', 1.9)
     piece(x, cab ? ovale(5.4, -10.4, 4.6, 3.8) : ovale(5, -10.4, 2.5, 2.1), ton(a.peau, -0.05), { t: 1.3, o: 1.4 })
     piece(x, 'M-15 -18 C-22 -21 -22 -9 -15 -9 Z', a.peau, { o: 1.4 }); trait(x, 'M-17.6 -16 q-1.6 2 0.6 4', ton(a.peau, -0.32), 1.2)
     cheveux(x, a.coiffe, poil, false, true)
@@ -134,6 +144,16 @@ export function personnage(a: Allure, vue: Vue): Membre[] {
     { nom: 'brasP', dans: 'buste', en: [cab ? -18 : -14, -23], boite: B, dessine: (x) => { bras(x); if (cab) { piece(x, 'M-11 1 C-12 -12 10 -13 11 0 Q0 6 -11 1 Z', CUIVRE, { o: 2.6 }); plein(x, ovale(-1, -4, 1.8), ton(CUIVRE, -0.4)) } } },
     { nom: 'avantP', dans: 'brasP', en: [0, 11], boite: H, dessine: avant },
   ]
+  // Un adulte tient cinq têtes de haut : la tête rétrécit, les jambes s'allongent, les épaules restent.
+  if (a.age !== 'enfant') for (const m of l) {
+    const d = m.dessine
+    if (m.nom.startsWith('jambe')) { m.en = [m.en[0], m.en[1] - 13]; m.boite = [-14, -14, 32, 44]; m.dessine = (x) => { x.scale(0.94, 1.55); d(x) } }
+    if (m.nom.startsWith('botte')) { m.en = [0, 20]; m.boite = [-14, -14, 34, 40]; m.dessine = (x) => { x.scale(0.94, 1.3); d(x) } }
+    if (m.nom === 'buste') m.en = [m.en[0], m.en[1] - 13]
+    if (m.nom === 'tete') m.dessine = (x) => { x.scale(0.77, 0.79); d(x) }
+    if (m.nom.startsWith('avant')) { m.boite = [-14, -12, 30, 44]; m.dessine = (x) => { x.scale(0.92, 1.12); d(x) } }
+    if (m.nom === 'arme') m.en = [0, 21]
+  }
   const toile = a.cape ? OBJET[a.cape]?.ico[1] : undefined
   if (toile) { const q: Membre = { nom: 'cape', dans: 'buste', en: [0, -28], boite: [-28, -8, 56, 64], dessine: (x) => cape(x, toile) }; l.splice(vue === 'face' ? 0 : l.findIndex((m) => m.nom === 'buste') + 1, 0, q) }
   else if (cab) { const q: Membre = { nom: 'cape', dans: 'buste', en: [vue === 'face' ? -12 : 4, -28], boite: [-30, -8, 44, 46], dessine: (x) => { piece(x, 'M-2 -4 C-14 0 -20 12 -26 22 L-18 21 L-17 28 C-10 18 -4 10 6 4 Z', c1, { o: 2.4 }); piece(x, 'M0 -3 C-8 6 -10 18 -11 30 L-5 26 L1 32 C1 20 4 10 8 2 Z', ton(c1, 0.1), { o: 2.4 }) } }; l.splice(vue === 'face' ? 0 : l.findIndex((m) => m.nom === 'buste') + 1, 0, q) }

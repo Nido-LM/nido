@@ -64,3 +64,14 @@ Aucun générateur n'est utilisé : tout est dessiné par le code. Si on en pren
 - Les icônes d'objets et de sorts sont les anciennes, à redessiner en production.
 - L'ancien rendu 3D (`rendu3d/`, `Timbre`) ne sert plus à l'écran ; il reste à le retirer.
 - Les planches sont peintes au chargement. Les exporter en WebP et charger par zone se fera à l'intégration.
+
+## Direction « mature » (essai du 31/12, à valider par Max)
+
+Cette partie prime sur le reste du guide là où les deux se contredisent. Tout reste propre à Ambrelune.
+
+- **Adultes** : environ cinq têtes de haut, petits yeux à paupière lourde, joues creusées, bouche fermée. Les enfants gardent les anciennes proportions : le contraste compte.
+- **Lumière** : un soir permanent (`SOIR` dans `rendu2d/themes.ts`), percé par des sources chaudes (`FEUX` dans `rendu2d/peintre.ts`). Le phare reste éteint jusqu'à la quête `m10`.
+- **Couleurs** : désaturées d'un quart dans le shader ; l'ambre est la seule couleur vive.
+- **Feuillages** : bords en pointes, jamais de boules.
+- **Créatures** : une menace lisible en silhouette, l'ambre qui couve à l'intérieur. Modèle : le Souchard.
+- **Textes** : phrases courtes, enjeux réels, zones grises, humour sec. Ni gore ni vulgarité.

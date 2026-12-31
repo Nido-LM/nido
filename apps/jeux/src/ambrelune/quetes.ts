@@ -45,8 +45,8 @@ export const HABITANTS: Record<string, Habitant> = Object.fromEntries([
 export const QUETES: Quete[] = [
   {
     id: 'm1', serie: 'lune', nom: 'Une lanterne sans lumière', de: 'loupiote', niveau: 1, principale: true, rend: 'tilleul',
-    debut: 'La lune d’ambre s’est brisée, et mon phare s’est éteint. Il me faut un Veilleur pour rallumer tout ça : ce sera toi. Va voir Tilleul, au Pré aux Grelots, à l’ouest : il t’apprendra à tenir debout.',
-    pendant: 'Le pré est juste à l’ouest de la place. Suis le chemin.', fin: 'Loupiote t’envoie ? Alors c’est sérieux. Montre-moi tes mains. Bon. On a du travail.',
+    debut: 'Il me faut un Veilleur pour rallumer le phare, et je n’ai plus que toi. Va voir Tilleul, au Pré aux Grelots, à l’ouest. Il refusera de t’apprendre à te battre. Insiste.',
+    pendant: 'Le pré est juste à l’ouest de la place. Suis le chemin.', fin: 'Montre tes mains. Tu trembles. Tant mieux : ceux qui ne tremblaient pas ne sont pas revenus. On commence tout de suite.',
     buts: [{ t: 'parler', a: 'tilleul' }], gain: { xp: 15, lunes: 5 },
   },
   {

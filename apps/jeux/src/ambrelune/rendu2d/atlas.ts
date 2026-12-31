@@ -75,8 +75,9 @@ export class Lot {
     this.maille = new T.Mesh(this.geo, this.mats); this.maille.frustumCulled = false
   }
   vider() { this.n = 0; this.debut = 0; this.page = -1; this.geo.clearGroups() }
+  /** `alpha` négatif : la lumière s'ajoute à ce qui est dessous, au lieu de le couvrir. */
   poser(i: Image2, m: Aff, alpha = 1, r = 1, v = 1, b = 1) {
-    if (this.n >= MAX || alpha <= 0) return
+    if (this.n >= MAX || !alpha) return
     if (i.page !== this.page) { this.clore(); this.page = i.page }
     const k = this.n * 8, x1 = i.x + i.l, y1 = i.y + i.h, P = this.pos, U = this.uv, C = this.col
     P[k] = m[0] * i.x + m[2] * i.y + m[4]; P[k + 1] = m[1] * i.x + m[3] * i.y + m[5]; P[k + 2] = m[0] * x1 + m[2] * i.y + m[4]; P[k + 3] = m[1] * x1 + m[3] * i.y + m[5]
@@ -97,5 +98,5 @@ const matiere = (tex: T.Texture) => new T.ShaderMaterial({
   uniforms: { t: { value: tex } }, transparent: true, depthTest: false, depthWrite: false, side: T.DoubleSide, toneMapped: false,
   blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor,
   vertexShader: 'attribute vec4 teinte; varying vec2 q; varying vec4 c; void main(){ q=uv; c=teinte; gl_Position=projectionMatrix*viewMatrix*vec4(position.xy,0.,1.); }',
-  fragmentShader: 'uniform sampler2D t; varying vec2 q; varying vec4 c; void main(){ vec4 k=texture2D(t,q); gl_FragColor=vec4(k.rgb*c.rgb,k.a)*c.a; }',
+  fragmentShader: 'uniform sampler2D t; varying vec2 q; varying vec4 c; void main(){ vec4 k=texture2D(t,q); if(c.a<0.){ gl_FragColor=vec4(k.rgb*c.rgb*-c.a,0.); return; } vec3 h=k.rgb*c.rgb; float g=dot(h,vec3(.3,.59,.11)); h=mix(vec3(g),h,.74); gl_FragColor=vec4(h,k.a)*c.a; }',
 })

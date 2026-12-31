@@ -393,13 +393,15 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Nido Connect](docs/taches/connect.md) | · | 1 | 6 | 7 |
 | [Nido Drive (les fichiers sur la tour)](docs/taches/drive.md) | · | 1 | 6 | · |
 | [Nido IA (discuter avec des agents qui se relaient)](docs/taches/ia.md) | · | 3 | 5 | · |
-| [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | 1 | 1 | 8 | 18 |
-| **Total** | **1** | **8** | **85** | **127** |
+| [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | 2 | 1 | 8 | 18 |
+| **Total** | **2** | **8** | **85** | **127** |
 
 ### 🔨 En cours
 
 **Nido Jeux (jeux à deux)**
 
+- **Ambrelune, ton plus mature** (PR 104, demande de Max le 31/12) : essai fait sur les proportions des adultes, la lumière du
+  soir, le Souchard et le dialogue d'ouverture. Après son accord : les autres créatures et tous les textes.
 - **Ambrelune, icônes et chargement** : redessiner les icônes d'objets et de sorts, charger les images lieu par lieu avec une
   barre de progression, retirer l'ancien rendu 3D.
 

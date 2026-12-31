@@ -29,10 +29,10 @@ function fruitier(x: Ctx, g: number) {
   for (const [a, b] of [[-30, -56], [-13, -66], [9, -53], [28, -64], [-20, -86], [12, -84], [0, -98]]) { const A = X + a + s() * 5, B = b + s() * 5; piece(x, ovale(A, B, 6.4), f, { o: 2.2, t: 1.6, clair: 0.4 }); trait(x, `M${A} ${B - 6} q2 -4 5 -4`, '#5f7a2f', 2) }
 }
 function champi(x: Ctx, g: number) {
-  const c = ['#d9574a', '#7f6fc0', '#4f9f98', '#e0a03a'][g % 4], un = (a: number, b: number, k: number, r: number) => {
+  const c = ['#8f4a42', '#5f5684', '#4a7472', '#94703a'][g % 4], un = (a: number, b: number, k: number, r: number) => {
     x.save(); x.translate(a, b); x.scale(k, k); x.rotate(r); lueur(x, 0, -22, 30, ton(c, 0.4), 0.26)
     piece(x, 'M-7 2 C-4 -8 -5 -16 -6 -22 L7 -22 C6 -14 6 -8 9 2 Q1 6 -7 2 Z', CREME, { o: 3 }); piece(x, 'M-24 -20 C-24 -40 -10 -47 2 -46 C16 -45 25 -34 24 -20 Q12 -12 0 -13 Q-13 -12 -24 -20 Z', c, { o: 4.4, clair: 0.3 })
-    for (const [u, w, q] of [[-12, -31, 4.4], [4, -38, 3.6], [13, -26, 4], [-3, -22, 2.6]]) plein(x, ovale(u, w, q, q * 0.8, -0.2), '#fff3dc'); trait(x, 'M-12 -15 Q0 -9 13 -15', ton(c, -0.4), 1.5); x.restore()
+    for (const [u, w, q] of [[-12, -31, 4.4], [4, -38, 3.6], [13, -26, 4], [-3, -22, 2.6]]) plein(x, ovale(u, w, q * 0.6, q * 0.42, -0.2), '#d8c8a8'); trait(x, 'M-12 -15 Q0 -9 13 -15', ton(c, -0.4), 1.5); x.restore()
   }
   un(14, 3, 0.55, 0.16); un(-4, 1, 0.95, -0.07); if (g % 2) un(-21, 5, 0.42, -0.2)
 }
