@@ -33,6 +33,8 @@ function objet(h: Heros, o: string, vus: string[] = []): Etape {
   }
   const proies = MONSTRES.filter((m) => m.butin.some(([x]) => x === o)).sort((a, b) => b.butin.find(([x]) => x === o)![1] - a.butin.find(([x]) => x === o)![1])
   if (proies.length) return bete(h, proies[0].id, `Affronte : ${MONSTRE[proies[0].id].nom}, pour ${OBJET[o].nom}`)
+  // Il se récolte, mais le métier n'est pas encore assez avancé.
+  for (const m of Object.keys(METIERS) as MetierId[]) { const x = METIERS[m].recolte.find((y) => y.o === o); if (x) return progresser(h, m, x.niveau) }
   return { texte: `Trouve : ${OBJET[o].nom}`, lieu: null }
 }
 function fabriquer(h: Heros, r: (typeof RECETTES)[number], vus: string[] = []): Etape {

@@ -2,7 +2,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Modele } from '../allure'
 import { OBJET } from '../objets'
 import { icone, iconeSort } from '../rendu/icones'
-import { portrait } from '../rendu3d/studio'
+import { portrait2D, sait2D } from '../rendu2d/pantin2d'
+import { cleModele, portrait } from '../rendu3d/studio'
 import { SORT } from '../sorts'
 
 function Dessin({ t, dessin, cle }: { t: number; cle: string; dessin: (x: CanvasRenderingContext2D) => void }) {
@@ -22,15 +23,15 @@ export const IconeSort = ({ s, t = 44 }: { s: string; t?: number }) => <Dessin t
 export function Portrait({ m, cadre = 'buste', t = 64 }: { m: Modele; cadre?: 'pied' | 'buste'; t?: number }) {
   const [u, setU] = useState<string>()
   const cle = JSON.stringify(m)
-  useEffect(() => { const i = setTimeout(() => setU(portrait(m, cadre, Math.min(480, t * 2))), 0); return () => clearTimeout(i) }, [cle, cadre, t]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const i = setTimeout(() => { const p = Math.min(480, t * 2); setU(sait2D(m) ? portrait2D(m, cleModele(m), cadre, p) : portrait(m, cadre, p)) }, 0); return () => clearTimeout(i) }, [cle, cadre, t]) // eslint-disable-line react-hooks/exhaustive-deps
   return u ? <img src={u} alt="" width={t} height={t} draggable={false} /> : <span style={{ display: 'block', width: t, height: t }} />
 }
 export const Barre = ({ v, max, c, texte }: { v: number; max: number; c: string; texte?: string }) => (
   <span className="am-barre" style={{ '--c': c } as React.CSSProperties}><i style={{ width: `${Math.max(0, Math.min(100, (v / Math.max(1, max)) * 100))}%` }} /><b>{texte ?? `${v} / ${max}`}</b></span>
 )
-export function Panneau({ titre, fermer, children, large }: { titre: string; fermer: () => void; children: ReactNode; large?: boolean }) {
+export function Panneau({ titre, fermer, children, cote }: { titre: string; fermer: () => void; children: ReactNode; cote?: boolean }) {
   return (
-    <section className={`am-panneau${large ? ' large' : ''}`} role="dialog" aria-label={titre}>
+    <section className={`am-panneau${cote ? ' cote' : ''}`} role="dialog" aria-label={titre}>
       <header><h2>{titre}</h2><button type="button" className="am-fermer" aria-label="Fermer" onClick={fermer}>✕</button></header>
       <div className="am-corps">{children}</div>
     </section>

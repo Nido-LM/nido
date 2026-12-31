@@ -17,6 +17,7 @@ test('la boussole sait où aller, à chaque étape de chaque quête', () => {
     q.buts.slice(0, i).forEach((b) => b.t === 'donner' && recevoir(h, b.o, b.n, { g: 1 }))
     // La lentille est donnée par la quête d'avant : elle ne se trouve nulle part ailleurs.
     if (q.id === 'm5') recevoir(h, 'lentille', 1, { g: 1 })
+    q.donne?.forEach(([o, n]) => recevoir(h, o, n, { g: 1 }))
     const e = etape(h, q.id)!
     expect(e.texte, `${q.id}/${i}`).toBeTruthy()
     if (i < q.buts.length && q.buts[i].t === 'porter') { expect(e.lieu).toBeNull(); continue }

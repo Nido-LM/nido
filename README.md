@@ -268,8 +268,8 @@ Détail et limites des marques : [Nido Connect](apps/connect/README.md).
 - **Échecs**, seul contre l’ordinateur (quatre forces) ou contre un ami, avec ou sans pendule.
 - **Tarot** contre l’ordinateur, à 3, 4 ou 5 joueurs : règles adaptées, quatre forces, table en paysage, points de
   chaque camp, 30 secondes pour jouer (réglable), adversaires inventés tirés au sort.
-- **Ambrelune**, un jeu de rôle original en 3D : combats au tour par tour sur une grille, quatre classes, quêtes, butin, métiers
-  et un donjon, seul ou à deux. Une boussole montre la route des quêtes, un épouvantail sert à essayer ses attaques, un mode
+- **Ambrelune**, un jeu de rôle original dessiné en 2D : combats au tour par tour sur une grille, quatre classes, butin, métiers
+  et un donjon, seul ou à deux. Onze histoires à suivre, avec des dialogues à choix et des habitants qui s’en souviennent. Une boussole montre la route des quêtes, un épouvantail sert à essayer ses attaques, un mode
   tactique épure la carte en combat. Le personnage suit le compte.
 - **Jeux favoris** en haut de l’accueil, choisis avec le « + » vert.
 - **Notre nid** : un jeu de vie à deux. Chacun crée son personnage, puis on s’occupe de ses besoins, de son métier, de la
@@ -393,12 +393,17 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Nido Connect](docs/taches/connect.md) | · | 1 | 6 | 7 |
 | [Nido Drive (les fichiers sur la tour)](docs/taches/drive.md) | · | 1 | 6 | · |
 | [Nido IA (discuter avec des agents qui se relaient)](docs/taches/ia.md) | · | 3 | 5 | · |
-| [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 1 | 7 | 17 |
-| **Total** | **0** | **8** | **84** | **126** |
+| [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | 2 | 1 | 8 | 18 |
+| **Total** | **2** | **8** | **85** | **127** |
 
 ### 🔨 En cours
 
-_Rien pour l’instant._
+**Nido Jeux (jeux à deux)**
+
+- **Ambrelune, dessin adulte** (PR 104, demande de Max le 31/12) : dessin peint, proportions réalistes, matières. Fait pour tous les
+  personnages (en volume, marche et course animées), le village, les arbres, le Souchard et la Lumiole. Plein jour, sauf deux lieux. Après son accord : les autres créatures, décors, icônes et textes.
+- **Ambrelune, icônes et chargement** : redessiner les icônes d'objets et de sorts, charger les images lieu par lieu avec une
+  barre de progression, retirer l'ancien rendu 3D.
 
 ### 🚀 Mise en prod
 
@@ -436,10 +441,9 @@ _Rien pour l’instant._
 
 **Nido Jeux (jeux à deux)**
 
-- **Ambrelune, jeu de rôle tactique original** (PR 103, demande de Max le 31/12) : zone de départ de 16 cartes en 3D au style
-  dessin animé, quatre classes, quêtes avec boussole, butin, métiers, donjon de quatre salles, seul ou à deux, épouvantail
-  d'entraînement, mode tactique en combat, mode admin vérifié par le serveur. Les personnages passent du téléphone au compte
-  dès que la migration `20261231160000_jeux_ambrelune` est appliquée.
+- **Ambrelune, l'univers prend vie** (PR 104, demandes de Max le 31/12) : tout est redessiné en 2D (16 lieux, habitants, créatures),
+  interfaces mobile et PC séparées, gestes du navigateur bloqués. 38 quêtes en 11 histoires originales, dialogues avec réponses au
+  choix dont les habitants se souviennent, carnet des histoires. Aucune migration.
 
 ### 📋 À faire
 
@@ -629,9 +633,10 @@ _Rien pour l’instant._
 </details>
 
 <details>
-<summary><b>Nido Jeux (jeux à deux)</b> · 7</summary>
+<summary><b>Nido Jeux (jeux à deux)</b> · 8</summary>
 
 - **Ambrelune, essai réel** sur iPhone (fluidité, son) et à deux par internet.
+- **Ambrelune, règle `nido_porte`** sur la table `jeux_heros`, comme les autres tables des jeux (migration à écrire).
 - **Ambrelune, la suite** : retouches des graphismes, groupes de 3 et 4, compagnons à recruter, nouvelles classes, zone suivante.
 - **Tarot en ligne avec ses amis** : mis de côté par Max le 25/12 ; début du travail gardé hors du dépôt.
 - **Notre nid, la suite** : voisins et visites, sorties en ville, fêtes et anniversaires à organiser, vacances, étage,

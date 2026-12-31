@@ -1,0 +1,18 @@
+{
+  "name": "Ambrelune",
+  "short_name": "Ambrelune",
+  "description": "Un jeu de rôle tactique au pays de la lune cassée.",
+  "lang": "fr",
+  "id": "/jeux/#ambre",
+  "start_url": "/jeux/#ambre",
+  "scope": "/",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "landscape",
+  "background_color": "#241732",
+  "theme_color": "#241732",
+  "icons": [
+    { "src": "/jeux/ambrelune-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/jeux/ambrelune-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
