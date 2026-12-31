@@ -1,7 +1,8 @@
 import type { Reseau } from '../noyau/reseau'
 import { tirer } from './alea'
 import { agir, ajouter, ciblable, casesAPortee, courant, creer, DEFIS, empeche, qui, sortDe, stat, sur, tacle, libre, type Action, type Combat, type Combattant, type Entree, type Evt } from './combat'
-import { cases, chemin, LIBRE, portee, px, py, VOISINES } from './grille'
+import { cases, chemin, distance, LIBRE, portee, px, py, VOISINES } from './grille'
+import { etape, versCarte } from './guide'
 import { apprendre, combien, gagnerXp, niveauMetier, portees, prixVente, recevoir, retirer, stats, tenueDe, versCombat, type Heros, type Piece } from './heros'
 import { penser } from './ia'
 import { CARTE, entree, groupeSalle, nouveauGroupe, passage, patience, sortieDe, voisineDe, type Carte, type Cote, type Groupe } from './monde'
@@ -14,7 +15,7 @@ import { Scene, type Appui, type Etre, type Teinte } from './rendu/scene'
 import { CLASSE, COULEUR_ELT, SORT, type ClasseId } from './sorts'
 import { son } from './sons'
 
-export type Fenetre = 'perso' | 'sac' | 'sorts' | 'quetes' | 'metiers' | 'carte' | 'betes' | 'reglages'
+export type Fenetre = 'perso' | 'sac' | 'sorts' | 'quetes' | 'metiers' | 'carte' | 'betes' | 'reglages' | 'admin'
 export type Bilan = {
   gagne: boolean; tours: number; xp: number; lunes: number; objets: [string, number][]; pieces: Piece[]; montes: number; defi: { nom: string; reussi: boolean; bonus: number } | null; salle?: number
 }
@@ -54,6 +55,10 @@ export class Jeu {
   /** null : je joue seul ou je mène le combat. */
   invite = false
   moi = 1
+  /** Combat contre l'épouvantail : ni butin, ni défaite. */
+  entrainement = false
+  /** Ce que dit la boussole en ce moment. */
+  boussole: { quete: string; texte: string; route: string } | null = null
   private reseau: Reseau | null = null
   private groupes = new Map<string, Groupe[]>()
   private cueilli: Record<string, number> = {}
@@ -80,7 +85,7 @@ export class Jeu {
   }
   abonner = (f: () => void) => { this.abonnes.add(f); return () => void this.abonnes.delete(f) }
   version = () => this.v
-  dire() { this.v++; this.abonnes.forEach((f) => f()) }
+  dire() { this.v++; this.orienter(); this.abonnes.forEach((f) => f()) }
   annoncer(x: string, ton = 'info') {
     const id = Math.random()
     this.annonces = [...this.annonces.slice(-3), { id, x, ton }]
@@ -116,11 +121,14 @@ export class Jeu {
     const moi = s.ajouter({ cle: 'moi', x: px(this.h.case), y: py(this.h.case), modele: this.monModele() })
     moi.cap = 0.4
     s.suivi = 'moi'
-    for (const p of this.carte.pnj) s.ajouter({ cle: `pnj:${p.id}`, x: px(p.c), y: py(p.c), nom: HABITANTS[p.id].nom, gauche: px(p.c) > 560, taille: p.id === 'pistache' ? 0.78 : 1, cap: 0.785, modele: { g: 'perso', a: allurePnj(p.id) } })
+    for (const p of this.carte.pnj) s.ajouter({ cle: `pnj:${p.id}`, x: px(p.c), y: py(p.c), nom: HABITANTS[p.id].nom, gauche: px(p.c) > 560, taille: p.id === 'pistache' ? 0.78 : 1, haut: HABITANTS[p.id].entraine ? HAUT.mannequin : 92, cap: 0.785, modele: HABITANTS[p.id].entraine ? { g: 'bete', id: 'mannequin' } : { g: 'perso', a: allurePnj(p.id) } })
     if (this.carte.salle) { if (!this.battues.has(this.carte.salle)) this.poserGroupe({ id: -this.carte.salle, qui: groupeSalle(this.carte, this.ami?.la && this.ami.carte === this.carte.id ? 2 : 1), c: this.placeSalle(), ne: Date.now() }) }
     else {
       const l = this.groupes.get(this.carte.id) ?? []
       while (l.length < 3) { const g = nouveauGroupe(this.carte, this.hasard, [...l.map((x) => x.c), this.h.case], Date.now()); if (!g) break; l.push(g) }
+      // La créature que la quête suivie réclame est toujours au rendez-vous.
+      const but = this.h.guide ? etape(this.h, this.h.guide)?.lieu : null
+      if (but?.quoi === 'bete' && l.length && this.carte.faune.includes(but.id) && !l.some((g) => g.qui.includes(but.id))) l[l.length - 1].qui[0] = but.id
       this.groupes.set(this.carte.id, l)
       l.forEach((g) => this.poserGroupe(g))
     }
@@ -191,7 +199,7 @@ export class Jeu {
     let n = 0
     this.position(l)
     const arrive = l[l.length - 1]
-    await s.marcher(moi, l, 0.24, (k) => { this.h.case = k; if (++n % 2) son('pas') })
+    await s.marcher(moi, l, 0.24, (k) => { this.h.case = k; this.orienter(); if (++n % 2) son('pas') })
     if (this.detruit || this.h.case !== arrive) return false
     this.garder(this.h)
     const cote = !contact ? sortieDe(this.carte, this.h.case) : null
@@ -332,7 +340,7 @@ export class Jeu {
   }
   parler(id: string) {
     const e = this.scene?.etres.get(`pnj:${id}`), moi = this.scene?.etres.get('moi')
-    if (e && moi) { this.scene!.tourner(e, moi.x, moi.y); this.scene!.tourner(moi, e.x, e.y) }
+    if (e && moi) { if (!HABITANTS[id].entraine) this.scene!.tourner(e, moi.x, moi.y); this.scene!.tourner(moi, e.x, e.y) }
     this.progres((b) => b.t === 'parler' && b.a === id)
     const h = HABITANTS[id], enCours = QUETES.filter((q) => this.h.quetes[q.id])
     const rend = enCours.find((q) => q.rend === id && this.finie(q)), propose = QUETES.find((q) => q.de === id && dispo(this.h, q)), attente = enCours.find((q) => q.rend === id || q.de === id)
@@ -344,6 +352,7 @@ export class Jeu {
     const q = this.dialogue?.quete
     if (!q) return
     this.h.quetes[q.id] = q.buts.map((b) => (b.t === 'voir' && this.h.vues.includes(b.carte) ? 1 : b.t === 'porter' ? Math.min(b.n, portees(this.h).length) : 0))
+    this.h.guide = q.id
     son('quete')
     this.dialogue = null
     this.annoncer(`Nouvelle quête : ${q.nom}`, 'or')
@@ -354,6 +363,7 @@ export class Jeu {
     if (!q || !this.finie(q)) return
     for (const b of q.buts) if (b.t === 'donner' && !retirer(this.h, b.o, b.n)) return
     delete this.h.quetes[q.id]
+    if (this.h.guide === q.id) delete this.h.guide
     this.h.finies.push(q.id)
     this.h.lunes += q.gain.lunes
     q.gain.objets?.forEach(([o, n]) => recevoir(this.h, o, n, this.hasard))
@@ -364,6 +374,41 @@ export class Jeu {
     this.dialogue = null
     this.marquer(); this.changer()
     if (QUETES.some((x) => x.de === d!.a && dispo(this.h, x))) this.parler(d!.a)
+  }
+  /* ---------- La boussole ---------- */
+  /** Allume ou éteint la route vers la prochaine étape d'une quête. */
+  suivre(id: string) { if (this.h.guide === id) delete this.h.guide; else this.h.guide = id; son('magie'); this.changer() }
+  /** Recalcule la route : d'où l'on est jusqu'à l'étape, ou jusqu'à la bonne sortie. */
+  private orienter() {
+    const s = this.scene, e = this.h.guide && !this.combat ? etape(this.h, this.h.guide) : null
+    this.boussole = null
+    if (s) { s.route = null; s.but = null }
+    if (!e || !s) return
+    const dit = (route: string) => { this.boussole = { quete: this.h.guide!, texte: e.texte, route } }
+    if (this.carte.salle) {
+      const libre = this.battues.has(this.carte.salle)
+      if (e.lieu?.quoi !== 'porte' && e.lieu?.cartes) dit('Quitte d’abord le Terrier')
+      else { dit(libre ? 'Avance vers la porte' : 'Bats les gardiens de la salle'); this.tracer(libre ? this.carte.porte! : this.groupesIci[0]?.c, false) }
+      return
+    }
+    if (!e.lieu) { dit(''); return }
+    const r = versCarte(this.carte.id, e.lieu.cartes)
+    if (!r) { dit(''); return }
+    if (r.cote) { dit(`${{ d: 'Sors à droite', g: 'Sors à gauche', h: 'Sors en haut', b: 'Sors en bas' }[r.cote]}, vers ${r.suivante!.nom}${r.pas > 1 ? ` (à ${r.pas} cartes d’ici)` : ''}`); this.tracer(passage(r.cote), false); return }
+    const { quoi, id } = e.lieu, C = this.carte
+    const pres = (l: number[]) => l.sort((a, b) => distance(a, this.h.case) - distance(b, this.h.case))[0]
+    const but = quoi === 'pnj' ? C.pnj.find((p) => p.id === id)?.c : quoi === 'atelier' ? C.ateliers.find((a) => a.metier === id)?.c : quoi === 'porte' ? C.porte
+      : quoi === 'recolte' ? pres(C.recoltes.filter((x) => x.o === id && (this.cueilli[x.id] ?? 0) < Date.now()).map((x) => x.c)) : quoi === 'bete' ? pres(this.groupesIci.filter((g) => g.qui.includes(id)).map((g) => g.c)) : undefined
+    dit(but !== undefined ? 'C’est ici : suis les lumières' : quoi === 'recolte' ? 'Ça repousse, patiente un peu' : quoi === 'bete' ? 'Il n’y en a plus ici : change de carte et reviens' : 'Tu y es !')
+    this.tracer(but, quoi !== 'porte')
+  }
+  private tracer(but: number | undefined, contact: boolean) {
+    const s = this.scene
+    if (!s || but === undefined) return
+    let l: number[] | null = null
+    if (contact) for (const k of VOISINES[but]) { if (k !== this.h.case && !this.libre(k)) continue; const x = k === this.h.case ? [] : chemin(this.h.case, k, this.libre, true); if (x && (!l || x.length < l.length)) l = x }
+    else l = chemin(this.h.case, but, this.libre, true, true)
+    s.route = l; s.but = but
   }
   soigner() { this.h.pv = stats(this.h).vie!; son('soin'); this.dialogue = null; this.changer() }
   private feter() { const e = this.scene?.etres.get('moi'); if (e) { e.joie = true; setTimeout(() => { e.joie = false }, 1700) } }
@@ -399,6 +444,35 @@ export class Jeu {
     this.ouvrirCombat(c)
     this.diffuser(c, [])
   }
+  /** Frapper l'épouvantail : on commence tout de suite, à trois cases, en pleine forme. */
+  entrainer() {
+    if (this.combat || !this.scene) return
+    const la = this.carte.pnj.find((p) => HABITANTS[p.id].entraine)
+    if (!la) return
+    const moi = versCombat(this.h, 0)
+    moi.pv = moi.pvMax
+    const c = creer(this.carte.sol, [moi], ['mannequin'], this.h.case, (Math.random() * 2 ** 31) | 0, false)
+    const place = [...portee(la.c, 6, this.libre)].filter(([k, d]) => d === 3 && distance(k, la.c) === 3).map(([k]) => k)
+    c.gens[1].case = la.c
+    if (place.length) c.gens[0].case = place.sort((a, b) => distance(a, this.h.case) - distance(b, this.h.case))[0]
+    this.enCours = null; this.invite = false; this.moi = 1; this.entrainement = true
+    this.ouvrirCombat(c)
+    this.pret()
+  }
+  arreterEntrainement() {
+    if (!this.entrainement) return
+    this.entrainement = false; this.combat = null; this.anime = false
+    this.visee = null; this.choix = null; this.inspecte = null
+    this.installer(); this.position()
+  }
+  /** Mode tactique : le décor s'efface, il ne reste que les cases. Le choix est gardé d'un combat à l'autre. */
+  tactique = (() => { try { return localStorage.getItem('nido.ambrelune.tactique') === '1' } catch { return false } })()
+  basculerTactique() {
+    this.tactique = !this.tactique
+    try { localStorage.setItem('nido.ambrelune.tactique', this.tactique ? '1' : '0') } catch { /* sans stockage */ }
+    if (this.scene) this.scene.tactique = this.tactique
+    this.dire()
+  }
   private ouvrirCombat(c: Combat) {
     son('combat')
     this.fenetre = null; this.dialogue = null; this.boutique = null; this.atelier = null; this.voyage = false; this.grille = false; this.visee = null; this.choix = null; this.inspecte = null
@@ -412,7 +486,7 @@ export class Jeu {
   private montrer(c: Combat, neuf = false) {
     const s = this.scene
     if (!s) return
-    if (neuf) { s.viderEtres(); s.solCombat = c.sol; s.suivi = null }
+    if (neuf) { s.viderEtres(); s.solCombat = c.sol; s.tactique = this.tactique; s.suivi = null }
     for (const g of c.gens) {
       let e = s.etres.get(`c:${g.id}`)
       if (g.mort) { s.retirer(`c:${g.id}`); continue }
@@ -543,6 +617,7 @@ export class Jeu {
       if (!r) return
       this.diffuser(r.c, r.ev)
       await this.jouer(r.c, r.ev)
+      if (!this.combat) return
       this.suite()
     }).catch((e) => { console.error(e); this.anime = false; if (this.combat) this.montrer(this.combat); this.dire() })
   }
@@ -555,8 +630,9 @@ export class Jeu {
   }
   private async jouer(c: Combat, ev: Evt[]) {
     if (ev.length) { this.anime = true; this.scene!.teintes = this.scene!.teintes.filter(([n]) => n === 'glyphe'); this.dire() }
+    const libre = this.entrainement
     await this.animer(c, ev)
-    if (this.detruit) return
+    if (this.detruit || (libre && !this.entrainement)) return
     this.anime = false
     this.combat = c
     const g = this.acteur, s = this.visee && g ? sortDe(g, this.visee) : null
@@ -565,7 +641,7 @@ export class Jeu {
     if (this.inspecte !== null && c.gens.find((x) => x.id === this.inspecte)?.mort) this.inspecte = null
     this.montrer(c)
     this.dire()
-    if (c.phase === 'fin') { await attendre(650); this.conclure(c) }
+    if (c.phase === 'fin') { await attendre(650); if (this.entrainement) this.arreterEntrainement(); else this.conclure(c) }
   }
   private async animer(c: Combat, ev: Evt[]) {
     const s = this.scene!, E = (id: number) => s.etres.get(`c:${id}`)
@@ -687,8 +763,8 @@ export class Jeu {
     this.position()
   }
   private fiche(): Fiche { return { nom: this.h.nom, classe: this.h.classe, look: { ...this.h.look, porte: tenueDe(this.h) }, niveau: this.h.niveau } }
-  private position(l?: number[]) { this.reseau?.envoyer('reel', { m: 'pos', carte: this.carte.id, case: l?.length ? l[l.length - 1] : this.h.case, fiche: this.fiche(), combat: !!this.combat } satisfies Pos) }
-  private diffuser(c: Combat, ev: Evt[]) { if (!this.invite) this.reseau?.envoyer('etat', { m: 'combat', carte: this.carte.id, c: { ...c, sol: [] }, ev }) }
+  private position(l?: number[]) { this.reseau?.envoyer('reel', { m: 'pos', carte: this.carte.id, case: l?.length ? l[l.length - 1] : this.h.case, fiche: this.fiche(), combat: !!this.combat && !this.entrainement } satisfies Pos) }
+  private diffuser(c: Combat, ev: Evt[]) { if (!this.invite && !this.entrainement) this.reseau?.envoyer('etat', { m: 'combat', carte: this.carte.id, c: { ...c, sol: [] }, ev }) }
   private poserAmi() {
     const s = this.scene, a = this.ami
     if (!s || this.combat) return

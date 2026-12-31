@@ -18,7 +18,7 @@ export type Quete = {
   buts: But[]; rend: string
   gain: { xp: number; lunes: number; objets?: [string, number][] }
 }
-export type Habitant = { id: string; nom: string; role: string; salut: string[]; look: Look & { c1: string; c2: string; coiffeC?: string; chapeau?: string }; boutique?: string[]; metier?: MetierId; soigne?: boolean }
+export type Habitant = { id: string; nom: string; role: string; salut: string[]; look: Look & { c1: string; c2: string; coiffeC?: string; chapeau?: string }; boutique?: string[]; metier?: MetierId; soigne?: boolean; entraine?: boolean }
 
 const H = (id: string, nom: string, role: string, salut: string[], look: Habitant['look'], plus: Partial<Habitant> = {}): Habitant => ({ id, nom, role, salut, look, ...plus })
 export const HABITANTS: Record<string, Habitant> = Object.fromEntries([
@@ -26,6 +26,7 @@ export const HABITANTS: Record<string, Habitant> = Object.fromEntries([
   H('zelie', 'Zélie', 'Colporteuse', ['Tout doit partir ! Enfin, sauf l’étal, il est loué.', 'Un prix d’ami ? Volontiers, dès qu’on sera amis.'], { corps: 1, peau: 3, coiffe: 2, cheveux: 1, tenue: 0, c1: '#d9574a', c2: '#f3e2b0' }, { boutique: ['pain', 'tisane', 'friture', 'galette', 'elixir', 'chapeau_grelot', 'cape_grelot', 'maillet', 'arc_noisetier', 'baton_saule', 'cloche_fele', 'masse_cuivre', 'arc_cuivre', 'baton_perle', 'cloche_cuivre'] }),
   H('pistache', 'Pistache', 'Gamin du village', ['T’as vu un Toupin ? Moi j’en ai vu douze. Ou un douze fois.', 'Quand je serai grand, je serai grand.'], { corps: 0, peau: 2, coiffe: 1, cheveux: 2, tenue: 0, c1: '#6f9a3c', c2: '#f7c544' }),
   H('tilleul', 'Tilleul', 'Maître d’armes à la retraite', ['On ne frappe pas plus fort, on frappe de mieux placé.', 'Regarde tes PM avant tes pieds.'], { corps: 0, peau: 0, coiffe: 0, cheveux: 5, tenue: 0, c1: '#3f6a8a', c2: '#d9b98a' }),
+  H('mannequin', 'L’Épouvantail', 'Mannequin d’entraînement', ['… (Il a l’air prêt. Il a toujours l’air prêt.)', '… (Quelqu’un a dessiné une cible sur son ventre. Pistache, sûrement.)'], { corps: 0, peau: 0, coiffe: 0, cheveux: 0, tenue: 0, c1: '#5a3a2e', c2: '#d98a4a' }, { entraine: true }),
   H('basile', 'Basile', 'Forgeron', ['Si ça sonne, c’est cuit.', 'Le cuivre, c’est comme les gens : ça se travaille chaud.'], { corps: 0, peau: 3, coiffe: 0, cheveux: 0, tenue: 0, c1: '#5a3a2e', c2: '#d98a4a' }, { metier: 'mineur' }),
   H('perrine', 'Perrine', 'Couturière', ['Bouge pas. Voilà. Tu bougeais.', 'La peluche de Toupin, c’est chaud et ça ricane quand on la plie.'], { corps: 1, peau: 0, coiffe: 4, cheveux: 3, tenue: 0, c1: '#c06a9a', c2: '#fff3cf' }, { metier: 'tailleur' }),
   H('gaspard', 'Gaspard', 'Meunier', ['Le vent est à l’heure aujourd’hui. Ça change.', 'Le blé d’abord, le reste est du pain.'], { corps: 0, peau: 1, coiffe: 0, cheveux: 4, tenue: 0, c1: '#efe6cf', c2: '#a87646', chapeau: 'chapeau_epi' }, { metier: 'paysan' }),

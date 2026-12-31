@@ -1,6 +1,6 @@
 import * as T from 'three'
 import type { Modele } from '../allure'
-import { caseEn, CASES, HAUTEUR, HC, LARGEUR, LC, LIBRE, px, py, type Sol } from '../grille'
+import { caseEn, CASES, EAU, HAUTEUR, HC, LARGEUR, LC, LIBRE, px, py, U, V, VOISINES, type Sol } from '../grille'
 import type { Carte } from '../monde'
 import { AMBIANCE } from '../rendu3d/forge'
 import type { Pantin, Pose3D } from '../rendu3d/pantin'
@@ -61,6 +61,13 @@ export class Scene {
   solCombat: Sol[] | null = null
   /** Récoltes prêtes ? */
   pret: (id: string) => boolean = () => true
+  /** En combat : décor effacé, cases nettes. */
+  tactique = false
+  private plan: { g: T.Group; sol: Sol[] } | null = null
+  private brume = new T.Color('#1b1128')
+  /** Route de la boussole, posée par le jeu. */
+  route: number[] | null = null
+  but: number | null = null
   suivi: string | null = null
   survol = -1
   auToucher: (a: Appui) => void = () => {}
@@ -113,6 +120,7 @@ export class Scene {
     this.obs.disconnect()
     this.toile.removeEventListener('wheel', this.molette)
     this.toile.width = this.toile.height = 1
+    this.tactique = false; if (this.terrain) this.epurer()
     this.terrain?.vider()
     this.encre?.vider(); this.R.dispose(); this.R.forceContextLoss()
     this.fond.remove()
@@ -171,7 +179,7 @@ export class Scene {
     this.monde3.add(this.terrain.groupe)
     const k = this.terrain.climat
     this.lampes.soleil.color.set(k.soleil); this.lampes.soleil.intensity = k.force; this.lampes.ciel.color.set(k.ciel); this.lampes.ciel.groundColor.set(k.bas)
-    this.monde3.background = new T.Color(k.brume)
+    this.brume = new T.Color(k.brume); this.monde3.background = this.brume
     this.figer = 0; this.mesure = 0; this.lentes = 0
   }
 
@@ -325,12 +333,13 @@ export class Scene {
     this.effets = this.effets.filter((e) => t < e.t0 + e.duree)
     const fx = (dessus: boolean) => { for (const e of this.effets) if (!!e.dessus === dessus && t >= e.t0) { x.save(); e.dessine(x, (t - e.t0) / e.duree, t); x.restore() } }
     fx(false)
+    this.jalons(x, t)
     const etres = [...this.etres.values()]
     fx(true)
     for (const e of etres) this.etiquette(x, e, t)
     // Des poussières d'ambre flottent partout : c'est la lune qui s'émiette.
     const air = '#ffcf7a'
-    for (const p of this.poussieres) {
+    if (!this.plan) for (const p of this.poussieres) {
       const a = (p.a + t * 0.008 * p.v + Math.sin(t / 1700 + p.s) * 22 + LARGEUR) % LARGEUR, b = (((p.b - t * 0.012 * p.v) % HAUTEUR) + HAUTEUR) % HAUTEUR
       x.globalAlpha = 0.3 + Math.sin(t / 620 + p.s * 1.7) * 0.26; x.fillStyle = air; x.beginPath(); x.arc(a, b, 1.6 + (p.s % 3) * 0.7, 0, 7); x.fill()
     }
@@ -344,6 +353,7 @@ export class Scene {
     k.position.set(m.x + 0.612 * 60, 0.5 * 60, m.z + 0.612 * 60); k.lookAt(m.x, 0, m.z); k.updateProjectionMatrix()
     AMBIANCE.temps.value = s
     this.terrain!.animer(s); this.terrain!.recoltes(this.pret)
+    this.epurer()
     this.quadriller(t)
     for (const q of this.etres.values()) this.incarner(q, t)
     // Un grand décor devient transparent quand quelqu'un passe derrière.
@@ -352,6 +362,34 @@ export class Scene {
     // Les ombres du décor ne bougent pas : on ne les recalcule qu'en haute qualité, où les personnages en ont aussi.
     if (this.R.shadowMap.enabled && (this.figer < 3 || this.qualite === 'haute')) { this.figer++; this.R.shadowMap.needsUpdate = true }
     if (this.encre) this.encre.rendre(this.R, this.monde3, k); else this.R.render(this.monde3, k)
+  }
+  /** Mode tactique : pierres claires pour marcher, blocs hauts pour ce qui cache la vue, creux bleus pour ce qui n'arrête que les pas. */
+  private epurer() {
+    const voulu = this.tactique && this.solCombat ? this.solCombat : null
+    if (voulu === (this.plan?.sol ?? null)) return
+    if (this.plan) { this.monde3.remove(this.plan.g); this.plan.g.traverse((o) => { if (o instanceof T.InstancedMesh) { o.geometry.dispose(); (o.material as T.Material).dispose(); o.dispose() } }); this.plan = null }
+    this.terrain!.groupe.visible = !voulu; this.figer = 0
+    this.monde3.background = voulu ? new T.Color('#2a2140') : this.brume
+    this.dalles.material = Object.assign(this.dalles.material as T.MeshBasicMaterial, { opacity: voulu ? 0.86 : 0.34 })
+    if (!voulu) return
+    const g = new T.Group(), lots: [number[], T.BufferGeometry, number, (k: number) => string][] = [
+      [[], new T.BoxGeometry(0.96, 0.1, 0.96), 0, (k) => ((U[k] + V[k]) & 1 ? '#d9d2e6' : '#c9c0da')],
+      [[], new T.BoxGeometry(0.9, 0.62, 0.9), 0.3, () => '#7a5a86'],
+      [[], new T.BoxGeometry(0.96, 0.06, 0.96), -0.12, () => '#3f6f9e'],
+    ]
+    for (let k = 0; k < CASES; k++) { if (voulu[k] === LIBRE) lots[0][0].push(k); else if (VOISINES[k].some((v) => voulu[v] === LIBRE)) lots[voulu[k] === EAU ? 2 : 1][0].push(k) }
+    const m = new T.Matrix4()
+    for (const [l, geo, y, teinte] of lots) {
+      // Le dessus reste franc, les côtés plus sombres : le relief se lit sans lumière.
+      const n = geo.attributes.normal, c = new Float32Array(n.count * 3)
+      for (let i = 0; i < n.count; i++) c.fill(n.getY(i) > 0.5 ? 1 : n.getX(i) > 0.5 ? 0.62 : 0.45, i * 3, i * 3 + 3)
+      geo.setAttribute('color', new T.BufferAttribute(c, 3))
+      const M = new T.InstancedMesh(geo, new T.MeshBasicMaterial({ vertexColors: true, toneMapped: false }), Math.max(1, l.length))
+      M.count = l.length; M.frustumCulled = false
+      l.forEach((k, i) => { const q = versMonde(px(k), py(k)); m.makeTranslation(q.x, y, q.z); M.setMatrixAt(i, m); M.setColorAt(i, new T.Color(teinte(k))) })
+      g.add(M)
+    }
+    this.monde3.add(g); this.plan = { g, sol: voulu }
   }
   private quadriller(t: number) {
     const m = new T.Matrix4(), c = new T.Color()
@@ -364,6 +402,7 @@ export class Scene {
       for (let k = 0; k < CASES && n < max; k++) if (this.solCombat[k] === LIBRE && !teint.has(k)) case_(k, 0.085, '#fff2d6', 0.3, false)
       this.teintes.forEach(([nom, l], i) => { for (const k of l) if (n < max) case_(k, 0.09 + i * 0.006, COULEURS[nom][0], nom === 'glyphe' ? 0.9 + Math.sin(t / 260) * 0.2 : 0.6 + COULEURS[nom][1] * 0.7, true) })
     }
+    if (this.plan) for (const e of this.etres.values()) if (e.vie && n < max && !this.teintes.some(([nom, l]) => nom === 'zone' && l.includes(caseEn(e.x, e.y)))) case_(caseEn(e.x, e.y), 0.125, e.vie.camp ? '#e2503a' : e.vie.moi ? '#ffb52e' : '#3f8fe0', 1, true)
     if (this.survol >= 0 && this.carte!.sol[this.survol] === LIBRE) case_(this.survol, 0.13, '#fff4d8', 1, false)
     for (const [q, k] of [[this.dalles, p], [this.cadres, n]] as const) { q.count = k; q.instanceMatrix.needsUpdate = true; if (q.instanceColor) q.instanceColor.needsUpdate = true }
   }
@@ -419,6 +458,25 @@ export class Scene {
       halo(x, e.x, Y, 24, '#ffcf5e', 0.55)
       x.font = '900 32px "Baloo 2", ui-rounded, system-ui, sans-serif'; x.textAlign = 'center'; x.lineJoin = 'round'; x.strokeStyle = ENCRE; x.lineWidth = 7; x.strokeText(e.marque, e.x, Y + 10); x.fillStyle = e.marque === '…' ? '#e6ddc8' : '#ffcf5e'; x.fillText(e.marque, e.x, Y + 10)
     }
+  }
+  /** La route de la boussole : des éclats d'ambre qui filent vers l'étape, et une flèche au bout. */
+  private jalons(x: Ctx, t: number) {
+    if (this.solCombat || this.but === null) return
+    const l = this.route ?? []
+    for (let i = 0; i < l.length; i++) {
+      const X = px(l[i]), Y = py(l[i]), v = Math.max(0, Math.sin(t / 190 - i * 0.75)), r = 4.5 + v * 3
+      x.globalAlpha = 0.65 + v * 0.35; x.beginPath(); x.moveTo(X, Y - r); x.lineTo(X + r * 1.7, Y); x.lineTo(X, Y + r); x.lineTo(X - r * 1.7, Y); x.closePath()
+      x.lineJoin = 'round'; x.strokeStyle = ENCRE; x.lineWidth = 4; x.stroke(); x.fillStyle = v > 0.6 ? '#fff0b8' : '#ffb63c'; x.fill()
+    }
+    const X = Math.max(26, Math.min(LARGEUR - 26, px(this.but))), Y = Math.max(60, py(this.but)), b = Math.abs(Math.sin(t / 260)) * 8
+    x.globalAlpha = 0.9; x.strokeStyle = '#ffc84a'; x.lineWidth = 4; x.beginPath(); x.ellipse(X, Y, 30 + b * 0.5, 15 + b * 0.25, 0, 0, 7); x.stroke()
+    // Au-dessus de quelqu'un, son « ! » ou son « ? » suffit déjà.
+    if (![...this.etres.values()].some((e) => e.marque && Math.hypot(e.x - px(this.but!), e.y - py(this.but!)) < 30)) {
+      const y = Y - (this.route && !this.route.includes(this.but) ? 104 : 26) - b
+      x.globalAlpha = 1; x.beginPath(); x.moveTo(X - 9, y - 30); x.lineTo(X + 9, y - 30); x.lineTo(X + 9, y - 16); x.lineTo(X + 20, y - 16); x.lineTo(X, y + 4); x.lineTo(X - 20, y - 16); x.lineTo(X - 9, y - 16); x.closePath()
+      x.lineJoin = 'round'; x.strokeStyle = ENCRE; x.lineWidth = 7; x.stroke(); x.fillStyle = '#ffc23c'; x.fill()
+    }
+    x.globalAlpha = 1
   }
   /** Un chemin montré au sol. */
   repere(k: number) { this.effet(520, (x, q) => { x.globalAlpha = 1 - q; x.beginPath(); x.ellipse(px(k), py(k), 10 + q * 22, 5 + q * 11, 0, 0, 7); x.strokeStyle = '#fff3cf'; x.lineWidth = 3; x.beginPath(); x.ellipse(px(k), py(k), 10 + q * 22, 5 + q * 11, 0, 0, 7); x.stroke() }, false) }

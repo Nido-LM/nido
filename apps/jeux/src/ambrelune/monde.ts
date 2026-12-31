@@ -44,7 +44,7 @@ const PLANS: Plan[] = [
   {
     id: 'village', nom: 'Place du Berceau', theme: 'village', x: 0, y: 0, niveau: 'Village', phare: [6, 10], centre: [6, 15],
     pose: [['maison', 2, 6, 'rouge'], ['maison', 10, 5, 'bleu'], ['maison', 11, 18, 'vert'], ['maison', 2, 21, 'jaune'], ['puits', 9, 13], ['etal', 3, 13], ['lampion', 5, 18], ['lampion', 9, 20], ['lampion', 4, 9], ['tonneau', 4, 23], ['charrette', 9, 23]],
-    pnj: [['loupiote', 7, 12], ['zelie', 3, 15], ['pistache', 8, 19]], seme: { fleurs: 16, buisson: 5, herbes: 14, arbre: 4 },
+    pnj: [['loupiote', 7, 12], ['zelie', 3, 15], ['pistache', 8, 19], ['mannequin', 5, 22]], seme: { fleurs: 16, buisson: 5, herbes: 14, arbre: 4 },
   },
   {
     id: 'ateliers', nom: 'Rue des Ateliers', theme: 'village', x: 1, y: 0, niveau: 'Village',

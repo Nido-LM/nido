@@ -269,7 +269,8 @@ Détail et limites des marques : [Nido Connect](apps/connect/README.md).
 - **Tarot** contre l’ordinateur, à 3, 4 ou 5 joueurs : règles adaptées, quatre forces, table en paysage, points de
   chaque camp, 30 secondes pour jouer (réglable), adversaires inventés tirés au sort.
 - **Ambrelune**, un jeu de rôle original en 3D : combats au tour par tour sur une grille, quatre classes, quêtes, butin, métiers
-  et un donjon, seul ou à deux. Le personnage suit le compte.
+  et un donjon, seul ou à deux. Une boussole montre la route des quêtes, un épouvantail sert à essayer ses attaques, un mode
+  tactique épure la carte en combat. Le personnage suit le compte.
 - **Jeux favoris** en haut de l’accueil, choisis avec le « + » vert.
 - **Notre nid** : un jeu de vie à deux. Chacun crée son personnage, puis on s’occupe de ses besoins, de son métier, de la
   maison à construire et à meubler, de la famille. Un seul foyer, sauvegardé, qui vieillit et garde ses souvenirs. On peut
@@ -392,8 +393,8 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Nido Connect](docs/taches/connect.md) | · | 1 | 6 | 7 |
 | [Nido Drive (les fichiers sur la tour)](docs/taches/drive.md) | · | 1 | 6 | · |
 | [Nido IA (discuter avec des agents qui se relaient)](docs/taches/ia.md) | · | 3 | 5 | · |
-| [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 2 | 7 | 16 |
-| **Total** | **0** | **9** | **84** | **125** |
+| [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 1 | 7 | 17 |
+| **Total** | **0** | **8** | **84** | **126** |
 
 ### 🔨 En cours
 
@@ -435,11 +436,10 @@ _Rien pour l’instant._
 
 **Nido Jeux (jeux à deux)**
 
-- **Ambrelune, jeu de rôle tactique original** : zone de départ de 16 cartes en 3D, quatre classes, quêtes, butin, métiers,
-  donjon de quatre salles, seul ou à deux, mode admin vérifié par le serveur. Avant la fusion : appliquer la migration
-  `20261231160000_jeux_ambrelune`.
-- **Tarot, trois règles de Max** : avec le 21 et la main, on chasse le Petit ; en défense, on n'ouvre pas une couleur par
-  son roi (sauf seul ou à deux cartes) et on n'entame pas atout à l'aveugle.
+- **Ambrelune, jeu de rôle tactique original** (PR 103, demande de Max le 31/12) : zone de départ de 16 cartes en 3D au style
+  dessin animé, quatre classes, quêtes avec boussole, butin, métiers, donjon de quatre salles, seul ou à deux, épouvantail
+  d'entraînement, mode tactique en combat, mode admin vérifié par le serveur. Les personnages passent du téléphone au compte
+  dès que la migration `20261231160000_jeux_ambrelune` est appliquée.
 
 ### 📋 À faire
 

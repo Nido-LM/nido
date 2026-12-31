@@ -2,7 +2,7 @@
 --   * le navigateur joue et range ici l'état ; le serveur n'accepte qu'une SUITE DIRECTE de ce qu'il a (p_bases),
 --     deux appareils ne peuvent donc pas s'écraser ;
 --   * le mode admin (caractéristiques modifiées à la main) est refusé à qui n'est pas admin de Nido,
---     et un personnage passé par là reste marqué ;
+--     et un personnage passé par là reste marqué. Porte refermée, il peut continuer à jouer sans rien changer ;
 --   * l'API ne fait que lire : l'écriture passe par une fonction security definer.
 -- Le contenu d'un personnage vient du navigateur : il ne donne ni droit ni trophée.
 create table public.jeux_heros (
@@ -40,11 +40,12 @@ begin
     raise exception 'personnage illisible';
   end if;
   triche := coalesce(jsonb_typeof(p_etat -> 'admin'), 'null') <> 'null';
-  if triche and not public.portail_is_admin() then raise exception 'réservé aux admins'; end if;
   -- Une écriture à la fois par personne, y compris pour la toute première.
   perform pg_advisory_xact_lock(hashtextextended('ambre:' || moi::text, 0));
   select * into h from public.jeux_heros where user_id = moi and place = p_place;
-  if not found then
+  -- Modifier demande la porte admin ouverte ; continuer à jouer un personnage déjà modifié, non.
+  if triche and (h.etat -> 'admin') is distinct from (p_etat -> 'admin') and not public.portail_is_admin() then raise exception 'réservé aux admins'; end if;
+  if h.user_id is null then
     if coalesce(cardinality(p_bases), 0) > 0 then return false; end if; -- effacé depuis un autre appareil
     insert into public.jeux_heros (user_id, place, etat, version, admin) values (moi, p_place, p_etat, p_version, triche);
     return true;

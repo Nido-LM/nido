@@ -18,6 +18,21 @@ type Plan = (os: Os, r: T.Group) => { vol?: number; saute?: boolean; tourne?: bo
 const patte = (corps: T.Object3D, os: Os, i: number, x: number, y: number, z: number, h: number, e: number, c: string, pied: string, l = 1.5) => membre(corps, `p${i}`, os, [x, y, z], (f) => { f.pose(tube([[0, 0.03, 0], [0, -h * 0.55, 0.012], [0, -h, 0]], (k) => e * (1 - k * 0.3), 7), c); f.pose(boule(e * 1.15, 8), pied, { p: [0, -h, e * 0.5], s: [1, 0.62, l] }) })
 
 const BETES: Record<string, Plan> = {
+  /** L'Épouvantail : un sac de grain planté sur un piquet, une cible peinte sur le ventre, une marmite en guise de casque. */
+  mannequin(os, r) {
+    membre(r, 'pied', os, [0, 0, 0], (f) => { f.pose(rouleau(0.05, 0.065, 0.6, 8), '#8a5a38', { p: [0, 0.3, 0] }); for (const a of [0, 1.571]) f.pose(boite(0.62, 0.08, 0.1, 0.02), '#7a4c30', { p: [0, 0.05, 0], r: [0, a + 0.785, 0] }) })
+    const c = membre(r, 'corps', os, [0, 0.78, 0], (f) => {
+      f.pose(tournee([[0.02, -0.34], [0.2, -0.32], [0.29, -0.12], [0.27, 0.12], [0.17, 0.3], [0.06, 0.35]], 16), '#d9b676', {}, { bosse: 0.02 }); f.pose(new T.TorusGeometry(0.285, 0.022, 6, 22), '#8a5a38', { p: [0, -0.1, 0], r: [1.571, 0, 0] })
+      for (const [q, col] of [[0.17, '#d9452f'], [0.115, '#fff0cc'], [0.055, '#d9452f']] as const) f.pose(rouleau(q, q, 0.03, 18), col, { p: [0, 0.0, 0.265 + (0.18 - q) * 0.14], r: [1.571, 0, 0] }, net)
+      f.pose(rouleau(0.035, 0.035, 1.05, 7), '#8a5a38', { p: [0, 0.2, 0], r: [0, 0, 1.571] })
+      for (const s of [-1, 1]) { f.pose(boule(0.1, 9), '#d9b676', { p: [s * 0.5, 0.2, 0], s: [1.1, 0.9, 0.9] }); for (let i = 0; i < 5; i++) f.pose(cone(0.02, 0.17, 4), '#f0cf6a', { p: [s * 0.63, 0.2 + (i - 2) * 0.03, (i % 2) * 0.04 - 0.02], r: [0, 0, -s * (1.571 + (i - 2) * 0.25)] }) }
+    })
+    membre(c, 'tete', os, [0, 0.5, 0], (f) => {
+      f.pose(boule(0.2, 14), '#ecd29a', { s: [1, 0.95, 0.95] }, { bosse: 0.015 }); for (const s of [-1, 1]) for (const a of [0.785, -0.785]) f.pose(boite(0.09, 0.02, 0.02, 0.004), '#4a2a20', { p: [s * 0.075, 0.0, 0.185], r: [0, 0, a] }, net)
+      f.pose(tube([[-0.09, -0.09, 0.17], [-0.03, -0.075, 0.19], [0.03, -0.095, 0.19], [0.09, -0.08, 0.17]], () => 0.01, 5), '#4a2a20'); f.pose(tournee([[0.215, 0.05], [0.23, 0.07], [0.225, 0.2], [0.15, 0.27], [0.01, 0.28]], 16), '#7a8698', { r: [0, 0, 0.1] }); f.pose(rouleau(0.022, 0.022, 0.24, 6), '#5a6478', { p: [0.32, 0.12, 0], r: [0, 0, 1.45] })
+    })
+    return { lent: 0.6 }
+  },
   /** Toupin : une touffe rousse montée sur un pied de toupie, sanglée de cuir. */
   toupin(os, r) {
     const c = membre(r, 'corps', os, [0, 0.52, 0], (f) => {

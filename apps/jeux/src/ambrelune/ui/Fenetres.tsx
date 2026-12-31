@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { allure, allurePnj } from '../allure'
-import { ameliorer, CARAC, combien, enlever, fixerNiveau, niveauMetier, NIVEAU_MAX, panoplies, places, porter, portees, prixVente, redistribuer, seuilMetier, sortsConnus, stats, tenueDe, xpPour, type Piece } from '../heros'
+import { ameliorer, CARAC, combien, enlever, niveauMetier, NIVEAU_MAX, panoplies, places, porter, portees, prixVente, redistribuer, seuilMetier, sortsConnus, stats, tenueDe, xpPour, type Piece } from '../heros'
 import type { Fenetre, Jeu } from '../jeu'
 import { CARTES, niveauGroupe } from '../monde'
 import { MONSTRE, MONSTRES } from '../monstres'
@@ -9,18 +9,20 @@ import { cible, HABITANTS, QUETE, texteBut, type Quete } from '../quetes'
 import { auGrade, CLASSE, COULEUR_ELT, coutGrade, GRADE_MAX, NOMS, type Cle } from '../sorts'
 import { lignes, portee, regles, texteEffet } from '../textes'
 import { BoutonMusique, BoutonSon } from '../../ecrans/BoutonsSon'
+import { Admin } from './Admin'
+import { Dessin } from './icones'
 import { Barre, IconeObjet, IconeSort, Lunes, Panneau, Portrait } from './outils'
 
 type P = { j: Jeu }
-export type Options = { admin: boolean; qualite: string; setQualite: (q: string) => void; quitter: () => void; enLigne: boolean }
+export type Options = { admin: boolean; porteFermee: boolean; qualite: string; setQualite: (q: string) => void; quitter: () => void; enLigne: boolean }
 /** Les quatre fenêtres de tous les jours, puis celles rangées sous « Plus ». Le personnage s'ouvre par son portrait. */
 export const MENU: [Fenetre, string][] = [['sac', 'Sac'], ['sorts', 'Sorts'], ['quetes', 'Quêtes'], ['carte', 'Carte']]
+export const ADMIN: [Fenetre, string] = ['admin', 'Admin']
 export const AUTRES: [Fenetre, string][] = [['perso', 'Personnage'], ['metiers', 'Métiers'], ['betes', 'Créatures'], ['reglages', 'Réglages']]
 
-function Perso({ j, admin }: P & { admin: boolean }) {
+function Perso({ j }: P) {
   const h = j.h, s = stats(h), c = CLASSE[h.classe]
   const plus = (k: (typeof CARAC)[number], n: number) => { const q = Math.min(n, h.points); if (!q) return; h.carac[k] += q; h.points -= q; j.modifie('equiper') }
-  const regler = (k: Cle, v: number) => { h.admin = { ...h.admin, [k]: (h.admin?.[k] ?? 0) + v }; h.pv = k === 'vie' ? stats(h).vie! : Math.min(h.pv, stats(h).vie!); j.modifie() }
   return (
     <div className="am-deux">
       <div className="am-pose"><Portrait m={{ g: 'perso', a: allure(h.classe, { ...h.look, porte: tenueDe(h) }) }} cadre="pied" t={190} /><strong>{h.nom}</strong><span>{c.nom}, niveau {h.niveau}{h.admin ? ' · admin' : ''}</span><Barre v={h.xp} max={h.niveau >= NIVEAU_MAX ? 1 : xpPour(h.niveau)} c="#e8a23a" texte={h.niveau >= NIVEAU_MAX ? 'Niveau maximum' : `${h.xp} / ${xpPour(h.niveau)} XP`} /></div>
@@ -33,17 +35,6 @@ function Perso({ j, admin }: P & { admin: boolean }) {
         <ul className="am-stats">{(['pa', 'pm', 'ini', 'crit', 'degats', 'soin', 'portee', 'butin', 'tacle', 'fuite', 'rterre', 'rfeu', 'reau', 'rair'] as Cle[]).map((k) => <li key={k}>{NOMS[k]} <b>{s[k] ?? 0}</b></li>)}</ul>
         {panoplies(h).map((p) => <p key={p.id} className="am-panoplie"><b>{p.nom} ({p.n})</b> {p.bonus ? lignes(p.bonus).join(', ') : 'encore un objet pour le premier bonus'}</p>)}
         {h.niveau > 1 && <button type="button" className="am-btn" onClick={() => { redistribuer(h); j.modifie('magie') }}>Tout redistribuer (gratuit)</button>}
-        {admin && (
-          <details className="am-admin"><summary>Mode admin</summary>
-            <p className="am-doux">Tu modifies ce personnage comme tu veux. Il restera marqué « admin ».</p>
-            <ul className="am-carac">
-              <li><span>Niveau</span><b>{h.niveau}</b><button type="button" onClick={() => { h.admin ??= {}; fixerNiveau(h, Math.max(1, h.niveau - 1)); j.modifie() }}>−1</button><button type="button" onClick={() => { h.admin ??= {}; fixerNiveau(h, h.niveau + 1); j.modifie() }}>+1</button></li>
-              <li><span>Lunes</span><b>{h.lunes}</b><button type="button" onClick={() => { h.admin ??= {}; h.lunes += 100; j.modifie('piece') }}>+100</button></li>
-              {(Object.keys(NOMS) as Cle[]).map((k) => { const n = ['pa', 'pm', 'portee', 'invoc'].includes(k) ? 1 : 10; return <li key={k}><span>{NOMS[k]}</span><b>{s[k] ?? 0}</b><button type="button" onClick={() => regler(k, -n)}>−{n}</button><button type="button" onClick={() => regler(k, n)}>+{n}</button></li> })}
-            </ul>
-            {h.admin && <button type="button" className="am-btn" onClick={() => { h.admin = {}; j.modifie() }}>Remettre les bonus à zéro</button>}
-          </details>
-        )}
       </div>
     </div>
   )
@@ -82,10 +73,10 @@ function Sac({ j }: P) {
 
 function Sorts({ j }: P) {
   const h = j.h, c = CLASSE[h.classe], [id, setId] = useState(c.sorts[0].id)
-  const base = c.sorts.find((s) => s.id === id)!, g = h.grades[id] ?? 1, s = auGrade(base, g), su = auGrade(base, g + 1), connu = base.niveau <= h.niveau
+  const base = c.sorts.find((s) => s.id === id)!, g = h.grades[id] ?? 1, s = auGrade(base, g), su = auGrade(base, g + 1), connu = sortsConnus(h).includes(base)
   return (
     <div className="am-deux">
-      <ul className="am-liste">{c.sorts.map((x) => <li key={x.id}><button type="button" className={`${id === x.id ? 'on' : ''}${x.niveau > h.niveau ? ' ferme' : ''}`} onClick={() => setId(x.id)}><IconeSort s={x.id} t={36} /><span>{x.nom}<small>{x.niveau > h.niveau ? `Au niveau ${x.niveau}` : `Grade ${h.grades[x.id] ?? 1}`}</small></span></button></li>)}</ul>
+      <ul className="am-liste">{c.sorts.map((x) => <li key={x.id}><button type="button" className={`${id === x.id ? 'on' : ''}${sortsConnus(h).includes(x) ? '' : ' ferme'}`} onClick={() => setId(x.id)}><IconeSort s={x.id} t={36} /><span>{x.nom}<small>{!sortsConnus(h).includes(x) ? `Au niveau ${x.niveau}` : `Grade ${h.grades[x.id] ?? 1}`}</small></span></button></li>)}</ul>
       <article className="am-fiche">
         <h3>{s.nom}</h3><p className="am-doux">{s.desc}</p>
         <p><b>{s.pa} PA</b> · {portee(s)}</p>
@@ -97,11 +88,13 @@ function Sorts({ j }: P) {
     </div>
   )
 }
+/** Le bouton boussole : montre la route vers la prochaine étape de cette quête. */
+export const Boussole = ({ j, q, nom }: P & { q: Quete; nom?: boolean }) => { const on = j.h.guide === q.id; return <button type="button" className={`am-boussole${on ? ' on' : ''}`} aria-pressed={on} aria-label={on ? 'Arrêter de montrer la route' : 'Montrer la route'} onClick={() => j.suivre(q.id)}><Dessin d="boussole" t={34} />{nom && <span>{on ? 'Route affichée' : 'Montrer la route'}</span>}</button> }
 export const Buts = ({ j, q }: P & { q: Quete }) => <ul className="am-buts">{q.buts.map((b, i) => { const n = j.h.quetes[q.id] ? j.fait(q, i) : 0, t = cible(b); return <li key={i} className={n >= t ? 'ok' : ''}>{texteBut(b)}{t > 1 ? ` (${n}/${t})` : ''}</li> })}</ul>
 const Gain = ({ q }: { q: Quete }) => <p className="am-gain">{q.gain.xp} XP · <Lunes n={q.gain.lunes} />{q.gain.objets?.map(([o, n]) => <span key={o}><IconeObjet o={o} t={26} /> {n > 1 ? `${n} ` : ''}{OBJET[o].nom}</span>)}</p>
 function Quetes({ j }: P) {
   const l = Object.keys(j.h.quetes).map((id) => QUETE[id])
-  return <>{!l.length && <p className="am-doux">Aucune quête en cours. Cherche les habitants avec un « ! ».</p>}{l.map((q) => <article key={q.id} className="am-fiche"><h3>{q.nom}</h3><p className="am-doux">{q.pendant}</p><Buts j={j} q={q} />{j.finie(q) && <p><b>À rendre à {HABITANTS[q.rend].nom}</b></p>}<Gain q={q} /></article>)}{!!j.h.finies.length && <p className="am-doux">Terminées : {j.h.finies.map((x) => QUETE[x]?.nom).filter(Boolean).join(', ')}</p>}</>
+  return <>{!l.length && <p className="am-doux">Aucune quête en cours. Cherche les habitants avec un « ! ».</p>}{l.map((q) => <article key={q.id} className="am-fiche"><h3>{q.nom}</h3><Boussole j={j} q={q} nom />{j.h.guide === q.id && j.boussole && <p><b>{j.boussole.texte}.</b> {j.boussole.route}</p>}<p className="am-doux">{q.pendant}</p><Buts j={j} q={q} />{j.finie(q) && <p><b>À rendre à {HABITANTS[q.rend].nom}</b></p>}<Gain q={q} /></article>)}{!!j.h.finies.length && <p className="am-doux">Terminées : {j.h.finies.map((x) => QUETE[x]?.nom).filter(Boolean).join(', ')}</p>}</>
 }
 function Metiers({ j, ici }: P & { ici?: MetierId }) {
   const h = j.h, [m, setM] = useState<MetierId>(ici ?? 'bucheron'), n = niveauMetier(h.metiers[m]), xp = h.metiers[m] ?? 0
@@ -129,7 +122,7 @@ function Plan({ j, voyage }: P & { voyage?: boolean }) {
   )
 }
 function Betes({ j }: P) {
-  return <div className="am-betes">{MONSTRES.map((m) => { const n = j.h.tues[m.id] ?? 0; return <article key={m.id} className={n ? '' : 'cache'}><Portrait m={{ g: 'bete', id: m.id }} t={72} /><div><b>{n ? m.nom : '???'}</b> <small>niv. {m.niveau}{n ? ` · ${n} vaincu${n > 1 ? 's' : ''}` : ''}</small>{n > 0 && <><p>{m.desc}</p>{m.butin.length > 0 && <p className="am-doux">Butin : {m.butin.map(([o, p]) => `${OBJET[o].nom} ${p} %`).join(', ')}</p>}</>}</div></article> })}</div>
+  return <div className="am-betes">{MONSTRES.filter((m) => !m.mannequin).map((m) => { const n = j.h.tues[m.id] ?? 0; return <article key={m.id} className={n ? '' : 'cache'}><Portrait m={{ g: 'bete', id: m.id }} t={72} /><div><b>{n ? m.nom : '???'}</b> <small>niv. {m.niveau}{n ? ` · ${n} vaincu${n > 1 ? 's' : ''}` : ''}</small>{n > 0 && <><p>{m.desc}</p>{m.butin.length > 0 && <p className="am-doux">Butin : {m.butin.map(([o, p]) => `${OBJET[o].nom} ${p} %`).join(', ')}</p>}</>}</div></article> })}</div>
 }
 function Boutique({ j }: P) {
   const h = j.h, v = HABITANTS[j.boutique!], mises = portees(h)
@@ -151,6 +144,7 @@ function Reglages({ o }: { o: Options }) {
       <p className="am-doux">Si l’image saccade, choisis « Légère ».</p>
       <h3>Son</h3><p className="am-sons"><BoutonSon /> <BoutonMusique /></p>
       <h3>Sauvegarde</h3><p className="am-doux">{o.enLigne ? 'Automatique, sur ton compte Nido : tu retrouves ton personnage sur tous tes appareils.' : 'Automatique, sur cet appareil seulement.'}</p>
+      {o.porteFermee && <p className="am-doux">Mode admin : ouvre d’abord Nido avec ta double vérification, puis relance le jeu.</p>}
       <button type="button" className="am-btn" onClick={o.quitter}>Changer de personnage</button>
     </>
   )
@@ -163,13 +157,14 @@ export function Fenetres({ j, o }: P & { o: Options }) {
     const d = j.dialogue, v = HABITANTS[d.a], q = d.quete
     return (
       <section className="am-parle" role="dialog" aria-label={v.nom}>
-        <Portrait m={{ g: 'perso', a: allurePnj(d.a) }} t={118} />
+        <Portrait m={v.entraine ? { g: 'bete', id: 'mannequin' } : { g: 'perso', a: allurePnj(d.a) }} t={118} />
         <div><h3>{v.nom} <small>{v.role}</small></h3><p>{d.texte}</p>
           {q && <><p><b>{q.nom}</b></p><Buts j={j} q={q} />{d.genre !== 'encours' && <Gain q={q} />}</>}
           <p className="am-choix">
             {d.genre === 'propose' && <button type="button" className="am-or" onClick={() => j.accepter()}>J’accepte</button>}
             {d.genre === 'rend' && <button type="button" className="am-or" onClick={() => j.rendre()}>Terminer la quête</button>}
             {v.boutique && <button type="button" className="am-btn" onClick={() => { j.dialogue = null; j.boutique = d.a; j.dire() }}>Acheter ou vendre</button>}
+            {v.entraine && <button type="button" className="am-or" onClick={() => j.entrainer()}>M’entraîner</button>}
             {v.soigne && <button type="button" className="am-btn" onClick={() => j.soigner()}>Me soigner</button>}
             <button type="button" className="am-btn" onClick={fermer}>{d.genre === 'propose' ? 'Plus tard' : 'Au revoir'}</button>
           </p>
@@ -185,11 +180,11 @@ export function Fenetres({ j, o }: P & { o: Options }) {
     const n = combien(j.h, 'cle_terrier')
     return <section className="am-pop" role="dialog" aria-label="Le Terrier"><h3>La grille du Terrier</h3><p>Quatre salles, et quelqu’un qui ronfle au fond. Il faut une clé : tu en as {n}.</p><p className="am-doux">Elle se fabrique à la forge (mineur niveau 3). Conseillé : niveau 12 ou 13.</p><p className="am-choix"><button type="button" className="am-or" disabled={!n} onClick={() => void j.entrerTerrier()}>Entrer</button><button type="button" className="am-btn" onClick={fermer}>Pas maintenant</button></p></section>
   }
-  const F: Record<Fenetre, ReactNode> = { perso: <Perso j={j} admin={o.admin} />, sac: <Sac j={j} />, sorts: <Sorts j={j} />, quetes: <Quetes j={j} />, metiers: <Metiers j={j} />, carte: <Plan j={j} />, betes: <Betes j={j} />, reglages: <Reglages o={o} /> }
+  const F: Record<Fenetre, ReactNode> = { perso: <Perso j={j} />, sac: <Sac j={j} />, sorts: <Sorts j={j} />, quetes: <Quetes j={j} />, metiers: <Metiers j={j} />, carte: <Plan j={j} />, betes: <Betes j={j} />, reglages: <Reglages o={o} />, admin: o.admin ? <Admin j={j} /> : null }
   if (j.boutique) return <Panneau titre="Le marché" fermer={fermer}><Boutique j={j} /></Panneau>
   if (j.atelier) return <Panneau titre={METIERS[j.atelier].atelier} fermer={fermer}><Metiers key={j.atelier} j={j} ici={j.atelier} /></Panneau>
   if (j.voyage) return <Panneau titre="Le phare" fermer={fermer}><Plan j={j} voyage /></Panneau>
-  if (j.fenetre) return <Panneau titre={[...MENU, ...AUTRES].find((m) => m[0] === j.fenetre)![1]} fermer={fermer}>{F[j.fenetre]}</Panneau>
+  if (j.fenetre) return <Panneau titre={[...MENU, ...AUTRES, ADMIN].find((m) => m[0] === j.fenetre)![1]} fermer={fermer}>{F[j.fenetre]}</Panneau>
   return null
 }
 

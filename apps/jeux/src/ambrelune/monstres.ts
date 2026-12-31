@@ -3,7 +3,7 @@ import type { Stats } from './sorts'
 /** `loin` : préfère garder ses distances. `butin` : [objet, chance de base en %]. */
 export type Monstre = {
   id: string; nom: string; desc: string; niveau: number; vie: number; pa: number; pm: number; stats: Stats; sorts: string[]
-  xp: number; lunes: [number, number]; butin: [string, number][]; loin?: boolean; invoque?: boolean; chef?: boolean; taille?: number
+  xp: number; lunes: [number, number]; butin: [string, number][]; loin?: boolean; invoque?: boolean; /** Mannequin d'entraînement : encaisse sans jamais tomber. */ mannequin?: boolean; chef?: boolean; taille?: number
 }
 const m = (id: string, nom: string, niveau: number, vie: number, pa: number, pm: number, sorts: string[], stats: Stats, xp: number, lunes: [number, number], butin: [string, number][], desc: string, plus: Partial<Monstre> = {}): Monstre =>
   ({ id, nom, niveau, vie, pa, pm, sorts, stats, xp, lunes, butin, desc, ...plus })
@@ -23,5 +23,6 @@ export const MONSTRES: Monstre[] = [
   m('avalelune', 'Taupambre l’Avale-Lune', 13, 260, 8, 4, ['pelle', 'avalune', 'eboulis', 'terrier'], { rterre: 20, rfeu: 20, reau: -10, rair: 0, tacle: 10, ini: 80 }, 900, [80, 130], [['coeur_ambre', 100], ['griffe', 80], ['couronne_ambre', 14], ['cape_ambre', 14], ['pelle_royale', 9]], 'Il a trouvé un morceau de lune au fond de son terrier. Il l’a mangé. Il en veut d’autres.', { chef: true, taille: 1.7 }),
   m('radinette', 'Radinette', 2, 12, 4, 3, ['racinade'], {}, 0, [0, 0], [], 'Le petit personnel du potager.', { invoque: true, taille: 0.7 }),
   m('bourgeon', 'Bourgeon', 3, 26, 5, 4, ['morsure'], { terre: 10 }, 0, [0, 0], [], 'Un allié sorti de terre.', { invoque: true, taille: 0.85 }),
+  m('mannequin', 'Épouvantail', 1, 500, 0, 0, [], { ini: -999, tacle: -99 }, 0, [0, 0], [], 'Il encaisse tout, il ne rend rien, et il ne se plaint jamais.', { mannequin: true }),
 ]
 export const MONSTRE: Record<string, Monstre> = Object.fromEntries(MONSTRES.map((x) => [x.id, x]))

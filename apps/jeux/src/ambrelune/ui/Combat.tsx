@@ -1,14 +1,19 @@
-import { useEffect } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { allure, type LookMonde, type Modele } from '../allure'
 import { bouclier, courant, DEFIS, empeche, estimer, sortDe, stat, type Combattant } from '../combat'
 import type { Jeu } from '../jeu'
 import { ELTS, NOM_ELT, NOMS, type ClasseId } from '../sorts'
 import { portee, regles, texteEffet } from '../textes'
+import { Dessin } from './icones'
 import { Barre, IconeSort, Portrait } from './outils'
 
 export const modeleDe = (g: Combattant): Modele => (g.heros ? { g: 'perso', a: allure(g.modele as ClasseId, g.look as LookMonde) } : { g: 'bete', id: g.modele })
 
 export function Combat({ j }: { j: Jeu }) {
+  // Toucher long sur un sort : sa fiche complète, sans le choisir.
+  const [lu, setLu] = useState<string | null>(null), appui = useRef<ReturnType<typeof setTimeout>>(undefined), long = useRef(false)
+  const tenir = (id: string) => { long.current = false; clearTimeout(appui.current); appui.current = setTimeout(() => { long.current = true; setLu(id) }, 380) }
+  const lacher = () => { clearTimeout(appui.current); setLu(null) }
   const c = j.combat!, moi = j.acteur, tour = courant(c)
   const vu = j.inspecte !== null ? c.gens.find((g) => g.id === j.inspecte) : undefined
   const sort = moi && j.visee ? sortDe(moi, j.visee) : null
@@ -24,6 +29,7 @@ export function Combat({ j }: { j: Jeu }) {
   })
   if (!moi) return null
   const file = c.phase === 'place' ? c.gens : [...c.ordre.slice(c.i), ...c.ordre.slice(0, c.i)].map((id) => c.gens.find((g) => g.id === id)!).filter((g) => !g.mort)
+  const fiche = lu ? sortDe(moi, lu) : null
   const coup = sort?.effets.find((e) => e.t === 'degats' || e.t === 'vol')
   return (
     <>
@@ -41,8 +47,9 @@ export function Combat({ j }: { j: Jeu }) {
       </ol>
       {c.defi && !sort && !vu && c.phase !== 'place' && <p className={`am-defi${c.defi.rate ? ' rate' : ''}`}><b>Défi : {DEFIS[c.defi.id].nom}</b>{c.defi.rate ? 'Raté, tant pis !' : `${DEFIS[c.defi.id].texte(c.defi.n)} (+${DEFIS[c.defi.id].bonus} %)`}</p>}
 
+      {j.entrainement && <div className="am-defi am-essai"><b>Entraînement</b>{c.recus ? `${c.recus} dégâts ce tour-ci` : 'Choisis une attaque'} <button type="button" className="am-or" onClick={() => j.arreterEntrainement()}>Arrêter</button></div>}
+
       <div className="am-etat">
-        <Portrait m={modeleDe(moi)} t={56} />
         <div><Barre v={moi.pv} max={moi.pvMax} c="#e2574c" texte={`${moi.pv}${bouclier(moi) ? ` + ${bouclier(moi)}` : ''} / ${moi.pvMax}`} />
           <span className="am-pa" aria-label={`${moi.pa} PA`}><b>{moi.pa}</b> PA</span><span className="am-pm" aria-label={`${moi.pm} PM`}><b>{moi.pm}</b> PM</span></div>
       </div>
@@ -54,26 +61,33 @@ export function Combat({ j }: { j: Jeu }) {
           <p className="am-detail">{[...vu.bonus.map((b) => `${b.v > 0 ? '+' : ''}${b.v} ${NOMS[b.k]} (${b.d})`), ...vu.poisons.map((x) => `${x.v} dégâts ${NOM_ELT[x.e]} (${x.d})`)].join(' · ')}</p>
         </aside>
       )}
-      {sort && (
+      {sort && !fiche && (
         <aside className="am-vu sort">
-          <p><b>{sort.nom}</b> · {portee(sort)}</p>
-          <p className="am-detail">{[...sort.effets.map(texteEffet), ...regles(sort)].join(' · ')}</p>
+          <p><b>{sort.nom}</b> · {sort.effets.slice(0, 2).map(texteEffet).join(' · ')}</p>
           <em>{j.choix !== null && !c.gens.some((g) => !g.mort && g.case === j.choix) ? 'Touche encore la case' : sort.vide ? 'Touche une case bleue' : c.gens.some((g) => !g.mort && j.aCible(g.id)) ? 'Touche une cible ▼, ou sa fiche' : 'Personne à portée : avance d’abord'}</em>
         </aside>
       )}
+      {fiche && (
+        <aside className="am-vu am-lu">
+          <p><b>{fiche.nom}</b> · {fiche.pa} PA · {portee(fiche)}</p>
+          {fiche.effets.map((e, n) => <p key={n}>{texteEffet(e)}</p>)}
+          <p className="am-detail">{regles(fiche).join(' · ')}</p>
+        </aside>
+      )}
+      <button type="button" className={`am-tactique${j.tactique ? ' on' : ''}`} aria-pressed={j.tactique} aria-label="Mode tactique" onClick={() => j.basculerTactique()}><Dessin d="tactique" t={34} /></button>
 
       {c.phase === 'place' ? (
         <div className="am-place"><p>Choisis ta case de départ, puis lance le combat.</p><button type="button" className="am-or" disabled={!!moi.pret} onClick={() => j.pret()}>{moi.pret ? 'On t’attend…' : 'Au combat !'}</button></div>
       ) : (
-        <div className="am-main">
-          <div className="am-sorts" data-n={moi.sorts.length > 6 ? 3 : 2}>
+        <>
+          <div className="am-sorts" onContextMenu={(e) => e.preventDefault()}>
             {moi.sorts.map((x) => {
               const s = sortDe(moi, x.id)!, non = j.aMoi ? empeche(c, moi, s) : 'Attends ton tour', r = moi.recharge[x.id] ?? 0
-              return <button key={x.id} type="button" className={j.visee === x.id ? 'on' : ''} aria-disabled={!!non} aria-label={`${s.nom}, ${s.pa} PA`} title={s.nom} onClick={() => j.aMoi && j.choisir(x.id)}><IconeSort s={x.id} t={48} /><b>{s.pa}</b>{r > 0 && <strong>{r}</strong>}<span>{s.nom}</span></button>
+              return <button key={x.id} type="button" className={j.visee === x.id ? 'on' : ''} aria-disabled={!!non} aria-label={`${s.nom}, ${s.pa} PA`} title={s.nom} onPointerDown={() => tenir(x.id)} onPointerUp={lacher} onPointerLeave={lacher} onPointerCancel={lacher} onClick={() => { if (long.current) { long.current = false; return } if (j.aMoi) j.choisir(x.id) }}><IconeSort s={x.id} t={46} /><b>{s.pa}</b>{r > 0 && <strong>{r}</strong>}</button>
             })}
           </div>
-          <button type="button" className="am-finir" disabled={!j.aMoi} onClick={() => j.passer_()}><i /><span>{j.aMoi ? 'Fin du tour' : tour ? `Tour de ${tour.nom}` : '…'}</span></button>
-        </div>
+          <button type="button" className="am-finir" disabled={!j.aMoi} onClick={() => j.passer_()}><span>{j.aMoi ? 'Fin du tour' : tour ? tour.nom : '…'}</span></button>
+        </>
       )}
     </>
   )

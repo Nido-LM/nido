@@ -37,6 +37,8 @@ export type Combat = Graine & {
   places: [number[], number[]]; glyphes: Glyphe[]; defi: Defi | null; depart: number
   /** Dernier ennemi blessé par un héros, pour le défi « Cible unique ». */
   proie?: number
+  /** Entraînement : dégâts encaissés par l'épouvantail depuis le début de mon tour. */
+  recus?: number
 }
 export type Action =
   | { t: 'place'; id: number; case: number }
@@ -149,7 +151,7 @@ function blesser(c: Combat, cible: Combattant, v: number, e: Elt | undefined, ev
   for (const b of cible.boucliers) { const x = Math.min(b.v, reste); b.v -= x; reste -= x; absorbe += x }
   cible.boucliers = cible.boucliers.filter((b) => b.v > 0)
   if (absorbe) ev.push({ k: 'bouclier', id: cible.id, v: -absorbe })
-  reste = Math.min(reste, cible.pv)
+  if (!MONSTRE[cible.modele]?.mannequin) reste = Math.min(reste, cible.pv)
   if (reste) { cible.pv -= reste; ev.push({ k: 'pv', id: cible.id, v: -reste, e }) }
   if (c.defi && cible.heros && cible.pv < cible.pvMax / 2 && c.defi.id === 'intact') c.defi.rate = true
   if (c.defi?.id === 'sobre' && de?.heros && cible.camp === 1) {
@@ -157,6 +159,8 @@ function blesser(c: Combat, cible: Combattant, v: number, e: Elt | undefined, ev
     if (p && !p.mort && p.id !== cible.id && p.pv > 0) c.defi.rate = true
     c.proie = cible.id
   }
+  // L'épouvantail se regarnit de paille : les dégâts s'affichent en entier, il ne tombe jamais.
+  if (MONSTRE[cible.modele]?.mannequin) { c.recus = (c.recus ?? 0) + v; if (cible.pv <= 0) { cible.pv = cible.pvMax; ev.push({ k: 'pv', id: cible.id, v: cible.pvMax }) } return reste }
   if (cible.pv <= 0) tuer(c, cible, ev)
   return reste
 }
@@ -315,6 +319,7 @@ function suivant(c: Combat): Evt[] {
     c.glyphes = c.glyphes.filter((x) => x.d > 0)
     if (c.glyphes.length !== avant) ev.push({ k: 'glyphes' })
     ev.push({ k: 'tour', id: g.id, n: c.tour })
+    if (g.heros) c.recus = 0
     for (const p of g.poisons) { p.d--; blesser(c, g, Math.max(1, Math.round(p.v * (1 - Math.min(70, stat(g, `r${p.e}` as Cle)) / 100))), p.e, ev) }
     g.poisons = g.poisons.filter((p) => p.d > 0)
     for (const x of c.glyphes) if (!g.mort && x.camp !== g.camp && cases(x.z, x.case, x.case).includes(g.case)) blesser(c, g, Math.max(1, Math.round(x.v * (1 - Math.min(70, stat(g, `r${x.e}` as Cle)) / 100))), x.e, ev)

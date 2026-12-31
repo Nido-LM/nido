@@ -18,6 +18,10 @@ export type Heros = {
   quetes: Record<string, number[]>; finies: string[]; tues: Record<string, number>; vues: string[]
   /** Mode admin : caractéristiques ajoutées à la main. Sa présence marque le personnage, le serveur en vérifie le droit. */
   admin?: Stats
+  /** Mode admin : toutes les attaques de la classe, sans attendre le niveau. */
+  toutSort?: boolean
+  /** Quête suivie par la boussole. */
+  guide?: string
 }
 export const NIVEAU_MAX = 15
 const XP = [0, 40, 90, 170, 280, 430, 620, 860, 1150, 1500, 1900, 2400, 3000, 3700, 4500]
@@ -67,7 +71,7 @@ export function versCombat(h: Heros, joueur: number): Entree {
   return { camp: 0, nom: h.nom, modele: h.classe, heros: true, joueur, look: { ...h.look, porte: tenueDe(h) }, niveau: h.niveau, pv: Math.min(h.pv, s.vie!), pvMax: s.vie!, base: s, sorts: sortsConnus(h).map((x) => ({ id: x.id, g: h.grades[x.id] ?? 1 })) }
 }
 export const tenueDe = (h: Heros) => Object.fromEntries((['chapeau', 'cape', 'arme'] as const).map((e) => [e, h.pieces.find((p) => p.id === h.porte[e])?.o]))
-export const sortsConnus = (h: Heros) => CLASSE[h.classe].sorts.filter((s) => s.niveau <= h.niveau)
+export const sortsConnus = (h: Heros) => CLASSE[h.classe].sorts.filter((s) => s.niveau <= h.niveau || (h.admin && h.toutSort))
 
 /* ---------- Progression ---------- */
 export function gagnerXp(h: Heros, v: number): number {

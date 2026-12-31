@@ -25,4 +25,4 @@ export const allurePnj = (id: string): Allure => {
   return { corps: l.corps, peau: PEAUX[l.peau], cheveux: CHEVEUX[l.cheveux], coiffe: l.coiffe, c: [l.c1, l.c2, '#6a4634'], chapeau: l.chapeau, age: id === 'pistache' ? 'enfant' : ['loupiote', 'tilleul'].includes(id) ? 'ancien' : undefined }
 }
 /** Hauteur d'une créature, en pixels de la carte : pour les étiquettes et le toucher. */
-export const HAUT: Record<string, number> = { toupin: 66, pollinette: 74, epilou: 66, radichef: 88, radinette: 80, gobulle: 62, nenuflan: 60, lumiole: 96, souchard: 96, cailloutin: 76, ventrillon: 78, taupinot: 72, avalelune: 84, bourgeon: 72 }
+export const HAUT: Record<string, number> = { mannequin: 96, toupin: 66, pollinette: 74, epilou: 66, radichef: 88, radinette: 80, gobulle: 62, nenuflan: 60, lumiole: 96, souchard: 96, cailloutin: 76, ventrillon: 78, taupinot: 72, avalelune: 84, bourgeon: 72 }

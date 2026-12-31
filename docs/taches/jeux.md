@@ -8,11 +8,10 @@ _(rien)_
 
 ## Mise en prod
 
-- **Ambrelune, jeu de rôle tactique original** : zone de départ de 16 cartes en 3D, quatre classes, quêtes, butin, métiers,
-  donjon de quatre salles, seul ou à deux, mode admin vérifié par le serveur. Avant la fusion : appliquer la migration
-  `20261231160000_jeux_ambrelune`.
-- **Tarot, trois règles de Max** : avec le 21 et la main, on chasse le Petit ; en défense, on n'ouvre pas une couleur par
-  son roi (sauf seul ou à deux cartes) et on n'entame pas atout à l'aveugle.
+- **Ambrelune, jeu de rôle tactique original** (PR 103, demande de Max le 31/12) : zone de départ de 16 cartes en 3D au style
+  dessin animé, quatre classes, quêtes avec boussole, butin, métiers, donjon de quatre salles, seul ou à deux, épouvantail
+  d'entraînement, mode tactique en combat, mode admin vérifié par le serveur. Les personnages passent du téléphone au compte
+  dès que la migration `20261231160000_jeux_ambrelune` est appliquée.
 
 ## À faire
 
@@ -27,6 +26,8 @@ _(rien)_
 
 ## Terminé
 
+- **Tarot, trois règles de Max** (en ligne le 29/12, PR 87) : avec le 21 et la main, on chasse le Petit ; en défense, on n'ouvre pas une couleur par
+  son roi (sauf seul ou à deux cartes) et on n'entame pas atout à l'aveugle.
 - **Tarot, un ordinateur qui joue comme une personne** (en ligne le 29/12, PR 84) : jeu de la carte réentraîné, quatre niveaux bien plus forts et
   mieux étagés, annonces recalées. Rythme ralenti, avec un temps de réflexion qui varie selon la situation.
 - **Jeux favoris** (en ligne le 25/12, PR 81) : en haut de l'accueil, un « + » vert pour choisir ses jeux ; la liste suit le compte d'un appareil à l'autre.
