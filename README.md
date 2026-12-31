@@ -387,11 +387,11 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Appli mère (Windows, Mac, Linux)](docs/taches/appli-mere.md) | · | · | 3 | 10 |
 | [Futures applis](docs/taches/futures-applis.md) | · | · | 6 | 1 |
 | [Nido Banque (version de test)](docs/taches/banque.md) | · | · | 6 | 6 |
-| [Nido Connect](docs/taches/connect.md) | · | 1 | 6 | 6 |
+| [Nido Connect](docs/taches/connect.md) | · | 1 | 6 | 7 |
 | [Nido Drive (les fichiers sur la tour)](docs/taches/drive.md) | · | 1 | 6 | · |
 | [Nido IA (discuter avec des agents qui se relaient)](docs/taches/ia.md) | · | 3 | 5 | · |
 | [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 1 | 5 | 16 |
-| **Total** | **0** | **9** | **82** | **123** |
+| **Total** | **0** | **9** | **82** | **124** |
 
 ### 🔨 En cours
 
@@ -423,7 +423,7 @@ _Rien pour l’instant._
 
 **Nido Connect**
 
-- **Télécommande plus simple** : l’essentiel à l’ouverture, le reste derrière « Plus d’options » ; ce qu’on tape s’écrit en direct sur la télé.
+- **Pad de la télécommande** : les bords font les flèches, le milieu valide, un balayage déplace. La page derrière reste figée.
 
 **Nido Drive (les fichiers sur la tour)**
 

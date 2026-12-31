@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState, type PointerEvent as Pointeur, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent as Clavier, type PointerEvent as Pointeur, type ReactNode } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { type EtatBox, type Message, ouvrirBox, TOUCHES as T, chiffre, ecart } from './box'
+import { type Cote, coteAu, sensDe } from './pad'
 import type { Relais } from './connect'
 
 type Envoyer = (m: Message) => void
@@ -55,7 +56,22 @@ export function Tele({ nom, client, relais, proprietaire, fermer }: { nom: strin
   const [etat, setEtat] = useState<EtatBox>('attente')
   const [souci, setSouci] = useState('')
   const [mode, setMode] = useState<'touches' | 'souris'>('touches')
-  useEffect(() => { boite.current?.showModal() }, [])
+  const dehors = useRef(false)
+  useEffect(() => {
+    const b = boite.current!
+    b.showModal()
+    // La page derrière ne bouge plus : ni au doigt, ni à la molette.
+    const page = document.documentElement, avant = page.style.cssText
+    const barre = window.innerWidth - page.clientWidth
+    page.style.overflow = 'hidden'
+    if (barre) page.style.paddingRight = `${barre}px`
+    const retenir = (e: TouchEvent) => {
+      const f = (e.target as Element).closest('.nc-feuille-corps')
+      if (e.cancelable && (!f || f.scrollHeight <= f.clientHeight)) e.preventDefault()
+    }
+    b.addEventListener('touchmove', retenir, { passive: false })
+    return () => { page.style.cssText = avant; b.removeEventListener('touchmove', retenir) }
+  }, [])
   useEffect(() => {
     const l = ouvrirBox(client, () => relais.seance(proprietaire), (e, s) => { setEtat(e); setSouci(s ?? '') })
     lien.current = l
@@ -70,7 +86,9 @@ export function Tele({ nom, client, relais, proprietaire, fermer }: { nom: strin
   }
 
   return (
-    <dialog ref={boite} className="nc-feuille nc-tele" onClose={fermer} onClick={(e) => e.target === boite.current && boite.current?.close()}>
+    <dialog ref={boite} className="nc-feuille nc-tele" aria-label={nom} onClose={fermer}
+      onPointerDown={(e) => { dehors.current = e.target === boite.current }}
+      onClick={(e) => { if (dehors.current && e.target === boite.current) boite.current.close() }}>
       <div className="nc-feuille-corps">
         <div className="nc-titre">
           <Touche code={T.marche} nom="Allumer ou éteindre" envoyer={envoyer} classe="nc-rond nc-veille">⏻</Touche>
@@ -81,7 +99,7 @@ export function Tele({ nom, client, relais, proprietaire, fermer }: { nom: strin
           <button role="radio" aria-checked={mode === 'touches'} onClick={() => setMode('touches')}>Télécommande</button>
           <button role="radio" aria-checked={mode === 'souris'} onClick={() => setMode('souris')}>Souris</button>
         </div>
-        {mode === 'touches' ? <Croix envoyer={envoyer} /> : <Souris envoyer={envoyer} />}
+        {mode === 'touches' ? <Pad envoyer={envoyer} /> : <Souris envoyer={envoyer} />}
         <div className="nc-quatre">
           <Touche code={T.retour} nom="Retour" envoyer={envoyer}>Retour</Touche>
           <Touche code={T.accueil} nom="Accueil" envoyer={envoyer}>Accueil</Touche>
@@ -118,16 +136,70 @@ function Touche({ code, nom, envoyer, repete, classe = '', children }: { code: n
   )
 }
 
-function Croix({ envoyer }: { envoyer: Envoyer }) {
-  const t = (code: number, nom: string, signe: string, classe: string, repete = true) =>
-    <Touche code={code} nom={nom} envoyer={envoyer} repete={repete} classe={classe}>{signe}</Touche>
+const FLECHES: Record<Cote, { code: number; signe: string; zone: string }> = {
+  haut: { code: T.haut, signe: '▲', zone: '0,0 100,0 84,24 16,24' },
+  droite: { code: T.droite, signe: '▶︎', zone: '100,0 100,100 84,76 84,24' },
+  bas: { code: T.bas, signe: '▼', zone: '0,100 100,100 84,76 16,76' },
+  gauche: { code: T.gauche, signe: '◀︎', zone: '0,0 0,100 16,76 16,24' },
+}
+const COTES = Object.keys(FLECHES) as Cote[]
+const AU_CLAVIER: Record<string, Cote | 'ok'> = { ArrowUp: 'haut', ArrowDown: 'bas', ArrowLeft: 'gauche', ArrowRight: 'droite', Enter: 'ok' }
+
+/** Le pad : un bord fait sa flèche (et la répète si on reste appuyé), le milieu valide, un balayage fait la flèche de son sens. */
+function Pad({ envoyer }: { envoyer: Envoyer }) {
+  const [vu, setVu] = useState<Cote | 'ok' | null>(null)
+  const geste = useRef<{ id: number; x: number; y: number; ou: Cote | 'ok'; fait: boolean } | null>(null)
+  const repete = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const eteindre = useRef<ReturnType<typeof setTimeout>>(undefined)
+  useEffect(() => () => { clearTimeout(repete.current); clearTimeout(eteindre.current) }, [])
+
+  const faire = (ou: Cote | 'ok') => {
+    navigator.vibrate?.(8)
+    envoyer({ q: 'touche', v: ou === 'ok' ? T.ok : FLECHES[ou].code })
+    setVu(ou)
+    clearTimeout(eteindre.current)
+    eteindre.current = setTimeout(() => setVu(null), 180)
+  }
+  const poser = (e: Pointeur<HTMLDivElement>) => {
+    if (e.button || geste.current) return
+    e.currentTarget.setPointerCapture(e.pointerId)
+    const r = e.currentTarget.getBoundingClientRect()
+    const ou = coteAu((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height)
+    const g = { id: e.pointerId, x: e.clientX, y: e.clientY, ou, fait: false }
+    geste.current = g
+    if (ou === 'ok') return
+    const encore = () => { g.fait = true; faire(ou); repete.current = setTimeout(encore, 140) }
+    repete.current = setTimeout(encore, 420)
+  }
+  const glisser = (e: Pointeur<HTMLDivElement>) => {
+    const g = geste.current
+    if (!g || g.id !== e.pointerId || g.fait) return
+    const sens = sensDe(e.clientX - g.x, e.clientY - g.y)
+    if (!sens) return
+    clearTimeout(repete.current)
+    g.fait = true
+    faire(sens)
+  }
+  const lever = (e: Pointeur<HTMLDivElement>) => {
+    const g = geste.current
+    if (!g || g.id !== e.pointerId) return
+    clearTimeout(repete.current)
+    geste.current = null
+    if (e.type === 'pointerup' && !g.fait) faire(g.ou)
+  }
+  const clavier = (e: Clavier) => {
+    const ou = AU_CLAVIER[e.key]
+    if (ou) { e.preventDefault(); faire(ou) }
+  }
   return (
-    <div className="nc-croix">
-      {t(T.haut, 'Haut', '▲', 'nc-h')}
-      {t(T.gauche, 'Gauche', '◀︎', 'nc-g')}
-      {t(T.ok, 'OK', 'OK', 'nc-ok', false)}
-      {t(T.droite, 'Droite', '▶︎', 'nc-d')}
-      {t(T.bas, 'Bas', '▼', 'nc-b')}
+    <div className="nc-pad" role="application" tabIndex={0} aria-label="Flèches et OK : touche un bord, le milieu, ou balaye" onPointerDown={poser} onPointerMove={glisser}
+      onPointerUp={lever} onPointerCancel={lever} onKeyDown={clavier} onContextMenu={(e) => e.preventDefault()}>
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        {COTES.map((c) => <polygon key={c} points={FLECHES[c].zone} data-vu={vu === c || undefined} />)}
+        <rect x="16" y="24" width="68" height="52" data-vu={vu === 'ok' || undefined} />
+      </svg>
+      {COTES.map((c) => <i key={c} data-cote={c}>{FLECHES[c].signe}</i>)}
+      <b>OK</b>
     </div>
   )
 }

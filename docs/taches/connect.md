@@ -8,7 +8,7 @@ _(rien)_
 
 ## Mise en prod
 
-- **Télécommande plus simple** : l’essentiel à l’ouverture, le reste derrière « Plus d’options » ; ce qu’on tape s’écrit en direct sur la télé.
+- **Pad de la télécommande** : les bords font les flèches, le milieu valide, un balayage déplace. La page derrière reste figée.
 
 ## À faire
 
@@ -30,3 +30,4 @@ _(rien)_
 - **Connexions vérifiées à l’ouverture** : un accès refusé est rétabli avec ce qui est rangé dans Vault, sans rien redemander.
 - **Cercle de couleurs des lampes** : un bouton « Couleur » ouvre la roue, et la lampe suit le doigt en direct.
 - **Style iPhone** : Connect prend l’air de l’accueil quand le mode iPhone est coché dans les Réglages de Nido.
+- **Télécommande plus simple** : l’essentiel à l’ouverture, le reste derrière « Plus d’options » ; ce qu’on tape s’écrit en direct sur la télé.
