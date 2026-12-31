@@ -5,6 +5,7 @@ import type { Carte } from '../monde'
 import { AMBIANCE } from '../rendu3d/forge'
 import type { Pantin, Pose3D } from '../rendu3d/pantin'
 import { cleModele, eclairer, rendeur, sculpter } from '../rendu3d/studio'
+import { Encreur } from '../rendu3d/encreur'
 import { batirTerrain, type Qualite, type Terrain } from '../rendu3d/terrain'
 import { ENCRE, halo, type Ctx } from './trait'
 
@@ -20,15 +21,19 @@ export type Etre = {
   cap: number; capVu?: number; pantin?: Pantin; cle3d?: string; tache?: T.Mesh; anneau?: T.Mesh
   route: { x: number; y: number; k?: number }[]; vitesse: number; pas: number | null; auPas?: (k: number) => void; auBout?: () => void
   coup?: { t0: number; duree: number; geste: Pose3D['geste'] }; toucheT?: number; joie?: boolean; assis?: boolean
+  /** Pendant une visée : cible possible, ou non. */
+  cible?: boolean
   nom?: string; marque?: '!' | '?' | '…'; vie?: { pv: number; max: number; bouclier: number; camp: 0 | 1; moi?: boolean }; vieVue?: number; actif?: boolean
   decale: number
 }
 export type Effet = { t0: number; duree: number; dessine: (x: Ctx, k: number, t: number) => void; dessus?: boolean }
 export type Teinte = 'marche' | 'chemin' | 'portee' | 'cache' | 'zone' | 'allies' | 'ennemis' | 'glyphe' | 'danger'
 const COULEURS: Record<Teinte, [string, number]> = {
-  marche: ['#58c46a', 0.36], chemin: ['#2f9e4c', 0.72], portee: ['#3f8fe0', 0.42], cache: ['#6a6f8a', 0.26], zone: ['#ee5a3a', 0.6], allies: ['#3f8fe0', 0.55], ennemis: ['#e2503a', 0.55], glyphe: ['#ff9a3c', 0.42], danger: ['#e2503a', 0.24],
+  marche: ['#6fe07a', 0.5], chemin: ['#2fc05a', 0.8], portee: ['#4aa8ff', 0.5], cache: ['#6a6f8a', 0.26], zone: ['#ee5a3a', 0.6], allies: ['#3f8fe0', 0.55], ennemis: ['#e2503a', 0.55], glyphe: ['#ff9a3c', 0.42], danger: ['#e2503a', 0.24],
 }
-export type Appui = { case: number; x: number; y: number; etre?: Etre }
+/** Tout le monde est un peu plus grand que nature, pour se lire de loin. */
+const GRAND = 1.22
+export type Appui = { case: number; x: number; y: number; etre?: Etre; cible?: Etre }
 
 export class Scene {
   readonly toile: HTMLCanvasElement
@@ -38,6 +43,8 @@ export class Scene {
   private fond: HTMLCanvasElement
   private R: T.WebGLRenderer
   private monde3 = new T.Scene()
+  /** L'image passe d'abord ici : l'encreur y lit la profondeur pour tracer les contours. */
+  private encre: Encreur | null = null
   private cam3 = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 140)
   private lampes: ReturnType<typeof eclairer>
   private terrain: Terrain | null = null
@@ -83,6 +90,7 @@ export class Scene {
     toile.before(this.fond)
     this.R = rendeur(this.fond)
     this.R.shadowMap.enabled = qualite !== 'legere'; this.R.shadowMap.type = T.PCFShadowMap; this.R.shadowMap.autoUpdate = false
+    if (qualite !== 'legere') this.encre = new Encreur()
     this.lampes = eclairer(this.monde3, qualite === 'legere' ? 0 : 2048)
     const o = this.lampes.soleil.shadow.camera; Object.assign(o, { left: -17, right: 17, top: 17, bottom: -17, near: 1, far: 60 }); o.updateProjectionMatrix()
     this.lampes.soleil.position.set(13 - 12, 22, 0.5 + 15); this.lampes.soleil.target.position.set(13, 0, 0.5)
@@ -106,7 +114,7 @@ export class Scene {
     this.toile.removeEventListener('wheel', this.molette)
     this.toile.width = this.toile.height = 1
     this.terrain?.vider()
-    this.R.dispose(); this.R.forceContextLoss()
+    this.encre?.vider(); this.R.dispose(); this.R.forceContextLoss()
     this.fond.remove()
   }
 
@@ -119,21 +127,22 @@ export class Scene {
     this.toile.width = Math.round(l * this.dpr); this.toile.height = Math.round(h * this.dpr)
     this.R.setPixelRatio(this.qualite === 'legere' ? 1 : this.qualite === 'moyenne' ? Math.min(1.5, this.dpr) : this.dpr)
     this.R.setSize(l, h, false)
+    this.encre?.tailler(this.R)
     this.viser(true)
   }
   private get libreL() { return this.L - this.marges.g - this.marges.d }
   private get libreH() { return this.H - this.marges.h - this.marges.b }
   private get zMin() { return Math.min(this.libreL / LARGEUR, this.libreH / HAUTEUR) }
-  /** Où la caméra veut aller : tout le combat, ou le héros si l'écran est petit. */
+  /** Où la caméra veut aller : la carte entière, ou de plus près les combattants. */
   viser(net = false) {
     if (!this.aLaMain) {
       const min = this.zMin
       if (this.cadre) {
         const { x0, x1, y0, y1 } = this.cadre
-        this.vise = { z: Math.max(min, Math.min(this.libreL / (x1 - x0), this.libreH / (y1 - y0), 1.5)), x: (x0 + x1) / 2, y: (y0 + y1) / 2 }
+        this.vise = { z: Math.max(min, Math.min(this.libreL / (x1 - x0), this.libreH / (y1 - y0), 1.15)), x: (x0 + x1) / 2, y: (y0 + y1) / 2 }
       } else {
-        const e = this.suivi ? this.etres.get(this.suivi) : null
-        this.vise = { z: Math.max(min, Math.min(1.5, this.L < 1000 ? 0.86 : min)), x: e?.x ?? LARGEUR / 2, y: (e?.y ?? HAUTEUR / 2) - 20 }
+        // Hors combat, toute la carte tient à l'écran : on ne fait jamais défiler.
+        this.vise = { z: min, x: LARGEUR / 2, y: HAUTEUR / 2 }
       }
     }
     this.borner(this.vise)
@@ -225,17 +234,19 @@ export class Scene {
   private sous(p: { x: number; y: number }): Appui {
     const m = this.monde(p.x, p.y)
     // Un être se touche sur tout son corps, pas seulement à ses pieds. Le plus proche de l'écran d'abord.
-    const l = [...this.etres.values()].filter((e) => e.alpha > 0.4 && Math.abs(m.x - e.x) < 27 * e.taille && m.y < e.y + 14 && m.y > e.y - e.haut * e.taille * 0.92 - e.z).sort((a, b) => b.y - a.y)
+    const l = [...this.etres.values()].filter((e) => e.alpha > 0.4 && Math.abs(m.x - e.x) < 32 * e.taille && m.y < e.y + 14 && m.y > e.y - e.haut * e.taille * 0.92 - e.z).sort((a, b) => b.y - a.y)
     const c = caseEn(m.x, m.y)
     // En combat, viser une case vide passe avant la tête de quelqu'un placé plus bas.
     const etre = this.solCombat ? l.find((e) => caseEn(e.x, e.y) === c) ?? l.find((e) => m.y > e.y - e.haut * e.taille * 0.7) : l[0]
-    return { case: c, x: m.x, y: m.y, etre }
+    // Pendant une visée, une cible possible sous le doigt l'emporte : la plus proche du point touché.
+    const milieu = (e: Etre) => Math.hypot(m.x - e.x, m.y - (e.y - e.haut * e.taille * 0.4))
+    return { case: c, x: m.x, y: m.y, etre, cible: l.filter((e) => e.cible).sort((a, b) => milieu(a) - milieu(b))[0] }
   }
 
   /* ---------- Animation ---------- */
   ajouter(e: Partial<Etre> & Pick<Etre, 'cle' | 'x' | 'y' | 'modele'>): Etre {
     this.oublier(this.etres.get(e.cle))
-    const n: Etre = { z: 0, gauche: false, cap: e.gauche ? 0 : Math.PI / 2, taille: 1, haut: 92, alpha: 1, route: [], vitesse: 0.2, pas: null, decale: Math.random() * 5000, ...e }
+    const n: Etre = { z: 0, gauche: false, cap: e.gauche ? 0 : Math.PI / 2, haut: 92, alpha: 1, route: [], vitesse: 0.2, pas: null, decale: Math.random() * 5000, ...e, taille: (e.taille ?? 1) * GRAND }
     this.etres.set(e.cle, n)
     return n
   }
@@ -337,10 +348,10 @@ export class Scene {
     for (const q of this.etres.values()) this.incarner(q, t)
     // Un grand décor devient transparent quand quelqu'un passe derrière.
     const l = [...this.etres.values()], combat = !!this.solCombat
-    this.terrain!.fondre((c, large) => { const X = px(c), Y = py(c), w = large ? 95 : 34, h = large ? 210 : 105; return l.some((q) => q.y < Y - (large ? 30 : 3) && q.y > Y - h && Math.abs(q.x - X) < w) ? (combat ? 0.72 : 0.5) : 0 })
+    this.terrain!.fondre((c, large) => { const X = px(c), Y = py(c), w = large ? 62 : 26, h = large ? 135 : 95; return l.some((q) => q.y < Y - (large ? 30 : 3) && q.y > Y - h && Math.abs(q.x - X) < w) ? (combat ? 0.72 : 0.5) : 0 })
     // Les ombres du décor ne bougent pas : on ne les recalcule qu'en haute qualité, où les personnages en ont aussi.
     if (this.R.shadowMap.enabled && (this.figer < 3 || this.qualite === 'haute')) { this.figer++; this.R.shadowMap.needsUpdate = true }
-    this.R.render(this.monde3, k)
+    if (this.encre) this.encre.rendre(this.R, this.monde3, k); else this.R.render(this.monde3, k)
   }
   private quadriller(t: number) {
     const m = new T.Matrix4(), c = new T.Color()
@@ -363,13 +374,15 @@ export class Scene {
     if (!e.pantin || e.cle3d !== k) {
       this.oublier(e)
       e.pantin = sculpter(e.modele); e.cle3d = k
-      if (this.qualite === 'legere') e.pantin.racine.traverse((o) => { if (o.name === 'trait') o.visible = false })
+      if (this.encre) e.pantin.racine.traverse((o) => { if (o.name === 'trait') o.visible = false })
       this.monde3.add(e.pantin.racine)
       if (this.qualite !== 'haute') { e.tache = new T.Mesh(Scene.disque, new T.MeshBasicMaterial({ color: '#20122c', transparent: true, opacity: 0.38, depthWrite: false })); e.tache.renderOrder = 1; this.monde3.add(e.tache) }
     }
     const r = e.pantin.racine, m = versMonde(e.x, e.y), sol = 0.06
     r.visible = e.alpha > 0.05
-    r.position.set(m.x, sol + e.z / VERTICAL, m.z); r.scale.setScalar(e.taille * 0.98)
+    r.position.set(m.x, sol + e.z / VERTICAL, m.z); { // Souplesse de dessin animé : ça respire, ça rebondit, ça s'écrase sous les coups.
+      const vif = e.toucheT ? Math.max(0, 1 - (t - e.toucheT) / 320) : 0, y = 1 + (e.pas !== null ? Math.abs(Math.sin(e.pas)) * 0.06 - 0.02 : Math.sin((t + e.decale) / 420) * 0.018) - vif * 0.22 * Math.cos(vif * 9) + (e.z > 2 ? 0.08 : 0), q = e.taille * 0.98
+      r.scale.set(q / Math.sqrt(y), q * y, q / Math.sqrt(y)) }
     let d = e.cap - (e.capVu ?? e.cap); d = Math.atan2(Math.sin(d), Math.cos(d)); e.capVu = (e.capVu ?? e.cap) + d * 0.28; r.rotation.y = e.capVu
     let coup = 0
     if (e.coup) { coup = Math.max(0.001, (t - e.coup.t0) / e.coup.duree); if (coup >= 1) { e.coup = undefined; coup = 0 } }
@@ -389,14 +402,17 @@ export class Scene {
     if (e.alpha < 0.5) return
     const y = e.y - e.haut * e.taille - e.z - 10
     if (e.vie) {
-      const w = 46, v = Math.max(0, (e.vieVue ?? e.vie.pv) / e.vie.max), h = 7
+      const w = 54, v = Math.max(0, (e.vieVue ?? e.vie.pv) / e.vie.max), h = 9
+      if (e.cible === false) x.globalAlpha = 0.45
+      if (e.cible) { const b = y - 14 - Math.abs(Math.sin(t / 220)) * 9; x.beginPath(); x.moveTo(e.x - 13, b - 17); x.lineTo(e.x + 13, b - 17); x.lineTo(e.x, b); x.closePath(); x.lineJoin = 'round'; x.strokeStyle = ENCRE; x.lineWidth = 6; x.stroke(); x.fillStyle = '#ffc23c'; x.fill() }
       x.fillStyle = ENCRE; x.beginPath(); x.roundRect(e.x - w / 2 - 2, y - 2, w + 4, h + 4, 5); x.fill()
       x.fillStyle = 'rgba(255,255,255,.2)'; x.beginPath(); x.roundRect(e.x - w / 2, y, w, h, 3); x.fill()
       x.fillStyle = e.vie.camp ? '#ef6a4a' : '#6fce6a'; if (v > 0) { x.beginPath(); x.roundRect(e.x - w / 2, y, Math.max(3, w * v), h, 3); x.fill() }
       if (e.vie.bouclier) { x.strokeStyle = '#9fd8ff'; x.lineWidth = 2.4; x.beginPath(); x.roundRect(e.x - w / 2 - 3, y - 3, w + 6, h + 6, 6); x.stroke() }
+      x.globalAlpha = 1
     } else if (e.nom) {
-      x.font = '700 14px "Baloo 2", ui-rounded, "Nunito", system-ui, sans-serif'; x.textAlign = 'center'; x.lineJoin = 'round'
-      x.strokeStyle = 'rgba(56,34,46,.85)'; x.lineWidth = 4; x.strokeText(e.nom, e.x, y + 4); x.fillStyle = '#fff6dc'; x.fillText(e.nom, e.x, y + 4)
+      x.font = '800 18px "Baloo 2", ui-rounded, "Nunito", system-ui, sans-serif'; x.textAlign = 'center'; x.lineJoin = 'round'
+      x.strokeStyle = 'rgba(56,34,46,.85)'; x.lineWidth = 5; x.strokeText(e.nom, e.x, y + 4); x.fillStyle = '#fff6dc'; x.fillText(e.nom, e.x, y + 4)
     }
     if (e.marque) {
       const b = Math.sin(t / 260) * 3, Y = y - 24 + b

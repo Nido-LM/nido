@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { AMBIANCE } from './forge'
 import type { Modele } from '../allure'
 import { copier, type Pantin, type Patron } from './pantin'
 import { creature } from './creatures'
@@ -23,7 +24,7 @@ export function eclairer(S: T.Scene, ombres = 0) {
 }
 export function rendeur(toile: HTMLCanvasElement, clair = false) {
   const R = new T.WebGLRenderer({ canvas: toile, antialias: true, alpha: clair, powerPreference: 'high-performance', preserveDrawingBuffer: clair })
-  R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.12
+  R.toneMapping = T.NoToneMapping
   if (clair) R.setClearColor(0, 0)
   return R
 }
@@ -43,7 +44,11 @@ export function portrait(m: Modele, cadre: 'pied' | 'buste', taille = 220): stri
   const h = b.max.y - b.min.y, w = Math.max(b.max.x - b.min.x, b.max.z - b.min.z), tete = p.racine.getObjectByName('tete')?.getWorldPosition(new T.Vector3())
   const buste = cadre === 'buste', e = buste ? (m.g === 'perso' ? 0.36 : Math.max(h, w) * 0.42) : Math.max(h, w) * 0.56, y = buste ? (m.g === 'perso' ? (tete?.y ?? 1.5) + 0.12 : b.min.y + h * 0.58) : (b.min.y + b.max.y) / 2
   C.left = C.bottom = -e; C.right = C.top = e; C.position.set(0, y + 2.2, 9); C.lookAt(0, y, 0); C.updateProjectionMatrix()
+  // Les portraits se tirent toujours en plein jour, même depuis une grotte.
+  const A = AMBIANCE, avant = [A.jour.value, A.ombre.value, A.seuil.value] as const
+  A.jour.value = new T.Color(1.16, 1.08, 0.94); A.ombre.value = new T.Color(0.6, 0.5, 0.8); A.seuil.value = 0.3
   R.setSize(taille, taille, false); R.render(S, C)
+  ;[A.jour.value, A.ombre.value, A.seuil.value] = avant
   const url = R.domElement.toDataURL('image/png')
   S.remove(p.racine)
   if (tirages.size > 90) tirages.delete(tirages.keys().next().value!)

@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { allure, type LookMonde, type Modele } from '../allure'
 import { bouclier, courant, DEFIS, empeche, estimer, sortDe, stat, type Combattant } from '../combat'
 import type { Jeu } from '../jeu'
-import { COULEUR_ELT, ELTS, NOM_ELT, NOMS, type ClasseId } from '../sorts'
+import { ELTS, NOM_ELT, NOMS, type ClasseId } from '../sorts'
 import { portee, regles, texteEffet } from '../textes'
 import { Barre, IconeSort, Portrait } from './outils'
 
@@ -27,14 +27,19 @@ export function Combat({ j }: { j: Jeu }) {
   const coup = sort?.effets.find((e) => e.t === 'degats' || e.t === 'vol')
   return (
     <>
-      <ol className="am-file" aria-label="Ordre de jeu">
-        {file.slice(0, 9).map((g) => (
-          <li key={g.id} className={`${g.camp ? 'eux' : 'nous'}${tour?.id === g.id ? ' la' : ''}`}>
-            <button type="button" aria-label={g.nom} onClick={() => { j.inspecte = j.inspecte === g.id ? null : g.id; j.dire() }}><Portrait m={modeleDe(g)} t={38} /><i style={{ height: `${(g.pv / g.pvMax) * 100}%` }} /></button>
-          </li>
-        ))}
+      <ol className="am-file" aria-label="Combattants, dans l’ordre de jeu">
+        {file.slice(0, 7).map((g) => {
+          const ok = j.aCible(g.id), d = coup && 'v' in coup && (coup.t === 'degats' || coup.t === 'vol') && ok && g.camp !== moi.camp ? [estimer(moi, g, coup.v[0], coup.e), estimer(moi, g, coup.v[1], coup.e)] : null
+          return (
+            <li key={g.id} className={`${g.camp ? 'eux' : 'nous'}${tour?.id === g.id ? ' la' : ''}${ok === true ? ' cible' : ok === false ? ' loin' : ''}`}>
+              <button type="button" aria-label={`${g.nom}, ${g.pv} PV${ok === true ? ', à portée' : ok === false ? ', hors de portée' : ''}`} onClick={() => j.toucherFiche(g.id)}>
+                <Portrait m={modeleDe(g)} t={44} /><span className="am-pv"><i style={{ width: `${(g.pv / g.pvMax) * 100}%` }} /></span><b>{d ? `−${d[0]} à ${d[1]}` : `${g.pv} PV`}</b>
+              </button>
+            </li>
+          )
+        })}
       </ol>
-      {c.defi && <p className={`am-defi${c.defi.rate ? ' rate' : ''}`}><b>Défi : {DEFIS[c.defi.id].nom}</b>{c.defi.rate ? 'Raté, tant pis !' : `${DEFIS[c.defi.id].texte(c.defi.n)} (+${DEFIS[c.defi.id].bonus} %)`}</p>}
+      {c.defi && !sort && !vu && c.phase !== 'place' && <p className={`am-defi${c.defi.rate ? ' rate' : ''}`}><b>Défi : {DEFIS[c.defi.id].nom}</b>{c.defi.rate ? 'Raté, tant pis !' : `${DEFIS[c.defi.id].texte(c.defi.n)} (+${DEFIS[c.defi.id].bonus} %)`}</p>}
 
       <div className="am-etat">
         <Portrait m={modeleDe(moi)} t={56} />
@@ -44,20 +49,16 @@ export function Combat({ j }: { j: Jeu }) {
 
       {vu && !sort && (
         <aside className="am-vu">
-          <h3>{vu.nom} <small>niv. {vu.niveau}</small></h3>
-          <Barre v={vu.pv} max={vu.pvMax} c={vu.camp ? '#e2574c' : '#5bb06a'} />
-          <p>{stat(vu, 'pa')} PA · {stat(vu, 'pm')} PM{bouclier(vu) ? ` · bouclier ${bouclier(vu)}` : ''}</p>
-          <p className="am-res">{ELTS.map((e) => <span key={e} style={{ color: COULEUR_ELT[e] }}>{NOM_ELT[e]} {stat(vu, `r${e}`)} %</span>)}</p>
-          {[...vu.bonus.map((b) => `${b.v > 0 ? '+' : ''}${b.v} ${NOMS[b.k]} (${b.d})`), ...vu.poisons.map((p) => `${p.v} dégâts ${NOM_ELT[p.e]} (${p.d})`)].map((x, i) => <small key={i}>{x}</small>)}
+          <p><b>{vu.nom}</b> · niv. {vu.niveau} · {vu.pv} / {vu.pvMax} PV · {stat(vu, 'pa')} PA · {stat(vu, 'pm')} PM{bouclier(vu) ? ` · bouclier ${bouclier(vu)}` : ''}</p>
+          <p className="am-detail">Résistances : {ELTS.map((e) => `${NOM_ELT[e]} ${stat(vu, `r${e}`)} %`).join(', ')}</p>
+          <p className="am-detail">{[...vu.bonus.map((b) => `${b.v > 0 ? '+' : ''}${b.v} ${NOMS[b.k]} (${b.d})`), ...vu.poisons.map((x) => `${x.v} dégâts ${NOM_ELT[x.e]} (${x.d})`)].join(' · ')}</p>
         </aside>
       )}
       {sort && (
         <aside className="am-vu sort">
-          <h3>{sort.nom} <small>{sort.pa} PA · {portee(sort)}</small></h3>
-          {sort.effets.map((e, i) => <p key={i} style={'e' in e ? { color: COULEUR_ELT[e.e] } : undefined}>{texteEffet(e)}</p>)}
-          <small>{regles(sort).join(' · ')}</small>
-          {vu && coup && (coup.t === 'degats' || coup.t === 'vol') && <p className="am-prevoir">{vu.nom} : −{estimer(moi, vu, coup.v[0], coup.e)} à −{estimer(moi, vu, coup.v[1], coup.e)}</p>}
-          <em>{j.choix !== null ? 'Touche encore pour lancer' : 'Choisis une case'}</em>
+          <p><b>{sort.nom}</b> · {portee(sort)}</p>
+          <p className="am-detail">{[...sort.effets.map(texteEffet), ...regles(sort)].join(' · ')}</p>
+          <em>{j.choix !== null && !c.gens.some((g) => !g.mort && g.case === j.choix) ? 'Touche encore la case' : sort.vide ? 'Touche une case bleue' : c.gens.some((g) => !g.mort && j.aCible(g.id)) ? 'Touche une cible ▼, ou sa fiche' : 'Personne à portée : avance d’abord'}</em>
         </aside>
       )}
 
@@ -65,10 +66,10 @@ export function Combat({ j }: { j: Jeu }) {
         <div className="am-place"><p>Choisis ta case de départ, puis lance le combat.</p><button type="button" className="am-or" disabled={!!moi.pret} onClick={() => j.pret()}>{moi.pret ? 'On t’attend…' : 'Au combat !'}</button></div>
       ) : (
         <div className="am-main">
-          <div className="am-sorts">
+          <div className="am-sorts" data-n={moi.sorts.length > 6 ? 3 : 2}>
             {moi.sorts.map((x) => {
               const s = sortDe(moi, x.id)!, non = j.aMoi ? empeche(c, moi, s) : 'Attends ton tour', r = moi.recharge[x.id] ?? 0
-              return <button key={x.id} type="button" className={j.visee === x.id ? 'on' : ''} aria-disabled={!!non} aria-label={`${s.nom}, ${s.pa} PA`} title={s.nom} onClick={() => j.aMoi && j.choisir(x.id)}><IconeSort s={x.id} t={44} /><b>{s.pa}</b>{r > 0 && <span>{r}</span>}</button>
+              return <button key={x.id} type="button" className={j.visee === x.id ? 'on' : ''} aria-disabled={!!non} aria-label={`${s.nom}, ${s.pa} PA`} title={s.nom} onClick={() => j.aMoi && j.choisir(x.id)}><IconeSort s={x.id} t={48} /><b>{s.pa}</b>{r > 0 && <strong>{r}</strong>}<span>{s.nom}</span></button>
             })}
           </div>
           <button type="button" className="am-finir" disabled={!j.aMoi} onClick={() => j.passer_()}><i /><span>{j.aMoi ? 'Fin du tour' : tour ? `Tour de ${tour.nom}` : '…'}</span></button>

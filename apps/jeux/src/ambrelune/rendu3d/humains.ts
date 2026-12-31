@@ -109,8 +109,9 @@ export function humain(a: Allure): Patron {
     })
   }
   if (k) membre(k === 'plumette' ? os.mainG : os.mainD, 'arme', os, [0, -0.03, 0.02], (f) => arme(f, a.arme ?? { cabosseur: 'maillet', plumette: 'arc_noisetier', sevine: 'baton_saule', tintemps: 'cloche_fele' }[k]))
-  os.tete.scale.setScalar(1.14)
-  if (a.age === 'enfant') { racine.scale.setScalar(0.72); os.tete.scale.setScalar(1.32) }
+  os.tete.scale.setScalar(1.42)
+  for (const n of ['mainG', 'mainD']) os[n].scale.setScalar(1.2)
+  if (a.age === 'enfant') { racine.scale.setScalar(0.72); os.tete.scale.setScalar(1.6) }
   const gr = new T.Group(); gr.add(racine)
   return { racine: gr, animer: (o, t, p) => bouger(o, t, p, a.arme === 'pelle_royale' ? 'marteau' : k === 'cabosseur' ? 'marteau' : k === 'plumette' ? 'arc' : k === 'sevine' ? 'baton' : k ? 'cloche' : 'rien', fem || k === 'sevine') }
 }
@@ -123,12 +124,12 @@ function tete(f: Forge, a: Allure, { PEAU, POIL, POILC, barbe, fem, CUIR, C1 }: 
   f.pose(cone(0.026 * m, 0.07 * m, 6, 0.012 * m), clair(PEAU, 0.12), { p: [0, 0.145, 0.137], r: [-0.28, 0, 0] }); f.pose(boule(0.02 * m, 8), fonce(PEAU, 0.08), { p: [0, 0.118, 0.148] })
   for (const s of [-1, 1]) {
     f.pose(boule(0.03, 8), PEAU, { p: [s * 0.128, 0.145, 0], s: [0.5, 1.1, 0.8] })
-    f.pose(boule(fem ? 0.031 : 0.027, 10), '#fdf4e4', { p: [s * 0.05, 0.175, 0.111], s: [1.02, 0.95, 0.6] }, net); f.pose(boule(fem ? 0.019 : 0.0155, 8), fem ? '#3f5a3a' : '#3a2018', { p: [s * 0.049, 0.173, 0.1275], s: [1, 1.15, 0.45] }, net); f.pose(boule(0.0055, 5), '#ffffff', { p: [s * 0.049 + 0.006, 0.181, 0.135] }, net)
-    if (fem) f.pose(boite(0.066, 0.011, 0.02, 0.004), '#3a2018', { p: [s * 0.053, 0.2, 0.119], r: [0, s * 0.3, -s * 0.22] }, net)
-    f.pose(boite(fem ? 0.056 : 0.07, fem ? 0.012 : 0.019, 0.024, 0.005), POIL, { p: [s * 0.052, fem ? 0.221 : 0.214, 0.124], r: [0.1, s * 0.25, s * (a.classe === 'cabosseur' ? 0.2 : fem ? -0.06 : 0.06)] })
+    f.pose(boule(fem ? 0.043 : 0.039, 12), '#fffaf0', { p: [s * 0.053, 0.172, 0.108], s: [0.92, 1.12, 0.62] }, net); f.pose(boule(fem ? 0.027 : 0.023, 10), fem ? '#35583a' : '#3a2018', { p: [s * 0.048, 0.17, 0.127], s: [0.9, 1.25, 0.5] }, net); f.pose(boule(0.0095, 6), '#ffffff', { p: [s * 0.048 + 0.008, 0.184, 0.138] }, net)
+    if (fem) f.pose(boite(0.066, 0.011, 0.02, 0.004), '#3a2018', { p: [s * 0.058, 0.214, 0.119], r: [0, s * 0.3, -s * 0.22] }, net)
+    f.pose(boite(fem ? 0.06 : 0.082, fem ? 0.016 : 0.028, 0.03, 0.007), POIL, { p: [s * 0.055, fem ? 0.24 : 0.234, 0.122], r: [0.1, s * 0.25, s * (a.classe === 'cabosseur' ? 0.2 : fem ? -0.06 : 0.06)] })
     f.pose(boule(0.026, 7), '#f08a70', { p: [s * 0.078, 0.118, 0.1], s: [1, 0.6, 0.3] }, net)
   }
-  if (!barbe) f.pose(tube([[-0.03, 0.083, 0.112], [0, 0.074, 0.12], [0.034, 0.087, 0.11]], () => 0.0065, 4), '#a8483c', {}, net)
+  if (!barbe) f.pose(tube([[-0.03, 0.083, 0.112], [0, 0.074, 0.12], [0.034, 0.087, 0.11]], () => 0.0095, 5), '#8a2f30', {}, net)
   else {
     const long = a.classe === 'cabosseur' || a.age === 'ancien'
     for (let i = -3; i <= 3; i++) f.pose(tube([[i * 0.026, 0.09, 0.125 - Math.abs(i) * 0.014], [i * 0.028, 0.035, 0.15 - Math.abs(i) * 0.02], [i * 0.014, (long ? -0.045 : 0.01) + Math.abs(i) * 0.02, 0.155 - Math.abs(i) * 0.02]], (q) => 0.03 * (1 - q * 0.75), 6), i % 2 ? POIL : POILC)

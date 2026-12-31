@@ -13,7 +13,9 @@ import { Barre, IconeObjet, IconeSort, Lunes, Panneau, Portrait } from './outils
 
 type P = { j: Jeu }
 export type Options = { admin: boolean; qualite: string; setQualite: (q: string) => void; quitter: () => void; enLigne: boolean }
-export const MENU: [Fenetre, string, string][] = [['perso', '🧍', 'Personnage'], ['sac', '🎒', 'Sac'], ['sorts', '✨', 'Sorts'], ['quetes', '📜', 'Quêtes'], ['metiers', '⚒️', 'Métiers'], ['carte', '🗺️', 'Carte'], ['betes', '🐾', 'Créatures'], ['reglages', '⚙️', 'Réglages']]
+/** Les quatre fenêtres de tous les jours, puis celles rangées sous « Plus ». Le personnage s'ouvre par son portrait. */
+export const MENU: [Fenetre, string][] = [['sac', 'Sac'], ['sorts', 'Sorts'], ['quetes', 'Quêtes'], ['carte', 'Carte']]
+export const AUTRES: [Fenetre, string][] = [['perso', 'Personnage'], ['metiers', 'Métiers'], ['betes', 'Créatures'], ['reglages', 'Réglages']]
 
 function Perso({ j, admin }: P & { admin: boolean }) {
   const h = j.h, s = stats(h), c = CLASSE[h.classe]
@@ -187,7 +189,7 @@ export function Fenetres({ j, o }: P & { o: Options }) {
   if (j.boutique) return <Panneau titre="Le marché" fermer={fermer}><Boutique j={j} /></Panneau>
   if (j.atelier) return <Panneau titre={METIERS[j.atelier].atelier} fermer={fermer}><Metiers key={j.atelier} j={j} ici={j.atelier} /></Panneau>
   if (j.voyage) return <Panneau titre="Le phare" fermer={fermer}><Plan j={j} voyage /></Panneau>
-  if (j.fenetre) return <Panneau titre={MENU.find((m) => m[0] === j.fenetre)![2]} fermer={fermer}>{F[j.fenetre]}</Panneau>
+  if (j.fenetre) return <Panneau titre={[...MENU, ...AUTRES].find((m) => m[0] === j.fenetre)![1]} fermer={fermer}>{F[j.fenetre]}</Panneau>
   return null
 }
 

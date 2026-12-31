@@ -434,7 +434,7 @@ export class Jeu {
     const l = c.phase === 'place' ? [...c.places[0], ...c.places[1]] : c.gens.filter((g) => !g.mort).map((g) => g.case)
     if (!l.length) return
     const X = l.map(px), Y = l.map(py)
-    this.scene!.cadre = { x0: Math.min(...X) - 190, x1: Math.max(...X) + 190, y0: Math.min(...Y) - 150, y1: Math.max(...Y) + 85 }
+    this.scene!.cadre = { x0: Math.min(...X) - 210, x1: Math.max(...X) + 210, y0: Math.min(...Y) - 125, y1: Math.max(...Y) + 55 }
   }
 
   /* ---------- Combat : mon tour ---------- */
@@ -477,6 +477,26 @@ export class Jeu {
     // La menace d'une créature : jusqu'où elle peut marcher.
     if (this.inspecte !== null && !this.visee) { const x = c.gens.find((y) => y.id === this.inspecte); if (x && !x.mort && x.camp === 1) t.push(['danger', [...portee(x.case, stat(x, 'pm'), libre(c)).keys()]]) }
     s.teintes = t
+    // Qui peut-on toucher avec le sort choisi ? Marqué sur la carte et sur les fiches.
+    const v = this.visee && this.aMoi && g ? sortDe(g, this.visee) : null
+    for (const x of c.gens) { const e = s.etres.get(`c:${x.id}`); if (e) e.cible = v && g ? ciblable(c, g, v, x.case) && (x.id !== g.id || v.portee[0] === 0) : undefined }
+  }
+  /** Peut-on viser cette fiche avec le sort choisi ? null si rien n'est choisi. */
+  aCible(id: number): boolean | null {
+    const c = this.combat, g = this.acteur, v = this.visee && g ? sortDe(g, this.visee) : null, x = c?.gens.find((y) => y.id === id)
+    return c && g && v && x && this.aMoi ? ciblable(c, g, v, x.case) && (x.id !== g.id || v.portee[0] === 0) : null
+  }
+  /** Toucher la fiche de quelqu'un, en haut de l'écran : le viser, ou lire ce qu'on sait de lui. */
+  toucherFiche(id: number) {
+    const x = this.combat?.gens.find((y) => y.id === id)
+    if (!x) return
+    if (this.visee && this.aMoi) this.lancerSur(x.case); else { this.inspecte = this.inspecte === id ? null : id; this.teinter(); this.dire() }
+  }
+  private lancerSur(k: number) {
+    const c = this.combat!, g = this.acteur!, v = sortDe(g, this.visee!)!
+    if (!ciblable(c, g, v, k)) { son('refus'); this.annoncer(casesAPortee(c, g, v).includes(k) ? 'Quelque chose bloque la vue' : 'Trop loin : rapproche-toi'); return }
+    this.choix = null; this.inspecte = null
+    this.demander({ t: 'sort', id: this.moi, sort: v.id, case: k })
   }
   private viser(a: Appui) {
     const c = this.combat!, g = this.acteur
@@ -486,14 +506,17 @@ export class Jeu {
     if (!this.aMoi || !g) { this.inspecte = sur(c, k)?.id ?? null; this.teinter(); this.dire(); return }
     const sort = this.visee ? sortDe(g, this.visee) : null
     if (sort) {
+      if (a.cible) { this.lancerSur(this.caseEtre(a.cible)); return }
       // Toucher le corps d'une cible vaut sa case, même si le doigt est au-dessus.
       const vise = a.etre && !ciblable(c, g, sort, k) ? this.caseEtre(a.etre) : k
       if (!ciblable(c, g, sort, vise)) {
         // Hors de portée : au doigt, un appui à côté annule la visée ; sur quelqu'un, on explique.
-        if (sur(c, vise)) { son('refus'); this.annoncer(casesAPortee(c, g, sort).includes(vise) ? 'Pas de ligne de vue' : 'Hors de portée') } else this.visee = null
+        if (sur(c, vise)) { this.lancerSur(vise); return }
+        this.visee = null
         this.choix = null; this.teinter(); this.dire(); return
       }
-      if (this.tactile && this.choix !== vise) { this.choix = vise; this.inspecte = sur(c, vise)?.id ?? null; this.teinter(); this.dire(); return }
+      // Quelqu'un : le coup part tout de suite. Une case vide se confirme d'un second toucher.
+      if (this.tactile && !sur(c, vise) && this.choix !== vise) { this.choix = vise; this.inspecte = sur(c, vise)?.id ?? null; this.teinter(); this.dire(); return }
       this.choix = null; this.inspecte = null
       this.demander({ t: 'sort', id: this.moi, sort: sort.id, case: vise })
       return
@@ -501,7 +524,6 @@ export class Jeu {
     const x = sur(c, k)
     if (x) { this.inspecte = this.inspecte === x.id ? null : x.id; this.choix = null; this.teinter(); this.dire(); return }
     this.inspecte = null
-    if (this.tactile && this.choix !== k) { this.choix = k; this.teinter(); this.dire(); return }
     this.choix = null
     this.demander({ t: 'bouge', id: this.moi, case: k })
   }

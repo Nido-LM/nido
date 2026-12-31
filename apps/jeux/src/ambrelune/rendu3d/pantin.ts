@@ -7,7 +7,7 @@ export type Os = Record<string, T.Group>
 export type Patron = { racine: T.Group; animer: (os: Os, t: number, p: Pose3D) => void }
 export type Pantin = { racine: T.Group; animer: (t: number, p: Pose3D) => void }
 
-export const MAT = peinte({ lisere: 0.6, grain: 0.04, brume: false, clair: true })
+export const MAT = peinte({ lisere: 0.6, grain: 0, brume: false, clair: true })
 export const TRAIT = contour()
 export function membre(parent: T.Object3D, nom: string, os: Os, p: [number, number, number], f?: (g: Forge) => void) {
   const g = new T.Group()

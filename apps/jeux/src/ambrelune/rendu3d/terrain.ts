@@ -42,20 +42,20 @@ export function batirTerrain(c: Carte, q: Qualite): Terrain {
   for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) {
     const X = x0 + (i / nx) * (x1 - x0), Y = y0 + (j / ny) * (y1 - y0), x = (X + Y) / 2, z = (Y - X) / 2, o = (j * (nx + 1) + i) * 3, h = haut(x, z), n = bruit(x, z)
     P[o] = x; P[o + 1] = h; P[o + 2] = z
-    d.copy(a).lerp(b, n * 0.5 + 0.5).lerp(te, doux(0.28, 0.62, route(x, z) + bruit(x * 2.3, z * 2.3) * 0.12)).lerp(te, doux(0.12, 0.34, eau(x, z)) * 0.6).lerp(vase, doux(-0.05, -0.5, h) * 0.8).multiplyScalar(0.93 + r() * 0.1)
+    d.copy(a).lerp(b, doux(-0.08, 0.08, n)).lerp(te, doux(0.4, 0.5, route(x, z) + bruit(x * 2.3, z * 2.3) * 0.08)).lerp(te, doux(0.12, 0.34, eau(x, z)) * 0.6).lerp(vase, doux(-0.05, -0.5, h) * 0.8)
     d.toArray(C, o)
     if (i < nx && j < ny) { const k = j * (nx + 1) + i; I.push(k, k + nx + 1, k + 1, k + 1, k + nx + 1, k + nx + 2) }
   }
   const sg = new T.BufferGeometry(); sg.setAttribute('position', new T.BufferAttribute(P, 3)); sg.setAttribute('color', new T.BufferAttribute(C, 3)); sg.setAttribute('brille', new T.BufferAttribute(new Float32Array(P.length / 3), 1)); sg.setIndex(I); sg.computeVertexNormals()
-  const sm = peinte({ grain: 0.22, lisere: 0 }), sol = new T.Mesh(sg, sm); sol.receiveShadow = true; G.add(sol); jeter.push(sg, sm)
+  const sm = peinte({ grain: 0, lisere: 0 }), sol = new T.Mesh(sg, sm); sol.receiveShadow = true; G.add(sol); jeter.push(sg, sm)
 
   // ---- Les décors, regroupés par moule
   type Copie = { m: T.Matrix4; c: number; large: boolean }
-  const lots = new Map<string, { geo: T.BufferGeometry; copies: Copie[]; ombre: boolean }>(), halos: Halo[] = [], O = new T.Object3D(), vec = new T.Vector3()
+  const lots = new Map<string, { geo: T.BufferGeometry; copies: Copie[]; ombre: boolean; menu: boolean }>(), halos: Halo[] = [], O = new T.Object3D(), vec = new T.Vector3()
   const poser = (g: Genre, x: number, z: number, ry: number, s: number, o: { x?: string; c?: number; y?: number; v?: number } = {}) => {
     const v = o.v ?? Math.floor(r() * (VARIANTES[g] ?? 1)), mo = moule(g, c.theme, v, o.x), k = `${g}/${v}/${o.x ?? ''}`
     O.position.set(x, o.y ?? haut(x, z), z); O.rotation.set(0, ry, 0); O.scale.setScalar(s); O.updateMatrix()
-    const l = lots.get(k) ?? { geo: mo.geo, copies: [], ombre: !['dalle', 'planche', 'fleurs', 'herbes', 'cailloux', 'nenuphar', 'os'].includes(g) }
+    const l = lots.get(k) ?? { geo: mo.geo, copies: [], menu: ['fleurs', 'herbes', 'cailloux', 'os', 'roseaux', 'dalle', 'planche'].includes(g), ombre: !['dalle', 'planche', 'fleurs', 'herbes', 'cailloux', 'nenuphar', 'os'].includes(g) }
     l.copies.push({ m: O.matrix.clone(), c: o.c ?? -1, large: ['maison', 'moulin', 'gueule', 'phare'].includes(g) }); lots.set(k, l)
     for (const h of mo.halos) { vec.set(h[0], h[1], h[2]).applyMatrix4(O.matrix); halos.push([vec.x, vec.y, vec.z, h[3] * s, h[4], h[5]]) }
   }
@@ -81,22 +81,22 @@ export function batirTerrain(c: Carte, q: Qualite): Terrain {
     poser(g, x, z, r() * 6, 0.95 + r() * 0.4)
   }
   if (c.theme === 'terrier' && c.porte !== undefined) halos.push([U[c.porte], 0.4, V[c.porte], 4.5, '#ffd890', 0.6])
-  const dm = peinte({ grain: 0.13, lisere: 0.45, fondu: true, doux: true }); jeter.push(dm)
+  const dm = peinte({ grain: 0, lisere: 0.45, fondu: true, doux: true }), fm = peinte({ grain: 0, lisere: 0, fondu: true, doux: true, sansEncre: true }); jeter.push(dm, fm)
   const inst: { im: T.InstancedMesh; f: T.InstancedBufferAttribute; copies: Copie[] }[] = []
   for (const l of lots.values()) {
     const g = new T.BufferGeometry(); for (const n of ['position', 'normal', 'color', 'brille']) g.setAttribute(n, l.geo.attributes[n]); const f = new T.InstancedBufferAttribute(new Float32Array(l.copies.length), 1); g.setAttribute('fondu', f)
-    const im = new T.InstancedMesh(g, dm, l.copies.length); l.copies.forEach((k, i) => im.setMatrixAt(i, k.m)); im.castShadow = l.ombre; im.receiveShadow = true; im.frustumCulled = false; G.add(im); inst.push({ im, f, copies: l.copies }); jeter.push(im)
+    const im = new T.InstancedMesh(g, l.menu ? fm : dm, l.copies.length); l.copies.forEach((k, i) => im.setMatrixAt(i, k.m)); im.castShadow = l.ombre; im.receiveShadow = true; im.frustumCulled = false; G.add(im); inst.push({ im, f, copies: l.copies }); jeter.push(im)
   }
   // ---- Récoltes
-  const rm = peinte({ grain: 0.1, lisere: 0.45 }), rec = c.recoltes.map((e) => { const m = new T.Mesh(recolte(e.o, true).geo, rm); m.position.set(U[e.c], c.eau[e.c] ? -0.2 : 0, V[e.c]); m.rotation.y = (e.c * 7) % 6; m.castShadow = m.receiveShadow = true; G.add(m); for (const h of recolte(e.o, true).halos) halos.push([U[e.c] + h[0], h[1], V[e.c] + h[2], h[3], h[4], h[5]]); return { e, m, pret: true } }); jeter.push(rm)
+  const rm = peinte({ grain: 0, lisere: 0.45 }), rec = c.recoltes.map((e) => { const m = new T.Mesh(recolte(e.o, true).geo, rm); m.position.set(U[e.c], c.eau[e.c] ? -0.2 : 0, V[e.c]); m.rotation.y = (e.c * 7) % 6; m.castShadow = m.receiveShadow = true; G.add(m); for (const h of recolte(e.o, true).halos) halos.push([U[e.c] + h[0], h[1], V[e.c] + h[2], h[3], h[4], h[5]]); return { e, m, pret: true } }); jeter.push(rm)
 
   // ---- Herbe
-  const N = Math.round((q === 'haute' ? 11000 : q === 'moyenne' ? 5500 : 0) * K.herbe)
+  const N = Math.round((q === 'haute' ? 5000 : q === 'moyenne' ? 2600 : 0) * K.herbe)
   if (N > 20) {
     const p: number[] = [], co: number[] = [], n: number[] = []
-    for (let i = 0; i < 4; i++) { const w = i * 1.7, x = Math.cos(w) * 0.05, z = Math.sin(w) * 0.05, l = 0.018, h = 0.13 + (i % 3) * 0.05; p.push(x - l, 0, z + l, x + l, 0, z - l, x + Math.cos(w) * 0.05, h, z + Math.sin(w) * 0.05); co.push(0.55, 0.56, 0.45, 0.55, 0.56, 0.45, 1.2, 1.15, 0.85); for (let j = 0; j < 3; j++) n.push(0, 1, 0) }
+    for (let i = 0; i < 4; i++) { const w = i * 1.7, x = Math.cos(w) * 0.05, z = Math.sin(w) * 0.05, l = 0.018, h = 0.13 + (i % 3) * 0.05; p.push(x - l, 0, z + l, x + l, 0, z - l, x + Math.cos(w) * 0.05, h, z + Math.sin(w) * 0.05); co.push(0.8, 0.84, 0.7, 0.8, 0.84, 0.7, 1.08, 1.06, 0.9); for (let j = 0; j < 3; j++) n.push(0, 1, 0) }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('color', new T.Float32BufferAttribute(co, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(n, 3)); g.setAttribute('brille', new T.Float32BufferAttribute(new Float32Array(12), 1))
-    const hm = peinte({ vent: 0.35, lisere: 0, grain: 0 }), H = new T.InstancedMesh(g, hm, N), c1 = new T.Color(K.brin[0]), c2 = new T.Color(K.brin[1]); let k = 0
+    const hm = peinte({ vent: 0.35, lisere: 0, grain: 0, sansEncre: true }), H = new T.InstancedMesh(g, hm, N), c1 = new T.Color(K.brin[0]), c2 = new T.Color(K.brin[1]); let k = 0
     for (let i = 0; i < N * 4 && k < N; i++) { const X = -5 + r() * 37, Y = -5 + r() * 37, x = (X + Y) / 2, z = (Y - X) / 2; if (route(x, z) > 0.3 + r() * 0.15 || eau(x, z) > 0.2 || bruit(x * 0.9, z * 0.9) < -0.75 + r() * 0.5) continue; O.position.set(x, haut(x, z), z); O.rotation.set(0, r() * 6, 0); O.scale.setScalar(0.75 + r() * 0.8); O.updateMatrix(); H.setMatrixAt(k, O.matrix); H.setColorAt(k, d.copy(c1).lerp(c2, r() * 0.8)); k++ }
     H.count = k; H.receiveShadow = true; H.frustumCulled = false; G.add(H); jeter.push(g, hm, H)
   }
@@ -110,7 +110,7 @@ export function batirTerrain(c: Carte, q: Qualite): Terrain {
     em = new T.ShaderMaterial({ side: T.DoubleSide, uniforms: { t: { value: 0 }, brume: { value: new T.Color(K.brume) } },
       vertexShader: 'attribute float rive; varying float r; varying vec2 q; void main(){ q = position.xz; r = rive; gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position,1.); }',
       fragmentShader: `varying vec2 q; varying float r; uniform float t; uniform vec3 brume; float h(vec2 p){return fract(sin(dot(p,vec2(12.9,78.2)))*43758.5);} float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
-        void main(){ float a=n(q*1.3+vec2(t*.25,-t*.2)), b=n(q*3.2+vec2(-t*.35,t*.3)); vec3 c=mix(vec3(.03,.2,.3),vec3(.08,.42,.48),a*.7+(1.-smoothstep(.5,1.,r))*.5); c+=vec3(.85,.95,.9)*smoothstep(.66,.74,a*.5+b*.5)*.5; float e=smoothstep(.62,.5,r+sin(t*1.2+q.x*2.+q.y*1.5)*.03+b*.1); c=mix(c,vec3(.88,.93,.86),e*.75); c+=vec3(1.,.55,.2)*smoothstep(.8,.95,b)*.35;
+        void main(){ float a=n(q*1.3+vec2(t*.25,-t*.2)), b=n(q*3.2+vec2(-t*.35,t*.3)); vec3 c=mix(vec3(.05,.3,.5),vec3(.1,.46,.62),smoothstep(.5,.54,a*.6+(1.-smoothstep(.5,1.,r))*.6)); c+=vec3(.6,.75,.75)*smoothstep(.68,.7,a*.5+b*.5)*.6; float e=smoothstep(.57,.54,r+sin(t*1.2+q.x*2.+q.y*1.5)*.03+b*.1); c=mix(c,vec3(.88,.93,.86),e*.75); 
           vec2 s=vec2(q.x-q.y,q.x+q.y); vec2 o=max(max(-1.-s,s-28.),0.); c=mix(c,brume,smoothstep(.6,5.,length(o))*.96); gl_FragColor=vec4(c,1.);
           #include <colorspace_fragment>
         }` })
@@ -121,10 +121,12 @@ export function batirTerrain(c: Carte, q: Qualite): Terrain {
   if (halos.length) {
     const g = new T.PlaneGeometry(1, 1), tx = textureHalo(), m = new T.MeshBasicMaterial({ map: tx, blending: T.AdditiveBlending, depthWrite: false, transparent: true, toneMapped: false }); hi = new T.InstancedMesh(g, m, halos.length)
     O.rotation.set(0, 0, 0); O.lookAt(O.position.clone().add(new T.Vector3(0.612, 0.5, 0.612)))
-    halos.forEach((h, i) => { O.position.set(h[0], h[1], h[2]); O.scale.setScalar(h[3]); O.updateMatrix(); hi!.setMatrixAt(i, O.matrix); hi!.setColorAt(i, d.set(h[4]).multiplyScalar(h[5])) })
+    halos.forEach((h, i) => { O.position.set(h[0], h[1], h[2]); O.scale.setScalar(h[3]); O.updateMatrix(); hi!.setMatrixAt(i, O.matrix); hi!.setColorAt(i, d.set(h[4]).multiplyScalar(h[5] * 0.5)) })
     hi.frustumCulled = false; hi.renderOrder = 5; G.add(hi); jeter.push(g, m, tx, hi)
   }
   void VOISINES
+  const nuit = c.theme === 'terrier'
+  AMBIANCE.jour.value.set(1, 1, 1).lerp(d.set(K.soleil), 0.35).multiplyScalar(nuit ? 1.05 : 1.2); AMBIANCE.ombre.value.set(K.ciel).multiply(d.setRGB(0.78, 0.68, 0.86)).multiplyScalar(nuit ? 0.75 : 0.95); AMBIANCE.seuil.value = K.force * 0.09
   AMBIANCE.brume.value.set(K.brume); AMBIANCE.fondBrume.value = c.theme === 'terrier' ? 3 : 6
   return {
     groupe: G, climat: K,
