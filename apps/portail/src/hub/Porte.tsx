@@ -237,10 +237,10 @@ export function EcranPorte({ etat, onOuverte, onSortir }: { etat: EtatPorte; onO
           <>
             <h2>Nido est verrouillé</h2>
             <p className="p-sub">
-              Cet appareil ne propose ni Face ID ni Windows Hello.
+              Ce navigateur ne sait pas créer de clé. Ouvre Nido directement dans Safari ou Chrome (pas depuis une autre appli).
               {etat.approuves > 0
                 ? ' Demande l’entrée à ton téléphone déjà relié, cette fois seulement.'
-                : code ? ' Déverrouille avec ton code de double authentification.' : ' Active la double authentification depuis un autre appareil pour l’utiliser ici.'}
+                : code ? ' Ou déverrouille avec ton code de double authentification.' : ''}
             </p>
             {etat.approuves > 0 && (
               <>
