@@ -142,6 +142,9 @@ function Interface({ j, o, ecran }: { j: Jeu; ecran: Ecran; o: Parameters<typeof
     const f = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey || (e.target as HTMLElement).closest('input, textarea') || j.combat) return
       if (e.key === 'Escape') { if (plus) setPlus(false); else if (!j.renoncer()) setCote(null); return }
+      const d = j.dialogue
+      if (d?.ligne && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); j.avancer(); return }
+      if (d?.choix && d.choix.choix[Number(e.key) - 1]) { j.repondre(Number(e.key) - 1); return }
       const id = RACCOURCIS[e.key.toLowerCase()]
       if (id) { e.preventDefault(); ouvrir(id) }
     }

@@ -310,6 +310,20 @@ export class Scene {
       g.strokeStyle = ENCRE; g.lineWidth = 6; g.strokeText(s, 0, 0); g.fillStyle = c; g.fillText(s, 0, 0); g.restore()
     }, true, retard)
   }
+  /** Bulle de parole au-dessus de quelqu'un. */
+  bulle(e: Etre, s: string) {
+    this.effet(3600, (g, k) => {
+      if (e.alpha < 0.5) return
+      const a = Math.min(1, k * 14, (1 - k) * 9), y = e.y - e.haut * e.taille - 30
+      g.save(); g.globalAlpha = a; g.font = '700 17px "Nunito", system-ui, sans-serif'
+      const l = g.measureText(s).width / 2 + 12, x = Math.max(l + 6, Math.min(LARGEUR - l - 6, e.x))
+      g.translate(x, y + (1 - a) * 6); g.fillStyle = '#fff6dc'; g.strokeStyle = ENCRE; g.lineWidth = 2.5; g.lineJoin = 'round'
+      const q = e.x - x
+      g.beginPath(); g.roundRect(-l, -17, l * 2, 31, 13); g.stroke(); g.fill()
+      g.beginPath(); g.moveTo(q - 7, 13); g.lineTo(q, 24); g.lineTo(q + 7, 13); g.stroke(); g.fill()
+      g.fillStyle = '#4a2f2a'; g.textAlign = 'center'; g.fillText(s, 0, 5); g.restore()
+    })
+  }
   /** Fondu au noir ; rend la main quand l'écran est sombre. */
   fondre(vers: 0 | 1): Promise<void> { this.voileVers = vers; return new Promise((ok) => setTimeout(ok, 230)) }
 

@@ -93,6 +93,10 @@ export const OBJETS: Objet[] = [
   // Quêtes.
   { id: 'cle_terrier', nom: 'Clé du terrier', genre: 'quete', niveau: 8, prix: 0, ico: ['cle', '#f2a52c', '#7a4f30'], desc: 'Ouvre la grille du Terrier royal. Se casse à l’usage, évidemment.' },
   { id: 'lentille', nom: 'Lentille de la lanterne', genre: 'quete', niveau: 1, prix: 0, ico: ['perle', '#f9e27a', '#f2a52c'], desc: 'Elle a roulé loin du village.' },
+  { id: 'lettre', nom: 'Lettre sans timbre', genre: 'quete', niveau: 1, prix: 0, ico: ['lettre', '#fff3cf', '#8d6fc4'], desc: '« Pour celui qui pêche. » L’encre est violette.' },
+  { id: 'reponse', nom: 'Réponse de Nénesse', genre: 'quete', niveau: 1, prix: 0, ico: ['lettre', '#dff0ea', '#4f86a8'], desc: 'Quatre brouillons, une écaille. Elle sent un peu la mare.' },
+  { id: 'ciseaux', nom: 'Ciseaux qui chantent', genre: 'quete', niveau: 1, prix: 0, ico: ['ciseaux', '#d98a4a', '#c06a9a'], desc: 'Ils donnent un sol, quand on coupe droit.' },
+  { id: 'lampe', nom: 'Lampe qui ne se mange pas', genre: 'quete', niveau: 1, prix: 0, ico: ['lampe', '#f7c544', '#d98a4a'], desc: 'Verre épais, flamme d’ambre. Pour quelqu’un de grand.' },
 ]
 export const OBJET: Record<string, Objet> = Object.fromEntries(OBJETS.map((o) => [o.id, o]))
 

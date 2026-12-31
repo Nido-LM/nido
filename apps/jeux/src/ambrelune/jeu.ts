@@ -8,6 +8,7 @@ import { penser } from './ia'
 import { CARTE, entree, groupeSalle, nouveauGroupe, passage, patience, sortieDe, voisineDe, type Carte, type Cote, type Groupe } from './monde'
 import { MONSTRE } from './monstres'
 import { METIERS, OBJET, RECETTES, type MetierId } from './objets'
+import { ECHOS, MURMURES, RECITS, SOUVENIRS, type Choix, type Ligne, type Replique } from './recits'
 import { cible, dispo, HABITANTS, QUETE, QUETES, type But, type Quete } from './quetes'
 import { allure, allurePnj, HAUT, type LookMonde } from './allure'
 import { disparaitre, gesteDe, lancerSort } from './rendu/magie'
@@ -19,7 +20,8 @@ export type Fenetre = 'perso' | 'sac' | 'sorts' | 'quetes' | 'metiers' | 'carte'
 export type Bilan = {
   gagne: boolean; tours: number; xp: number; lunes: number; objets: [string, number][]; pieces: Piece[]; montes: number; defi: { nom: string; reussi: boolean; bonus: number } | null; salle?: number
 }
-export type Dialogue = { a: string; texte: string; quete?: Quete; genre: 'salut' | 'propose' | 'encours' | 'rend' }
+/** `ligne` : la réplique affichée ; `choix` : les réponses possibles. Sans l'un ni l'autre, on en est à la conclusion. */
+export type Dialogue = { ligne?: Replique; choix?: Choix; suite?: Ligne[]; scene?: string; a: string; texte: string; quete?: Quete; genre: 'salut' | 'propose' | 'encours' | 'rend' }
 type Fiche = { nom: string; classe: ClasseId; look: LookMonde; niveau: number }
 type Pos = { m: 'pos'; carte: string; case: number; fiche: Fiche; combat: boolean }
 const attendre = (ms: number) => new Promise<void>((ok) => setTimeout(ok, ms))
@@ -124,6 +126,7 @@ export class Jeu {
     moi.cap = 0.4
     s.suivi = 'moi'
     for (const p of this.carte.pnj) s.ajouter({ cle: `pnj:${p.id}`, x: px(p.c), y: py(p.c), nom: HABITANTS[p.id].nom, gauche: px(p.c) > 560, taille: p.id === 'pistache' ? 0.78 : 1, haut: HABITANTS[p.id].entraine ? HAUT.mannequin : 92, cap: 0.785, modele: HABITANTS[p.id].entraine ? { g: 'bete', id: 'mannequin' } : { g: 'perso', a: allurePnj(p.id) } })
+    if (this.carte.id === 'village' && this.h.finies.includes('p4')) this.poserTreize()
     if (this.carte.salle) { if (!this.battues.has(this.carte.salle)) this.poserGroupe({ id: -this.carte.salle, qui: groupeSalle(this.carte, this.ami?.la && this.ami.carte === this.carte.id ? 2 : 1), c: this.placeSalle(), ne: Date.now() }) }
     else {
       const l = this.groupes.get(this.carte.id) ?? []
@@ -168,6 +171,7 @@ export class Jeu {
   }
   private flaner() {
     if (this.detruit || this.combat || document.hidden || this.carte.salle || !this.scene) return
+    if (Math.random() < 0.35 && !this.dialogue) this.murmurer()
     const l = this.groupes.get(this.carte.id) ?? []
     if (!l.length || this.groupe) return
     const g = l[Math.floor(Math.random() * l.length)]
@@ -175,6 +179,16 @@ export class Jeu {
     g.c = pres[Math.floor(Math.random() * pres.length)]
     const ou = this.autour(g.c, g.qui.length)
     g.qui.forEach((_, i) => { const e = this.scene!.etres.get(`grp:${g.id}:${i}`); if (e) { const k = chemin(this.caseDe(e), ou[i], (z) => this.carte.sol[z] === LIBRE, true); if (k?.length) setTimeout(() => this.scene && void this.scene.marcher(e, k, 0.075), i * 260) } })
+  }
+  /** Une fois guéri, Treize tourne près de Pistache. */
+  private poserTreize() {
+    const p = this.carte.pnj.find((x) => x.id === 'pistache'), k = p && VOISINES[p.c].find((x) => this.libre(x))
+    if (k !== undefined) this.scene!.ajouter({ cle: 'treize', x: px(k), y: py(k), nom: 'Treize', taille: 0.55, haut: HAUT.toupin, cap: 0.785, modele: { g: 'bete', id: 'toupin' } })
+  }
+  /** Un habitant parle tout seul, dans une petite bulle. */
+  private murmurer() {
+    const p = this.carte.pnj[Math.floor(Math.random() * this.carte.pnj.length)], l = p && MURMURES[p.id], e = p && this.scene?.etres.get(`pnj:${p.id}`)
+    if (l && e) this.scene!.bulle(e, l[Math.floor(Math.random() * l.length)])
   }
   private caseDe(e: Etre) { let m = 0, d = Infinity; for (let k = 0; k < this.carte.sol.length; k++) { const q = Math.hypot(px(k) - e.x, py(k) - e.y); if (q < d) { d = q; m = k } } return m }
 
@@ -343,17 +357,55 @@ export class Jeu {
   parler(id: string) {
     const e = this.scene?.etres.get(`pnj:${id}`), moi = this.scene?.etres.get('moi')
     if (e && moi) { if (!HABITANTS[id].entraine) this.scene!.tourner(e, moi.x, moi.y); this.scene!.tourner(moi, e.x, e.y) }
+    // On venait voir cette personne pour quelqu'un : elle a quelque chose à dire là-dessus.
+    const visite = QUETES.find((q) => this.h.quetes[q.id] && RECITS[q.id]?.chez?.[id] && q.buts.some((b, i) => b.t === 'parler' && b.a === id && this.h.quetes[q.id][i] < 1))
     this.progres((b) => b.t === 'parler' && b.a === id)
     const h = HABITANTS[id], enCours = QUETES.filter((q) => this.h.quetes[q.id])
     const rend = enCours.find((q) => q.rend === id && this.finie(q)), propose = QUETES.find((q) => q.de === id && dispo(this.h, q)), attente = enCours.find((q) => q.rend === id || q.de === id)
     this.dialogue = rend ? { a: id, texte: rend.fin, quete: rend, genre: 'rend' } : propose ? { a: id, texte: propose.debut, quete: propose, genre: 'propose' }
-      : attente ? { a: id, texte: attente.pendant, quete: attente, genre: 'encours' } : { a: id, texte: h.salut[Math.floor(Math.random() * h.salut.length)], genre: 'salut' }
+      : attente ? { a: id, texte: attente.pendant, quete: attente, genre: 'encours' } : { a: id, texte: this.mot(id), genre: 'salut' }
+    const d = this.dialogue, r = d.quete && RECITS[d.quete.id]
+    const scenes: [string, Ligne[] | undefined][] = [[`${visite?.id}:${id}`, visite && RECITS[visite.id].chez![id]], [`${d.quete?.id}:${d.genre}`, d.genre === 'propose' ? r?.avant : d.genre === 'rend' ? r?.apres : undefined]]
+    // Une visite et un rendu peuvent s'enchaîner ; une scène déjà écoutée ne se rejoue pas.
+    const aJouer = scenes.filter(([cle, l]) => l && !this.scenesVues.has(cle))
+    d.suite = aJouer.flatMap(([, l]) => l!); d.scene = aJouer.map(([cle]) => cle).join(' ')
+    this.avancer()
+  }
+  private scenesVues = new Set<string>()
+  /** Ce qu'un habitant dit sans rien demander : un souvenir de nos réponses, un écho de l'histoire, ou son refrain. */
+  private mot(id: string) {
+    const fini = (q: string) => this.h.finies.includes(q), l = [...HABITANTS[id].salut]
+    const echo = (ECHOS[id] ?? []).find(([q]) => fini(q))
+    if (echo) l.push(...echo.slice(1), ...echo.slice(1), ...echo.slice(1))
+    for (const [qui, cle, n, q, t] of SOUVENIRS) if (qui === id && this.h.reponses?.[cle] === n && fini(q)) l.push(t, t)
+    const autres = l.filter((t) => t !== this.dernierMot)
+    return this.dernierMot = autres[Math.floor(Math.random() * autres.length)]
+  }
+  private dernierMot = ''
+  /** Réplique suivante. */
+  avancer() {
+    const d = this.dialogue
+    if (!d) return
+    const l = d.suite?.shift()
+    d.ligne = Array.isArray(l) ? l : undefined
+    d.choix = l && !Array.isArray(l) ? l : undefined
+    if (!l && d.scene) { d.scene.split(' ').forEach((x) => this.scenesVues.add(x)); d.scene = '' }
     this.changer()
   }
+  repondre(n: number) {
+    const d = this.dialogue, c = d?.choix
+    if (!d || !c) return
+    if (c.cle) (this.h.reponses ??= {})[c.cle] = n
+    d.suite = [['moi', c.choix[n][0]], ...c.choix[n][1], ...(d.suite ?? [])]
+    this.avancer()
+  }
+  /** On connaît la suite : droit à la conclusion. */
+  abreger() { if (this.dialogue) { this.dialogue.suite = []; this.avancer() } }
   accepter() {
     const q = this.dialogue?.quete
     if (!q) return
     this.h.quetes[q.id] = q.buts.map((b) => (b.t === 'voir' && this.h.vues.includes(b.carte) ? 1 : b.t === 'porter' ? Math.min(b.n, portees(this.h).length) : 0))
+    q.donne?.forEach(([o, n]) => recevoir(this.h, o, n, this.hasard))
     this.h.guide = q.id
     son('quete')
     this.dialogue = null

@@ -22,6 +22,8 @@ export type Heros = {
   toutSort?: boolean
   /** Quête suivie par la boussole. */
   guide?: string
+  /** Ce qu'on a répondu aux habitants : ils s'en souviennent. */
+  reponses?: Record<string, number>
 }
 export const NIVEAU_MAX = 15
 const XP = [0, 40, 90, 170, 280, 430, 620, 860, 1150, 1500, 1900, 2400, 3000, 3700, 4500]

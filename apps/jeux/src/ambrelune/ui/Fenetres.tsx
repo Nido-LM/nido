@@ -5,7 +5,8 @@ import type { Fenetre, Jeu } from '../jeu'
 import { CARTES, niveauGroupe } from '../monde'
 import { MONSTRE, MONSTRES } from '../monstres'
 import { METIERS, OBJET, RECETTES, type MetierId } from '../objets'
-import { cible, HABITANTS, QUETE, texteBut, type Quete } from '../quetes'
+import { SERIES } from '../recits'
+import { cible, dispo, HABITANTS, QUETE, QUETES, texteBut, type Quete } from '../quetes'
 import { auGrade, CLASSE, COULEUR_ELT, coutGrade, GRADE_MAX, NOMS, type Cle } from '../sorts'
 import { lignes, portee, regles, texteEffet } from '../textes'
 import { BoutonMusique, BoutonSon } from '../../ecrans/BoutonsSon'
@@ -93,9 +94,21 @@ function Sorts({ j }: P) {
 export const Boussole = ({ j, q, nom }: P & { q: Quete; nom?: boolean }) => { const on = j.h.guide === q.id; return <button type="button" className={`am-boussole${on ? ' on' : ''}`} aria-pressed={on} aria-label={on ? 'Arrêter de montrer la route' : 'Montrer la route'} onClick={() => j.suivre(q.id)}><Dessin d="boussole" t={34} />{nom && <span>{on ? 'Route affichée' : 'Montrer la route'}</span>}</button> }
 export const Buts = ({ j, q }: P & { q: Quete }) => <ul className="am-buts">{q.buts.map((b, i) => { const n = j.h.quetes[q.id] ? j.fait(q, i) : 0, t = cible(b); return <li key={i} className={n >= t ? 'ok' : ''}>{texteBut(b)}{t > 1 ? ` (${n}/${t})` : ''}</li> })}</ul>
 const Gain = ({ q }: { q: Quete }) => <p className="am-gain">{q.gain.xp} XP · <Lunes n={q.gain.lunes} />{q.gain.objets?.map(([o, n]) => <span key={o}><IconeObjet o={o} t={26} /> {n > 1 ? `${n} ` : ''}{OBJET[o].nom}</span>)}</p>
+const deSerie = (id: string) => QUETES.filter((q) => q.serie === id)
+const chapitre = (q: Quete) => { const l = deSerie(q.serie); return `${SERIES[q.serie].nom}, chapitre ${l.indexOf(q) + 1} sur ${l.length}` }
+/** Le carnet : les quêtes en cours, puis chaque histoire et où elle en est. */
+function Histoires({ j }: P) {
+  const h = j.h
+  return <><h3 className="am-sous">Les histoires d’Ambrelune</h3>{Object.entries(SERIES).map(([id, s]) => {
+    const l = deSerie(id), n = l.filter((q) => h.finies.includes(q.id)).length, suite = l.find((q) => !h.finies.includes(q.id) && !h.quetes[q.id]), encours = l.some((q) => h.quetes[q.id])
+    if (!n && !encours && !(suite && dispo(h, suite))) return null
+    const etat = n === l.length ? 'Histoire terminée.' : encours ? 'En cours.' : suite && dispo(h, suite) ? `${HABITANTS[suite.de].nom} a quelque chose à te dire.` : suite && h.niveau < suite.niveau ? `La suite au niveau ${suite.niveau}.` : 'La suite dépend d’une autre histoire.'
+    return <article key={id} className="am-fiche"><h3>{s.nom} <small>{n}/{l.length}</small></h3><Barre v={n} max={l.length} c="#f2a52c" /><p className="am-doux">{s.resume}</p>{l.some((q) => h.finies.includes(q.id)) && <p>{l.filter((q) => h.finies.includes(q.id)).map((q) => `✓ ${q.nom}`).join(' · ')}</p>}<p><b>{etat}</b></p></article>
+  })}</>
+}
 function Quetes({ j }: P) {
   const l = Object.keys(j.h.quetes).map((id) => QUETE[id])
-  return <>{!l.length && <p className="am-doux">Aucune quête en cours. Cherche les habitants avec un « ! ».</p>}{l.map((q) => <article key={q.id} className="am-fiche"><h3>{q.nom}</h3><Boussole j={j} q={q} nom />{j.h.guide === q.id && j.boussole && <p><b>{j.boussole.texte}.</b> {j.boussole.route}</p>}<p className="am-doux">{q.pendant}</p><Buts j={j} q={q} />{j.finie(q) && <p><b>À rendre à {HABITANTS[q.rend].nom}</b></p>}<Gain q={q} /></article>)}{!!j.h.finies.length && <p className="am-doux">Terminées : {j.h.finies.map((x) => QUETE[x]?.nom).filter(Boolean).join(', ')}</p>}</>
+  return <>{!l.length && <p className="am-doux">Aucune quête en cours. Cherche les habitants avec un « ! ».</p>}{l.map((q) => <article key={q.id} className="am-fiche"><h3>{q.nom} <small>{chapitre(q)}</small></h3><Boussole j={j} q={q} nom />{j.h.guide === q.id && j.boussole && <p><b>{j.boussole.texte}.</b> {j.boussole.route}</p>}<p className="am-doux">{q.pendant}</p><Buts j={j} q={q} />{j.finie(q) && <p><b>À rendre à {HABITANTS[q.rend].nom}</b></p>}<Gain q={q} /></article>)}<Histoires j={j} /></>
 }
 function Metiers({ j, ici }: P & { ici?: MetierId }) {
   const h = j.h, [m, setM] = useState<MetierId>(ici ?? 'bucheron'), n = niveauMetier(h.metiers[m]), xp = h.metiers[m] ?? 0
@@ -157,11 +170,24 @@ export function Fenetres({ j, o, cote }: P & { o: Options; cote?: { id: Fenetre;
   const fermer = () => { j.fenetre = null; j.boutique = null; j.atelier = null; j.voyage = false; j.grille = false; j.groupe = null; j.dialogue = null; j.dire() }
   if (!cote && j.dialogue) {
     const d = j.dialogue, v = HABITANTS[d.a], q = d.quete
+    if (d.ligne || d.choix) {
+      const moi = d.ligne?.[0] === 'moi' || !!d.choix, qui = moi ? null : HABITANTS[d.ligne![0]]
+      const visage = qui ? { g: 'perso' as const, a: allurePnj(qui.id) } : { g: 'perso' as const, a: allure(j.h.classe, { ...j.h.look, porte: tenueDe(j.h) }) }
+      return (
+        <section className={`am-parle am-replique${moi ? ' moi' : ''}`} role="dialog" aria-label={qui?.nom ?? j.h.nom}>
+          <Portrait m={visage} t={118} />
+          <div><h3>{qui?.nom ?? j.h.nom} {qui && <small>{qui.role}</small>}</h3>
+            {d.ligne && <><p key={d.ligne[1]} className="am-dit" aria-live="polite">{d.ligne[1]}</p><p className="am-choix"><button type="button" className="am-or" onClick={() => j.avancer()}>Continuer</button><button type="button" className="am-btn" onClick={() => j.abreger()}>Passer</button><button type="button" className="am-btn" onClick={fermer}>Au revoir</button></p></>}
+            {d.choix && <div className="am-reponses">{d.choix.choix.map(([t], i) => <button key={t} type="button" className="am-btn" onClick={() => j.repondre(i)}><kbd>{i + 1}</kbd>{t}</button>)}</div>}
+          </div>
+        </section>
+      )
+    }
     return (
       <section className="am-parle" role="dialog" aria-label={v.nom}>
         <Portrait m={v.entraine ? { g: 'bete', id: 'mannequin' } : { g: 'perso', a: allurePnj(d.a) }} t={118} />
         <div><h3>{v.nom} <small>{v.role}</small></h3><p>{d.texte}</p>
-          {q && <><p><b>{q.nom}</b></p><Buts j={j} q={q} />{d.genre !== 'encours' && <Gain q={q} />}</>}
+          {q && <><p><b>{q.nom}</b> <small className="am-doux">{chapitre(q)}</small></p><Buts j={j} q={q} />{d.genre !== 'encours' && <Gain q={q} />}</>}
           <p className="am-choix">
             {d.genre === 'propose' && <button type="button" className="am-or" onClick={() => j.accepter()}>J’accepte</button>}
             {d.genre === 'rend' && <button type="button" className="am-or" onClick={() => j.rendre()}>Terminer la quête</button>}

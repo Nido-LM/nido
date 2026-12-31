@@ -97,3 +97,9 @@ body.am-plein { overflow: hidden; overscroll-behavior: none; }
 .am-annonces { top: calc(var(--h) + 76px); } .am-annonces p { background: var(--fond); } .calme *, .calme { animation: none !important; transition: none !important; }
 .am-scene .am-moi .am-barre i { inset: 0 auto 0 0; height: auto; border: 0; border-radius: 0; background: var(--c); }
 .am-scene :is(.am-panneau, .am-bilan, .am-creer, .am-tourne) h2, .am-annonces .lieu { font-family: "Baloo 2", ui-rounded, "Nunito", system-ui, sans-serif; font-weight: 800; }
+
+/* Conversations : une réplique à la fois, puis des réponses au choix. */
+.am-replique { min-height: 164px; } .am-replique.moi { flex-direction: row-reverse; } .am-replique > div { flex: 1; }
+.am-dit { font-size: 1.12em; line-height: 1.45; min-height: 3.6em; animation: am-dit .22s ease-out; } @keyframes am-dit { from { opacity: 0; transform: translateY(5px); } }
+.am-reponses { display: grid; gap: 7px; } .am-scene .am-reponses button { justify-content: flex-start; text-align: left; min-height: 46px; padding: 8px 14px; white-space: normal; } .am-reponses kbd { margin-right: 9px; opacity: .65; font: inherit; } .mobile .am-reponses kbd { display: none; }
+.am-sous { margin: 14px 0 6px; } @media (prefers-reduced-motion: reduce) { .am-dit { animation: none; } }
