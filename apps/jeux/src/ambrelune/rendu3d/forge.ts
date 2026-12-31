@@ -1,0 +1,136 @@
+import * as T from 'three'
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
+
+/**
+ * L'atelier 3D d'Ambrelune : on assemble des volumes simples, on les peint sommet par sommet, puis on soude tout en un seul objet.
+ * Aucun fichier de modèle ni d'image.
+ */
+export const hasard = (g: number) => { let s = (g * 7919 + 17) | 0; return () => { s = (Math.imul(s, 1103515245) + 12345) & 0x7fffffff; return s / 0x7fffffff } }
+export type Pose3 = { p?: [number, number, number]; r?: [number, number, number]; s?: number | [number, number, number] }
+export type Peinture = {
+  /** Assombrit le bas de la pièce (0 à 1) et éclaircit le haut. */
+  bas?: number; haut?: number
+  /** Écart de teinte d'une pièce à l'autre. */
+  varie?: number
+  /** Bosselle la surface. */
+  bosse?: number
+  facettes?: boolean
+}
+const NUIT = new T.Color('#2b1a45'), AMBRE = new T.Color('#ffd9a0')
+const bruit3 = (x: number, y: number, z: number) => { const n = Math.sin(x * 12.9898 + y * 78.233 + z * 37.719) * 43758.5453; return n - Math.floor(n) }
+
+export class Forge {
+  private l: T.BufferGeometry[] = []
+  private pile: T.Matrix4[] = [new T.Matrix4()]
+  r: () => number
+  constructor(g = 1) { this.r = hasard(g) }
+  get vide() { return !this.l.length }
+  /** Tout ce qui est posé dans `f` est déplacé d'un bloc. */
+  dans(o: Pose3, f: () => void) { this.pile.push(this.pile[this.pile.length - 1].clone().multiply(matrice(o))); f(); this.pile.pop() }
+  pose(geo: T.BufferGeometry, couleur: string | T.Color, o: Pose3 = {}, { bas = 0.22, haut = 0.08, varie = 0.05, bosse = 0, facettes = false }: Peinture = {}) {
+    let g = geo.index ? geo.toNonIndexed() : geo.clone()
+    const p = g.attributes.position as T.BufferAttribute
+    if (bosse) for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = Math.round(x * 50) / 50, m = Math.round(y * 50) / 50, n = Math.round(z * 50) / 50
+      p.setXYZ(i, x + (bruit3(k, m, n) - 0.5) * bosse, y + (bruit3(m, n, k) - 0.5) * bosse, z + (bruit3(n, k, m) - 0.5) * bosse)
+    }
+    if (facettes || bosse) g.computeVertexNormals()
+    if (bosse && !facettes) g = lisser(g)
+    const c = new T.Color(couleur), v = (this.r() - 0.5) * 2 * varie
+    c.offsetHSL(v * 0.25, v * 0.4, v)
+    g.computeBoundingBox()
+    const b = g.boundingBox!, h = Math.max(0.0001, b.max.y - b.min.y), q = g.attributes.position as T.BufferAttribute, col = new Float32Array(q.count * 3), d = new T.Color()
+    for (let i = 0; i < q.count; i++) {
+      const k = (q.getY(i) - b.min.y) / h
+      d.copy(c).lerp(NUIT, bas * (1 - k) ** 1.6).lerp(AMBRE, haut * k * k)
+      d.toArray(col, i * 3)
+    }
+    const f = new T.BufferGeometry()
+    f.setAttribute('position', g.attributes.position); f.setAttribute('normal', g.attributes.normal); f.setAttribute('color', new T.BufferAttribute(col, 3))
+    f.applyMatrix4(this.pile[this.pile.length - 1].clone().multiply(matrice(o)))
+    this.l.push(f)
+    return this
+  }
+  souder(): T.BufferGeometry { const g = mergeGeometries(this.l)!; this.l = []; return g }
+}
+const matrice = ({ p = [0, 0, 0], r = [0, 0, 0], s = 1 }: Pose3) => new T.Matrix4().compose(new T.Vector3(...p), new T.Quaternion().setFromEuler(new T.Euler(...r)), typeof s === 'number' ? new T.Vector3(s, s, s) : new T.Vector3(...s))
+/** Normales moyennées par position, pour qu'une forme bosselée reste douce. */
+function lisser(g: T.BufferGeometry) {
+  const p = g.attributes.position, n = g.attributes.normal, m = new Map<string, T.Vector3>(), cle = (i: number) => `${p.getX(i).toFixed(3)},${p.getY(i).toFixed(3)},${p.getZ(i).toFixed(3)}`
+  for (let i = 0; i < p.count; i++) { const k = cle(i), v = m.get(k) ?? new T.Vector3(); v.x += n.getX(i); v.y += n.getY(i); v.z += n.getZ(i); m.set(k, v) }
+  m.forEach((v) => v.normalize())
+  for (let i = 0; i < p.count; i++) { const v = m.get(cle(i))!; n.setXYZ(i, v.x, v.y, v.z) }
+  return g
+}
+
+/* ---------- Volumes ---------- */
+export const boite = (w: number, h: number, d: number, r = 0) => (r ? new RoundedBoxGeometry(w, h, d, 1, r) : new T.BoxGeometry(w, h, d))
+export const boule = (r: number, d = 12) => new T.SphereGeometry(r, d, Math.ceil(d * 0.7))
+export const galet = (r: number, d = 1) => new T.IcosahedronGeometry(r, d)
+export const cone = (r: number, h: number, n = 8, haut = 0) => new T.CylinderGeometry(haut, r, h, n)
+export const rouleau = (a: number, b: number, h: number, n = 10) => new T.CylinderGeometry(a, b, h, n)
+/** Pièce tournée : liste de [rayon, hauteur], du bas vers le haut. */
+export const tournee = (l: [number, number][], n = 16) => new T.LatheGeometry(l.map(([a, b]) => new T.Vector2(Math.max(0.0001, a), b)), n)
+/** Tube le long de points, d'épaisseur variable. */
+export function tube(pts: [number, number, number][], rayon: (k: number) => number, n = 8, seg = pts.length * 4) {
+  const c = new T.CatmullRomCurve3(pts.map((p) => new T.Vector3(...p))), g = new T.TubeGeometry(c, seg, 1, n), p = g.attributes.position, m = g.attributes.normal
+  for (let i = 0; i <= seg; i++) { const o = c.getPointAt(i / seg), r = rayon(i / seg); for (let j = 0; j <= n; j++) { const q = i * (n + 1) + j; p.setXYZ(q, o.x + m.getX(q) * r, o.y + m.getY(q) * r, o.z + m.getZ(q) * r) } }
+  g.computeVertexNormals()
+  return g
+}
+export function decoupe(f: (s: T.Shape) => void, e: number, biseau = 0) { const s = new T.Shape(); f(s); return new T.ExtrudeGeometry(s, { depth: e, bevelEnabled: biseau > 0, bevelSize: biseau, bevelThickness: biseau, bevelSegments: 1, curveSegments: 6 }) }
+
+/* ---------- Matières ---------- */
+const LUMIERE = { value: new T.Color('#ffb45e') }
+/**
+ * La matière peinte : lumière douce, coups de pinceau dans la teinte, et un liseré d'ambre sur les bords tournés vers le ciel.
+ */
+export function peinte(o: { liseré?: number; grain?: number; vent?: number; brille?: number } = {}) {
+  const m = new T.MeshLambertMaterial({ vertexColors: true })
+  const temps = { value: 0 }
+  m.userData.temps = temps
+  m.onBeforeCompile = (s) => {
+    s.uniforms.uTemps = temps; s.uniforms.uLisere = { value: o.liseré ?? 0.35 }; s.uniforms.uGrain = { value: o.grain ?? 0.1 }; s.uniforms.uCol = LUMIERE; s.uniforms.uVent = { value: o.vent ?? 0 }
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vMonde; varying vec3 vNorm; uniform float uTemps; uniform float uVent;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        #ifdef USE_INSTANCING
+          vec4 mo = modelMatrix * instanceMatrix * vec4(position, 1.0); vNorm = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * normal);
+        #else
+          vec4 mo = modelMatrix * vec4(position, 1.0); vNorm = normalize(mat3(modelMatrix) * normal);
+        #endif
+        vMonde = mo.xyz;
+        if (uVent > 0.0) { float f = uVent * max(0.0, position.y); transformed.x += sin(uTemps * 1.6 + mo.x * 0.9 + mo.z * 0.6) * f; transformed.z += cos(uTemps * 1.3 + mo.x * 0.5 - mo.z) * f * 0.7; }`)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+      varying vec3 vMonde; varying vec3 vNorm; uniform float uLisere; uniform float uGrain; uniform vec3 uCol;
+      float h3(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+      float n3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f*f*(3.0-2.0*f); return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z); }`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        float g1 = n3(vMonde * vec3(7.0, 3.5, 7.0)), g2 = n3(vMonde * vec3(22.0, 9.0, 22.0) + 7.0);
+        diffuseColor.rgb *= 1.0 + uGrain * ((g1 - 0.5) * 1.7 + (g2 - 0.5));`)
+      .replace('#include <opaque_fragment>', `
+        vec3 oeil = normalize(vec3(0.612, 0.5, 0.612));
+        float bord = pow(1.0 - clamp(dot(normalize(vNorm), oeil), 0.0, 1.0), 3.0) * clamp(vNorm.y * 0.6 + 0.5 - vNorm.x * 0.2, 0.0, 1.0);
+        outgoingLight += uCol * bord * uLisere * (diffuseColor.rgb + 0.12);
+        #include <opaque_fragment>`)
+    // Les brins d'herbe se voient des deux côtés : on garde la normale vers le ciel.
+    if (o.vent) s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'float faceDirection = 1.0; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;')
+  }
+  m.customProgramCacheKey = () => (o.vent ? 'herbe' : 'peinte')
+  return m
+}
+export const lueur = (c: string, k = 1.6) => new T.MeshBasicMaterial({ color: new T.Color(c).multiplyScalar(k), toneMapped: true })
+/** Contour très fin, seulement sur les personnages : le même volume, gonflé et retourné. */
+export function contour(e = 0.012) {
+  const m = new T.MeshBasicMaterial({ color: '#2a1420', side: T.BackSide })
+  m.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', `vec3 transformed = position + normal * ${e.toFixed(4)};`) }
+  m.customProgramCacheKey = () => `contour${e}`
+  return m
+}
+let texHalo: T.Texture | null = null
+export function halo3(c: string, taille: number, force = 0.8) {
+  if (!texHalo) { const q = document.createElement('canvas'); q.width = q.height = 64; const x = q.getContext('2d')!, g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.3, 'rgba(255,255,255,.42)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); texHalo = new T.CanvasTexture(q) }
+  const s = new T.Sprite(new T.SpriteMaterial({ map: texHalo, color: c, blending: T.AdditiveBlending, depthWrite: false, transparent: true, opacity: force }))
+  s.scale.setScalar(taille)
+  return s
+}
