@@ -268,6 +268,9 @@ Détail et limites des marques : [Nido Connect](apps/connect/README.md).
 - **Échecs**, seul contre l’ordinateur (quatre forces) ou contre un ami, avec ou sans pendule.
 - **Tarot** contre l’ordinateur, à 3, 4 ou 5 joueurs : règles adaptées, quatre forces, table en paysage, points de
   chaque camp, 30 secondes pour jouer (réglable), adversaires inventés tirés au sort.
+- **Huis clos**, des enquêtes à résoudre seul sur un plan : placer chaque suspect grâce à son indice, puis accuser. Trente
+  dossiers, une enquête du jour, et des enquêtes neuves à volonté en cinq difficultés, toujours à solution unique. Avec une
+  clé Gemini, l’IA écrit l’histoire.
 - **Ambrelune**, un jeu de rôle original en 3D : combats au tour par tour sur une grille, quatre classes, quêtes, butin, métiers
   et un donjon, seul ou à deux. Une boussole montre la route des quêtes, un épouvantail sert à essayer ses attaques, un mode
   tactique épure la carte en combat. Le personnage suit le compte.
@@ -393,8 +396,8 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Nido Connect](docs/taches/connect.md) | · | 1 | 6 | 7 |
 | [Nido Drive (les fichiers sur la tour)](docs/taches/drive.md) | · | 1 | 6 | · |
 | [Nido IA (discuter avec des agents qui se relaient)](docs/taches/ia.md) | · | 3 | 5 | · |
-| [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 1 | 7 | 17 |
-| **Total** | **0** | **8** | **84** | **126** |
+| [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 2 | 8 | 17 |
+| **Total** | **0** | **9** | **85** | **126** |
 
 ### 🔨 En cours
 
@@ -436,6 +439,9 @@ _Rien pour l’instant._
 
 **Nido Jeux (jeux à deux)**
 
+- **Huis clos, des enquêtes sur un plan** (demande de Max le 31/12) : une personne par ligne et par colonne, un indice par
+  suspect, et le coupable était seul avec la victime. Trente dossiers, enquête du jour, enquêtes neuves à volonté en cinq
+  difficultés, coups de pouce, histoire écrite par Gemini si une clé est rangée dans Nido. Aucune migration.
 - **Ambrelune, jeu de rôle tactique original** (PR 103, demande de Max le 31/12) : zone de départ de 16 cartes en 3D au style
   dessin animé, quatre classes, quêtes avec boussole, butin, métiers, donjon de quatre salles, seul ou à deux, épouvantail
   d'entraînement, mode tactique en combat, mode admin vérifié par le serveur. Les personnages passent du téléphone au compte
@@ -629,8 +635,9 @@ _Rien pour l’instant._
 </details>
 
 <details>
-<summary><b>Nido Jeux (jeux à deux)</b> · 7</summary>
+<summary><b>Nido Jeux (jeux à deux)</b> · 8</summary>
 
+- **Huis clos à deux** : la même enquête sur deux écrans, avec des indices partagés entre les joueurs. Et essai réel de Gemini.
 - **Ambrelune, essai réel** sur iPhone (fluidité, son) et à deux par internet.
 - **Ambrelune, la suite** : retouches des graphismes, groupes de 3 et 4, compagnons à recruter, nouvelles classes, zone suivante.
 - **Tarot en ligne avec ses amis** : mis de côté par Max le 25/12 ; début du travail gardé hors du dépôt.
