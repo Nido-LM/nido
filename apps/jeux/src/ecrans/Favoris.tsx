@@ -4,6 +4,7 @@ import { JEUX } from '../jeux'
 /** Tout ce qui peut être mis en favori. */
 export const CATALOGUE: { id: string; nom: string; emoji: string; couleur: string; note: string }[] = [
   { id: 'tarot', nom: 'Tarot', emoji: '🃏', couleur: '#1f7a5f', note: 'Contre l’ordinateur' },
+  { id: 'huisclos', nom: 'Huis clos', emoji: '🕵️', couleur: '#6a4a86', note: 'Des enquêtes à résoudre seul' },
   { id: 'nid', nom: 'Notre nid', emoji: '🏡', couleur: '#e2638f', note: 'Toute une vie à deux' },
   ...JEUX.map((j) => ({ id: j.id, nom: j.nom, emoji: j.emoji, couleur: j.couleur, note: j.accroche })),
 ]

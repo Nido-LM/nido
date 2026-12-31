@@ -1,20 +1,23 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
-import { Accueil } from './ecrans/Accueil'
+import { Accueil, type JeuSeul } from './ecrans/Accueil'
 import { Echecs } from './ecrans/Echecs'
 import { Nid } from './ecrans/Nid'
 import { Salon } from './ecrans/Salon'
 import { reseauSupabase } from './noyau/reseau'
 import { kit } from './lib/nido'
 import { messageErreur, invitationVue, lireAlbum, lireMonde, lireSalon, ouvrir, partenaires, sauverMonde, sauver, terminer, type Salon as TypeSalon } from './lib/salons'
+import { noterResultat, palmares } from './lib/huisclos'
+import { demander, sourceIa } from './lib/ia'
 import { supabase } from './lib/supabase'
 
 const Ambrelune = lazy(() => import('./ambrelune/ui/Ambrelune').then((m) => ({ default: m.Ambrelune })))
 const Tarot = lazy(() => import('./ecrans/Tarot').then((m) => ({ default: m.Tarot })))
+const HuisClos = lazy(() => import('./ecrans/HuisClos').then((m) => ({ default: m.HuisClos })))
 
-/** #echecs, #tarot : seul contre l'ordinateur. #ambre : Ambrelune, seul ; #ambre=<id> : avec la personne de ce salon. #salon=<id> : un salon ouvert. #nid=<id> : le foyer de ce duo dans « Notre nid ». ?avec=<id> : ouvrir le salon avec cette personne (bouton « Jouer » du Social). */
+/** #huisclos : les enquêtes, seul. #echecs, #tarot : seul contre l'ordinateur. #ambre : Ambrelune, seul ; #ambre=<id> : avec la personne de ce salon. #salon=<id> : un salon ouvert. #nid=<id> : le foyer de ce duo dans « Notre nid ». ?avec=<id> : ouvrir le salon avec cette personne (bouton « Jouer » du Social). */
 const salonDansAdresse = () => /^#(?:salon|nid|ambre)=([0-9a-f-]{36})$/.exec(location.hash)?.[1] ?? null
-const seulA = () => (['echecs', 'tarot', 'ambre'] as const).find((j) => location.hash === `#${j}`) ?? null
+const seulA = () => (['echecs', 'tarot', 'ambre', 'huisclos'] as JeuSeul[]).find((j) => location.hash === `#${j}`) ?? null
 const auNid = () => location.hash.startsWith('#nid=')
 const enAmbre = () => location.hash.startsWith('#ambre=')
 
@@ -106,6 +109,7 @@ export function App() {
     )
   if (seul === 'ambre') return <Suspense fallback={<p className="attente">La lune se lève…</p>}><Ambrelune uid={uid!} client={supabase} quitter={() => aller(null)} /></Suspense>
   if (seul === 'tarot') return <Suspense fallback={<p className="attente">On sort les cartes…</p>}><Tarot nom={kit()?.displayName() || 'Moi'} quitter={() => aller(null)} /></Suspense>
+  if (seul === 'huisclos') return <Suspense fallback={<p className="attente">On ouvre le dossier…</p>}><HuisClos serveur={{ lire: () => palmares(uid!), noter: (i, k) => noterResultat(uid!, i, k), source: sourceIa, demander: (x, c, t) => demander(x.id, c, t) }} quitter={() => aller(null)} /></Suspense>
   if (seul) return <Echecs nom={kit()?.displayName() || 'Moi'} quitter={() => aller(null)} />
   return <Accueil uid={uid!} erreur={erreur} jouer={rejoindre} nid={(s) => aller(s, 'nid')} seul={(j) => { location.hash = j }} />
 }

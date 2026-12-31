@@ -20,6 +20,7 @@ de ses groupes. S'y ajoutent les **échecs**, l'un contre l'autre ou seul contre
 | 💞 Quiz de couple | deviner la réponse de l'autre | 12 thèmes et un grand mélange (370 questions), et les questions du duo |
 | ♟️ Échecs | un duel, avec ou sans pendule | 3 cadences, 4 ordinateurs |
 | 🏡 Notre nid | un foyer à faire vivre, seul ou à deux | sans fin |
+| 🕵️ Huis clos | des enquêtes de déduction sur un plan, seul | 30 dossiers, une par jour, et à volonté |
 | 🃏 Tarot | contre l'ordinateur, à 3, 4 ou 5 joueurs | 4 forces |
 
 ## Comment ça marche
@@ -53,6 +54,15 @@ de ses groupes. S'y ajoutent les **échecs**, l'un contre l'autre ou seul contre
   les mains cachées, et n'en changent que si une autre carte est nettement meilleure. `reflexion` (`table.ts`) règle le
   temps d'attente. `personnages.ts` tire les adversaires au sort ; leurs portraits
   (`portraits/`) sont créés par une IA et libres (CC0, `faker-js/assets-person-portrait`).
+- **Huis clos** (`src/jeux/enquetes`, `#huisclos`, en solo) : `plan.ts` = grille, zones, meubles ; `indices.ts` = les
+  indices, leur sens et leur phrase ; `logique.ts` = résolution pas à pas comme une personne (`raisonner`, qui sert aussi aux
+  coups de pouce et à la note de difficulté) et recherche d'une autre solution (`autreSolution`) ; `generateur.ts` tire un
+  plan et ajoute des indices jusqu'à ce qu'il ne reste qu'une solution, dans un worker. Même graine = même enquête, d'où
+  l'enquête du jour identique pour tous : **changer le générateur, les lieux ou les personnages change celle du jour en cours**.
+  Les trente dossiers sont figés dans `dossiers.json`. Une IA (clé de la personne, par `ia-relais`) n'écrit que le titre,
+  l'accroche, les métiers et l'aveu ; `lireReponse` écarte ce qui vend la mèche et garde sinon les textes de `recit.ts`. Les noms
+  des personnages et du lieu sont les seules données envoyées. Étoiles : `portail_profiles.preferences.jeux_huisclos` ;
+  enquêtes en cours : sur l'appareil. Lieux, personnages, dessins et textes sont originaux.
 - **Jeux favoris** (`lib/favoris.ts`, `ecrans/Favoris.tsx`) : gardés dans `portail_profiles.preferences.jeux_favoris`.
 
 | Dossier | Contenu |

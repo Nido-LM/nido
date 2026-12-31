@@ -8,6 +8,10 @@ _(rien)_
 
 ## Mise en prod
 
+- **Huis clos, des enquêtes sur un plan** (demande de Max le 31/12) : une personne par ligne et par colonne, un indice par
+  suspect, et le coupable était seul avec la victime. Trente dossiers, enquête du jour, enquêtes neuves à volonté en cinq
+  difficultés, coups de pouce, histoire écrite par Gemini si une clé est rangée dans Nido. Aucune migration.
+
 - **Ambrelune, jeu de rôle tactique original** (PR 103, demande de Max le 31/12) : zone de départ de 16 cartes en 3D au style
   dessin animé, quatre classes, quêtes avec boussole, butin, métiers, donjon de quatre salles, seul ou à deux, épouvantail
   d'entraînement, mode tactique en combat, mode admin vérifié par le serveur. Les personnages passent du téléphone au compte
@@ -15,6 +19,7 @@ _(rien)_
 
 ## À faire
 
+- **Huis clos à deux** : la même enquête sur deux écrans, avec des indices partagés entre les joueurs. Et essai réel de Gemini.
 - **Ambrelune, essai réel** sur iPhone (fluidité, son) et à deux par internet.
 - **Ambrelune, la suite** : retouches des graphismes, groupes de 3 et 4, compagnons à recruter, nouvelles classes, zone suivante.
 - **Tarot en ligne avec ses amis** : mis de côté par Max le 25/12 ; début du travail gardé hors du dépôt.
