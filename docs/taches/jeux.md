@@ -8,9 +8,10 @@ _(rien)_
 
 ## Mise en prod
 
-- **Huis clos, des enquêtes sur un plan** (demande de Max le 31/12) : une personne par ligne et par colonne, un indice par
-  suspect, et le coupable était seul avec la victime. Trente dossiers, enquête du jour, enquêtes neuves à volonté en cinq
-  difficultés, coups de pouce, histoire écrite par Gemini si une clé est rangée dans Nido. Aucune migration.
+- **Huis clos, vraies règles et plus joli** (demande de Max le 31/12) : indices alignés sur son cahier (« avec », diagonale à toute
+  distance, directions doubles comme « au sud-est », « devant une porte », « la seule personne à côté d'une table »), portes entre les
+  zones, lits de deux cases, dix objets dont trois occupables. Dessins refaits, fiches façon photo, règles avec exemple pas à pas et
+  glossaire illustré. Trente nouveaux dossiers ; les enquêtes commencées avec les anciennes règles ne sont pas reprises. Aucune migration.
 
 - **Ambrelune, jeu de rôle tactique original** (PR 103, demande de Max le 31/12) : zone de départ de 16 cartes en 3D au style
   dessin animé, quatre classes, quêtes avec boussole, butin, métiers, donjon de quatre salles, seul ou à deux, épouvantail
@@ -31,6 +32,8 @@ _(rien)_
 
 ## Terminé
 
+- **Huis clos, des enquêtes sur un plan** (en ligne le 31/12, PR 105) : une personne par ligne et par colonne, un indice par suspect,
+  30 dossiers, une enquête du jour, des enquêtes neuves à volonté sur cinq niveaux, histoire écrite par l'IA si une clé existe.
 - **Tarot, trois règles de Max** (en ligne le 29/12, PR 87) : avec le 21 et la main, on chasse le Petit ; en défense, on n'ouvre pas une couleur par
   son roi (sauf seul ou à deux cartes) et on n'entame pas atout à l'aveugle.
 - **Tarot, un ordinateur qui joue comme une personne** (en ligne le 29/12, PR 84) : jeu de la carte réentraîné, quatre niveaux bien plus forts et

@@ -8,12 +8,13 @@ import { PAR_THEME } from './themes'
  */
 export type Indice = { q: number } & (
   | { t: 'zone'; z: number } | { t: 'ligne'; k: number } | { t: 'colonne'; k: number }
-  | { t: 'sur'; m: Meuble } | { t: 'cote'; m: Meuble } | { t: 'pasCote'; m: Meuble } | { t: 'coin' } | { t: 'mur' } | { t: 'pasMur' }
-  | { t: 'dir'; p: number; d: Dir } | { t: 'exact'; p: number; d: Dir; k: number } | { t: 'memeZone'; p: number } | { t: 'diag'; p: number }
-  | { t: 'seul' } | { t: 'duo' } | { t: 'duoGenre'; g: Genre } | { t: 'duoAvec'; p: number } | { t: 'trio' } | { t: 'seulSur'; m: Meuble } | { t: 'avecSur'; m: Meuble }
+  | { t: 'sur'; m: Meuble } | { t: 'cote'; m: Meuble } | { t: 'pasCote'; m: Meuble } | { t: 'coin' } | { t: 'mur' } | { t: 'pasMur' } | { t: 'porte' }
+  | { t: 'dir'; p: number; d: Dir } | { t: 'exact'; p: number; d: Axe; k: number } | { t: 'memeZone'; p: number } | { t: 'diag'; p: number }
+  | { t: 'seul' } | { t: 'duo' } | { t: 'duoGenre'; g: Genre } | { t: 'duoAvec'; p: number } | { t: 'trio' } | { t: 'seulSur'; m: Meuble } | { t: 'seulCote'; m: Meuble } | { t: 'seulPorte' } | { t: 'avecSur'; m: Meuble }
   | { t: 'victime' }
 )
-export type Dir = 'N' | 'S' | 'E' | 'O'
+type Axe = 'N' | 'S' | 'E' | 'O'
+export type Dir = Axe | 'NE' | 'NO' | 'SE' | 'SO'
 export type Enquete = {
   plan: Plan; gens: string[]; victime: number; indices: Indice[]; solution: number[]
   /** 0 débutant … 4 expert ; `effort` : note du raisonnement nécessaire. */
@@ -21,7 +22,7 @@ export type Enquete = {
 }
 
 /** Écart de `a` vers `b` dans la direction d : positif si `a` est de ce côté de `b`. */
-const ecart = (n: number, a: number, b: number, d: Dir) => {
+const ecart = (n: number, a: number, b: number, d: Axe) => {
   const y = ((a / n) | 0) - ((b / n) | 0), x = (a % n) - (b % n)
   return d === 'N' ? -y : d === 'S' ? y : d === 'E' ? x : -x
 }
@@ -34,24 +35,28 @@ export function seulCase(plan: Plan, i: Indice, c: number): boolean {
     case 'ligne': return ((c / plan.n) | 0) === i.k
     case 'colonne': return c % plan.n === i.k
     case 'sur': case 'seulSur': return plan.meubles[c] === i.m
-    case 'cote': return g.voisins[c].some((v) => plan.meubles[v] === i.m)
+    case 'cote': case 'seulCote': return g.voisins[c].some((v) => plan.meubles[v] === i.m)
     case 'pasCote': return !g.voisins[c].some((v) => plan.meubles[v] === i.m)
     case 'coin': return g.coin[c]
     case 'mur': return g.mur[c]
     case 'pasMur': return !g.mur[c]
+    case 'porte': case 'seulPorte': return g.porte[c]
     default: return true
   }
 }
-const deCase = new Set(['zone', 'ligne', 'colonne', 'sur', 'cote', 'pasCote', 'coin', 'mur', 'pasMur'])
+const deCase = new Set(['zone', 'ligne', 'colonne', 'sur', 'cote', 'pasCote', 'coin', 'mur', 'pasMur', 'porte'])
 export const estDeCase = (i: Indice) => deCase.has(i.t)
+/** « La seule personne dans un fauteuil, à côté d'une table… » : la case compte, et personne d'autre, pas même la victime, n'est dans ce cas. */
+const uniques = new Set(['seulSur', 'seulCote', 'seulPorte'])
+export const limiteCase = (i: Indice) => estDeCase(i) || uniques.has(i.t)
 
 const paire = (n: number, i: Indice, a: number, b: number, zones: number[]): boolean => {
   if (a % n === b % n || ((a / n) | 0) === ((b / n) | 0)) return false
   switch (i.t) {
-    case 'dir': return ecart(n, a, b, i.d) > 0
+    case 'dir': return [...i.d].every((d) => ecart(n, a, b, d as Axe) > 0)
     case 'exact': return ecart(n, a, b, i.d) === i.k
     case 'memeZone': return zones[a] === zones[b]
-    case 'diag': return Math.abs((a % n) - (b % n)) === 1 && Math.abs(((a / n) | 0) - ((b / n) | 0)) === 1
+    case 'diag': return Math.abs((a % n) - (b % n)) === Math.abs(((a / n) | 0) - ((b / n) | 0))
     default: return true
   }
 }
@@ -67,7 +72,7 @@ export function possible(e: Pick<Enquete, 'plan' | 'gens'>, i: Indice, C: Etat):
     const lui = C[i.p]
     return moi.some((a) => lui.some((b) => paire(n, i, a, b, zones)))
   }
-  if (i.t === 'seulSur') return moi.some((c) => meubles[c] === i.m) && !C.some((l, q) => q !== i.q && l.every((c) => meubles[c] === i.m))
+  if (uniques.has(i.t)) return moi.some((c) => seulCase(plan, i, c)) && !C.some((l, q) => q !== i.q && l.every((c) => seulCase(plan, i, c)))
   // Le reste compte les gens d'une zone.
   const vues = new Set<number>()
   for (const c of moi) {
@@ -101,7 +106,7 @@ export const vrai = (e: Pick<Enquete, 'plan' | 'gens'>, i: Indice, sol: number[]
 /* ---------- En français ---------- */
 const RANGS = ['première', 'deuxième', 'troisième', 'quatrième', 'cinquième', 'sixième', 'septième', 'huitième', 'neuvième']
 const NOMBRES = ['zéro', 'une', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit']
-const COTE: Record<Dir, string> = { N: 'au nord', S: 'au sud', E: 'à l’est', O: 'à l’ouest' }
+const COTE: Record<Dir, string> = { N: 'au nord', S: 'au sud', E: 'à l’est', O: 'à l’ouest', NE: 'au nord-est', NO: 'au nord-ouest', SE: 'au sud-est', SO: 'au sud-ouest' }
 const rang = (k: number, n: number) => (k === n - 1 ? 'dernière' : RANGS[k])
 export const de = (nom: string) => (/^[aeéèiouyhAEÉÈIOUYH]/.test(nom) ? `d’${nom}` : `de ${nom}`)
 export const que = (nom: string) => (/^[aeéèiouyhAEÉÈIOUYH]/.test(nom) ? `qu’${nom}` : `que ${nom}`)
@@ -120,19 +125,22 @@ export function phrase(e: Pick<Enquete, 'plan' | 'gens'>, i: Indice): string {
     case 'cote': return `${Il} était *à côté ${MEUBLES[i.m].de}*.`
     case 'pasCote': return `${Il} n’était *pas à côté ${MEUBLES[i.m].de}*.`
     case 'coin': return `${Il} était dans *un coin* de sa zone.`
-    case 'mur': return `${Il} était *contre un mur*.`
-    case 'pasMur': return `${Il} n’était *contre aucun mur*.`
+    case 'mur': return `${Il} était *à côté d’un mur*.`
+    case 'pasMur': return `${Il} n’était *pas à côté d’un mur*.`
+    case 'porte': return `${Il} était *devant une porte*.`
     case 'dir': return `${Il} était *${COTE[i.d]}* ${de(lui)}.`
     case 'exact': return `${Il} était exactement *${NOMBRES[i.k]} ${i.d === 'N' || i.d === 'S' ? 'ligne' : 'colonne'}${i.k > 1 ? 's' : ''} ${COTE[i.d]}* ${de(lui)}.`
-    case 'memeZone': return `${Il} était dans la *même zone* ${que(lui)}.`
-    case 'diag': return `${Il} était *juste en diagonale* ${de(lui)}.`
+    case 'memeZone': return `${Il} était *avec ${lui}*.`
+    case 'diag': return `${Il} était *à la diagonale* ${de(lui)}.`
     case 'seul': return `${Il} était *seul${ee}* dans sa zone.`
     case 'duo': return `${Il} était *seul${ee} avec quelqu’un* d’autre.`
     case 'duoGenre': return `${Il} était *seul${ee} avec ${i.g === 'f' ? 'une femme' : 'un homme'}*.`
     case 'duoAvec': return `${Il} était *seul${ee} avec ${lui}*.`
     case 'trio': return `Ils étaient *exactement trois* dans sa zone.`
-    case 'seulSur': return `C’était la *seule personne ${MEUBLES[i.m].seul}*.`
-    case 'avecSur': return `Dans sa zone, quelqu’un d’autre était *${MEUBLES[i.m].dessus![0]}*.`
+    case 'seulSur': return `C’était la *seule personne ${MEUBLES[i.m].dessus![1]}*.`
+    case 'seulCote': return `C’était la *seule personne à côté ${MEUBLES[i.m].de}*.`
+    case 'seulPorte': return `C’était la *seule personne devant une porte*.`
+    case 'avecSur': return `${Il} était *avec quelqu’un ${MEUBLES[i.m].dessus![0]}*.`
     case 'victime': return `La victime. ${Il} était *seul${ee} avec le meurtrier*.`
   }
 }

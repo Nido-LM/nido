@@ -2,11 +2,13 @@ import { useEffect, useRef, useState } from 'react'
 import { duJour, fabriquer } from '../jeux/enquetes/fabrique'
 import { DOSSIERS } from '../jeux/enquetes/dossiers'
 import { NIVEAUX } from '../jeux/enquetes/niveaux'
-import { nouvelle, type Partie } from '../jeux/enquetes/partie'
+import { nouvelle, VERSION, type Partie } from '../jeux/enquetes/partie'
 import { Portrait } from '../jeux/enquetes/Portrait'
 import { CONSIGNE, demande, lireReponse, recitMaison } from '../jeux/enquetes/recit'
 import { PAR_THEME } from '../jeux/enquetes/themes'
-import { Boite, duree, Etoiles, Regles, VueEnquete } from '../jeux/enquetes/Vue'
+import { Boite, duree, Etoiles, VueEnquete } from '../jeux/enquetes/Vue'
+import { MiniPlan } from '../jeux/enquetes/PlanSvg'
+import { Regles } from '../jeux/enquetes/Regles'
 import { ajouter, VIDE, type Palmares } from '../lib/huisclos'
 import type { Source } from '../lib/ia'
 import { alea, nouvelleGraine } from '../noyau/alea'
@@ -20,7 +22,7 @@ const DEPART: Garde = { cours: {}, niveau: 1, ia: true, vu: false, attente: [] }
 function lire(): Garde {
   try {
     const g = { ...DEPART, ...(JSON.parse(localStorage.getItem(CLE) ?? '{}') as Partial<Garde>) }
-    return { ...g, niveau: NIVEAUX[g.niveau] ? g.niveau : 1, cours: Object.fromEntries(Object.entries(g.cours ?? {}).filter(([, p]) => p?.e?.plan?.n && p.poses?.length === p.e.gens.length)), attente: Array.isArray(g.attente) ? g.attente : [] }
+    return { ...g, niveau: NIVEAUX[g.niveau] ? g.niveau : 1, cours: Object.fromEntries(Object.entries(g.cours ?? {}).filter(([, p]) => p?.v === VERSION && p.poses?.length === p.e.gens.length)), attente: Array.isArray(g.attente) ? g.attente : [] }
   } catch { return DEPART }
 }
 export type ServeurHuisClos = { lire: () => Promise<Palmares>; noter: (id: string, etoiles: number) => Promise<Palmares>; source: () => Promise<Source | null>; demander: (s: Source, consigne: string, texte: string) => Promise<string> }
@@ -109,7 +111,7 @@ export function HuisClos({ serveur, quitter }: { serveur: ServeurHuisClos; quitt
       <>
         <VueEnquete key={ouverte.id} depart={ouverte} sauver={sauver} quitter={fermer} suivante={suivante} ecrit={ecrit}
           fini={(p) => { ranger((g) => ({ ...g, attente: [...g.attente, [p.id, p.etoiles!]] })); envoyer() }} reglages={<div className="rang"><BoutonSon /><BoutonMusique /></div>} />
-        {regles && <Boite titre="Comment jouer" fermer={() => setRegles(false)}><Regles meubles={[...new Set(ouverte.e.plan.meubles.flatMap((m) => m ?? []))]} /></Boite>}
+        {regles && <Boite titre="Comment jouer" fermer={() => setRegles(false)}><Regles /></Boite>}
       </>
     )
   }
@@ -162,7 +164,7 @@ export function HuisClos({ serveur, quitter }: { serveur: ServeurHuisClos; quitt
             <div className="hc-liste">
               {DOSSIERS.map((d, i) => d.e.niveau === k && (
                 <button key={d.id} className="hc-dossier" onClick={() => dossier(i)}>
-                  <span aria-hidden="true">{PAR_THEME[d.e.plan.theme].emoji}</span><span><strong>{i + 1}. {d.recit.titre}</strong><small>{PAR_THEME[d.e.plan.theme].nom}{garde.cours[d.id] ? ' · en cours' : ''}</small></span><Etoiles n={bilan.d[d.id] ?? 0} />
+                  <MiniPlan plan={d.e.plan} /><span><strong>{i + 1}. {d.recit.titre}</strong><small>{PAR_THEME[d.e.plan.theme].emoji} {PAR_THEME[d.e.plan.theme].nom}{garde.cours[d.id] ? ' · en cours' : ''}</small></span><Etoiles n={bilan.d[d.id] ?? 0} />
                 </button>
               ))}
             </div>
