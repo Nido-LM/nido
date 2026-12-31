@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { chiffrer, dechiffrer, ecart, ouvrirCle } from './box'
+import { coteAu, sensDe } from './pad'
 import { direct, placeDe, teinteAu } from './direct'
 import { appliquer, assembler, duree, motsMachine } from './connect'
 
@@ -95,4 +96,11 @@ it('écrire en direct : seule la fin qui change est effacée puis retapée', () 
   expect(ecart('été', 'été')).toEqual({ effacer: 0, texte: '' })
   expect(ecart('a👨‍👩‍👧', 'a')).toEqual({ effacer: 1, texte: '' })
   expect(ecart('abc', '')).toEqual({ effacer: 3, texte: '' })
+})
+
+it('le pad : les bords font leur flèche, le milieu valide, le balayage donne son sens', () => {
+  expect([coteAu(0.5, 0.1), coteAu(0.5, 0.9), coteAu(0.05, 0.5), coteAu(0.95, 0.5)]).toEqual(['haut', 'bas', 'gauche', 'droite'])
+  expect([coteAu(0.5, 0.5), coteAu(0.17, 0.25), coteAu(0.83, 0.75)]).toEqual(['ok', 'ok', 'ok'])
+  expect([coteAu(0.08, 0.02), coteAu(0.01, 0.12)]).toEqual(['haut', 'gauche'])
+  expect([sensDe(5, -30), sensDe(-40, 10), sensDe(8, 8)]).toEqual(['haut', 'gauche', null])
 })
