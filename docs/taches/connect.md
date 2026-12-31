@@ -8,12 +8,10 @@ _(rien)_
 
 ## Mise en prod
 
-- **Cercle de couleurs des lampes** : un bouton « Couleur » ouvre la roue, et la lampe suit le doigt en direct.
-- **Style iPhone** : Connect prend l’air de l’accueil quand le mode iPhone est coché dans les Réglages de Nido.
+- **Télécommande plus simple** : l’essentiel à l’ouverture, le reste derrière « Plus d’options » ; ce qu’on tape s’écrit en direct sur la télé.
 
 ## À faire
 
-- **Premier essai de la télécommande sur la vraie Formuler** : essayée seulement sur un Android 11 simulé (touches acceptées ? réseau en veille ?).
 - **Sèche-serviettes Smart Life** (Tuya) : demande un projet développeur Tuya, à prolonger tous les six mois environ.
 - **Alerte « lessive terminée »** quand Nido est fermé : dépend des notifications Web Push du portail.
 - **Meuble TV motorisé** (vérin qui sort et rentre la télé) : pas de Wi-Fi, donc un petit module qui appuie sur ses boutons, côté basse
@@ -30,3 +28,5 @@ _(rien)_
 - **Partager ses appareils avec son groupe Nido** : l’autre voit et commande depuis son compte, sans les codes.
 - **Télécommande de la box TV Formuler** : touches, souris et texte, avec l’appli Nido Box.
 - **Connexions vérifiées à l’ouverture** : un accès refusé est rétabli avec ce qui est rangé dans Vault, sans rien redemander.
+- **Cercle de couleurs des lampes** : un bouton « Couleur » ouvre la roue, et la lampe suit le doigt en direct.
+- **Style iPhone** : Connect prend l’air de l’accueil quand le mode iPhone est coché dans les Réglages de Nido.

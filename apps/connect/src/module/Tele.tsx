@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent as Pointeur, type ReactNode } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { type EtatBox, type Message, ouvrirBox, TOUCHES as T, chiffre } from './box'
+import { type EtatBox, type Message, ouvrirBox, TOUCHES as T, chiffre, ecart } from './box'
 import type { Relais } from './connect'
 
 type Envoyer = (m: Message) => void
@@ -8,7 +8,47 @@ const ETATS: Record<EtatBox, string> = {
   attente: 'Connexion…', absente: 'La box ne répond pas', touches: 'Ouvre Nido Box sur la télé', prete: 'Connectée',
 }
 
-/** La télécommande de la box, en plein écran sur téléphone : touches ou souris, et de quoi écrire dans les deux. */
+/** Ces touches ne changent pas de champ sur la télé : on peut continuer à écrire. */
+const SANS_BOUGER: number[] = [T.effacer, T.moinsFort, T.plusFort, T.muet]
+
+/** Le texte du téléphone, recopié sur la télé au fil de la frappe. */
+function useEcriture(envoyer: Envoyer, prete: boolean) {
+  const [texte, setTexte] = useState('')
+  const voulu = useRef('')
+  const ecrit = useRef('')
+  const minuteur = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const recopier = () => {
+    clearTimeout(minuteur.current)
+    minuteur.current = undefined
+    if (!prete) return
+    const e = ecart(ecrit.current, voulu.current)
+    ecrit.current = voulu.current
+    for (let i = 0; i < e.effacer; i++) envoyer({ q: 'touche', v: T.effacer })
+    if (e.texte) envoyer({ q: 'texte', v: e.texte })
+  }
+  const derniere = useRef(recopier)
+  useEffect(() => { derniere.current = recopier })
+  // Écrit avant que la box soit prête : part dès qu'elle l'est.
+  useEffect(() => { if (prete) derniere.current() }, [prete])
+  useEffect(() => () => clearTimeout(minuteur.current), [])
+  return {
+    texte,
+    changer(t: string) {
+      setTexte(t)
+      voulu.current = t
+      // Un court délai : un mot corrigé par le clavier arrive en plusieurs changements.
+      minuteur.current ??= setTimeout(() => derniere.current(), 90)
+    },
+    /** On change de champ ou de page : ce qui est écrit reste sur la télé, et on repart de zéro ici. */
+    finir() {
+      recopier()
+      voulu.current = ecrit.current = ''
+      setTexte('')
+    },
+  }
+}
+
+/** La télécommande de la box, en plein écran sur téléphone : l'essentiel d'abord, le reste derrière « Plus d'options ». */
 export function Tele({ nom, client, relais, proprietaire, fermer }: { nom: string; client: SupabaseClient; relais: Relais; proprietaire: string; fermer: () => void }) {
   const boite = useRef<HTMLDialogElement>(null)
   const lien = useRef<ReturnType<typeof ouvrirBox>>(undefined)
@@ -21,7 +61,13 @@ export function Tele({ nom, client, relais, proprietaire, fermer }: { nom: strin
     lien.current = l
     return () => l.fermer()
   }, [client, relais, proprietaire])
-  const envoyer: Envoyer = (m) => lien.current?.envoyer(m)
+  const [options, setOptions] = useState(false)
+  const direct: Envoyer = (m) => lien.current?.envoyer(m)
+  const ecriture = useEcriture(direct, etat === 'prete')
+  const envoyer: Envoyer = (m) => {
+    if (m.q === 'clic' || (m.q === 'touche' && !SANS_BOUGER.includes(m.v))) ecriture.finir()
+    direct(m)
+  }
 
   return (
     <dialog ref={boite} className="nc-feuille nc-tele" onClose={fermer} onClick={(e) => e.target === boite.current && boite.current?.close()}>
@@ -35,8 +81,23 @@ export function Tele({ nom, client, relais, proprietaire, fermer }: { nom: strin
           <button role="radio" aria-checked={mode === 'touches'} onClick={() => setMode('touches')}>Télécommande</button>
           <button role="radio" aria-checked={mode === 'souris'} onClick={() => setMode('souris')}>Souris</button>
         </div>
-        {mode === 'touches' ? <Touches envoyer={envoyer} /> : <Souris envoyer={envoyer} />}
-        <Ecrire envoyer={envoyer} />
+        {mode === 'touches' ? <Croix envoyer={envoyer} /> : <Souris envoyer={envoyer} />}
+        <div className="nc-quatre">
+          <Touche code={T.retour} nom="Retour" envoyer={envoyer}>Retour</Touche>
+          <Touche code={T.accueil} nom="Accueil" envoyer={envoyer}>Accueil</Touche>
+          <Touche code={T.moinsFort} nom="Moins fort" envoyer={envoyer} repete>Vol −</Touche>
+          <Touche code={T.plusFort} nom="Plus fort" envoyer={envoyer} repete>Vol +</Touche>
+        </div>
+        <label className="nc-plus">Plus d’options
+          <button className="nc-marche" role="switch" aria-checked={options} onClick={() => setOptions(!options)}><i /></button>
+        </label>
+        {options && <Options envoyer={envoyer} />}
+        <form className="nc-ecrire" onSubmit={(e) => { e.preventDefault(); envoyer({ q: 'touche', v: T.ok }) }}>
+          <input value={ecriture.texte} maxLength={500} placeholder="Écrire sur la télé" aria-label="Écrire sur la télé" autoCapitalize="none" autoCorrect="off" autoComplete="off" spellCheck={false} enterKeyHint="go"
+            onChange={(e) => ecriture.changer(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Backspace' && !ecriture.texte) direct({ q: 'touche', v: T.effacer }) }} />
+          <button className="nc-touche" aria-label="Valider">⏎</button>
+        </form>
       </div>
     </dialog>
   )
@@ -57,39 +118,30 @@ function Touche({ code, nom, envoyer, repete, classe = '', children }: { code: n
   )
 }
 
-function Touches({ envoyer }: { envoyer: Envoyer }) {
-  const [chiffres, setChiffres] = useState(false)
-  const t = (code: number, nom: string, signe: ReactNode, plus: { repete?: boolean; classe?: string } = {}) =>
-    <Touche code={code} nom={nom} envoyer={envoyer} {...plus}>{signe}</Touche>
+function Croix({ envoyer }: { envoyer: Envoyer }) {
+  const t = (code: number, nom: string, signe: string, classe: string, repete = true) =>
+    <Touche code={code} nom={nom} envoyer={envoyer} repete={repete} classe={classe}>{signe}</Touche>
   return (
-    <>
-      <div className="nc-croix">
-        {t(T.haut, 'Haut', '▲', { repete: true, classe: 'nc-h' })}
-        {t(T.gauche, 'Gauche', '◀︎', { repete: true, classe: 'nc-g' })}
-        {t(T.ok, 'OK', 'OK', { classe: 'nc-ok' })}
-        {t(T.droite, 'Droite', '▶︎', { repete: true, classe: 'nc-d' })}
-        {t(T.bas, 'Bas', '▼', { repete: true, classe: 'nc-b' })}
-      </div>
-      <Navigation envoyer={envoyer} />
-      <div className="nc-trio">
-        {t(T.moinsFort, 'Moins fort', '🔉', { repete: true })}{t(T.muet, 'Couper le son', '🔇')}{t(T.plusFort, 'Plus fort', '🔊', { repete: true })}
-        {t(T.reculer, 'Reculer', '⏪︎')}{t(T.lecture, 'Lecture ou pause', '⏯︎')}{t(T.avancer, 'Avancer', '⏩︎')}
-        {t(T.chaineMoins, 'Chaîne précédente', 'CH −', { repete: true })}
-        <button className="nc-touche" aria-expanded={chiffres} aria-label="Chiffres" onClick={() => setChiffres(!chiffres)}>123</button>
-        {t(T.chainePlus, 'Chaîne suivante', 'CH +', { repete: true })}
-        {chiffres && [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => <Touche key={n} code={chiffre(n)} nom={String(n)} envoyer={envoyer}>{n}</Touche>)}
-        {chiffres && <>{t(T.guide, 'Guide des programmes', 'Guide')}{t(chiffre(0), '0', '0')}<span /></>}
-      </div>
-    </>
+    <div className="nc-croix">
+      {t(T.haut, 'Haut', '▲', 'nc-h')}
+      {t(T.gauche, 'Gauche', '◀︎', 'nc-g')}
+      {t(T.ok, 'OK', 'OK', 'nc-ok', false)}
+      {t(T.droite, 'Droite', '▶︎', 'nc-d')}
+      {t(T.bas, 'Bas', '▼', 'nc-b')}
+    </div>
   )
 }
 
-function Navigation({ envoyer }: { envoyer: Envoyer }) {
+/** Les touches moins courantes. */
+function Options({ envoyer }: { envoyer: Envoyer }) {
+  const t = (code: number, nom: string, signe: ReactNode, repete = false) =>
+    <Touche key={code} code={code} nom={nom} envoyer={envoyer} repete={repete}>{signe}</Touche>
   return (
     <div className="nc-trio">
-      <Touche code={T.retour} nom="Retour" envoyer={envoyer}>↩︎ Retour</Touche>
-      <Touche code={T.accueil} nom="Accueil" envoyer={envoyer}>Accueil</Touche>
-      <Touche code={T.menu} nom="Menu" envoyer={envoyer}>☰ Menu</Touche>
+      {t(T.menu, 'Menu', '☰ Menu')}{t(T.guide, 'Guide des programmes', 'Guide')}{t(T.muet, 'Couper le son', '🔇')}
+      {t(T.reculer, 'Reculer', '⏪︎')}{t(T.lecture, 'Lecture ou pause', '⏯︎')}{t(T.avancer, 'Avancer', '⏩︎')}
+      {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => t(chiffre(n), String(n), n))}
+      {t(T.chaineMoins, 'Chaîne précédente', 'CH −', true)}{t(chiffre(0), '0', '0')}{t(T.chainePlus, 'Chaîne suivante', 'CH +', true)}
     </div>
   )
 }
@@ -151,20 +203,6 @@ function Souris({ envoyer }: { envoyer: Envoyer }) {
         onContextMenu={(e) => e.preventDefault()} onWheel={(e) => { geste.current.defile -= e.deltaY / 100; bientot() }}>
         <p className="nc-discret">Glisse pour bouger, touche pour cliquer.<br />Deux doigts pour défiler.</p>
       </div>
-      <Navigation envoyer={envoyer} />
     </>
-  )
-}
-
-function Ecrire({ envoyer }: { envoyer: Envoyer }) {
-  const [texte, setTexte] = useState('')
-  return (
-    <form className="nc-ecrire" onSubmit={(e) => { e.preventDefault(); if (texte) envoyer({ q: 'texte', v: texte }); setTexte('') }}>
-      <input value={texte} maxLength={500} placeholder="Écrire sur la télé" aria-label="Écrire sur la télé" autoCapitalize="none" autoCorrect="off" autoComplete="off" spellCheck={false} enterKeyHint="send"
-        onChange={(e) => setTexte(e.target.value)} />
-      {texte
-        ? <button className="nc-principal">Envoyer</button>
-        : <><Touche code={T.effacer} nom="Effacer une lettre" envoyer={envoyer} repete>⌫</Touche><Touche code={T.ok} nom="Valider" envoyer={envoyer}>⏎</Touche></>}
-    </form>
   )
 }

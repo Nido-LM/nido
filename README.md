@@ -254,7 +254,7 @@ Détail : [Nido Courses](apps/courses/README.md).
 
 - **Une carte par appareil**, sans serveur à la maison : lampes LIFX (marche, intensité, couleur), clims Daikin
   (marche, mode, température), lave-linge et sèche-linge Candy (phase et temps restant).
-- **Télécommande de la box TV** (Formuler) : touches, souris et texte, depuis n’importe où. Une mini-appli s’installe sur la box.
+- **Télécommande de la box TV** (Formuler) : touches, souris et texte écrit en direct, depuis n’importe où. Une mini-appli s’installe sur la box.
 - **Chaque compte se relie une fois.** Les accès restent dans le coffre-fort du serveur.
 - **À deux** : un interrupteur partage ses appareils avec son groupe Nido, qui les voit et les commande sans avoir les codes.
 - **Fait pour rejoindre Homy** un jour, si Léa le veut : tout tient dans un dossier autonome.
@@ -387,11 +387,11 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Appli mère (Windows, Mac, Linux)](docs/taches/appli-mere.md) | · | · | 3 | 10 |
 | [Futures applis](docs/taches/futures-applis.md) | · | · | 6 | 1 |
 | [Nido Banque (version de test)](docs/taches/banque.md) | · | · | 6 | 6 |
-| [Nido Connect](docs/taches/connect.md) | · | 2 | 7 | 4 |
+| [Nido Connect](docs/taches/connect.md) | · | 1 | 6 | 6 |
 | [Nido Drive (les fichiers sur la tour)](docs/taches/drive.md) | · | 1 | 6 | · |
 | [Nido IA (discuter avec des agents qui se relaient)](docs/taches/ia.md) | · | 3 | 5 | · |
 | [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 1 | 5 | 16 |
-| **Total** | **0** | **14** | **82** | **116** |
+| **Total** | **0** | **13** | **81** | **118** |
 
 ### 🔨 En cours
 
@@ -431,8 +431,7 @@ _Rien pour l’instant._
 
 **Nido Connect**
 
-- **Cercle de couleurs des lampes** : un bouton « Couleur » ouvre la roue, et la lampe suit le doigt en direct.
-- **Style iPhone** : Connect prend l’air de l’accueil quand le mode iPhone est coché dans les Réglages de Nido.
+- **Télécommande plus simple** : l’essentiel à l’ouverture, le reste derrière « Plus d’options » ; ce qu’on tape s’écrit en direct sur la télé.
 
 **Nido Drive (les fichiers sur la tour)**
 
@@ -601,9 +600,8 @@ _Rien pour l’instant._
 </details>
 
 <details>
-<summary><b>Nido Connect</b> · 7</summary>
+<summary><b>Nido Connect</b> · 6</summary>
 
-- **Premier essai de la télécommande sur la vraie Formuler** : essayée seulement sur un Android 11 simulé (touches acceptées ? réseau en veille ?).
 - **Sèche-serviettes Smart Life** (Tuya) : demande un projet développeur Tuya, à prolonger tous les six mois environ.
 - **Alerte « lessive terminée »** quand Nido est fermé : dépend des notifications Web Push du portail.
 - **Meuble TV motorisé** (vérin qui sort et rentre la télé) : pas de Wi-Fi, donc un petit module qui appuie sur ses boutons, côté basse
