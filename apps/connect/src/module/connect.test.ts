@@ -1,7 +1,7 @@
 // @ts-expect-error : les types de Node ne sont pas installés, seul le test s'en sert.
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { chiffrer, dechiffrer, ouvrirCle } from './box'
+import { chiffrer, dechiffrer, ecart, ouvrirCle } from './box'
 import { direct, placeDe, teinteAu } from './direct'
 import { appliquer, assembler, duree, motsMachine } from './connect'
 
@@ -86,4 +86,13 @@ it('la couleur en direct : la dernière part toujours, et jamais plus de 85 dema
   for (const [d] of envois) expect(envois.filter(([x]) => x >= d && x < d + 60_000).length).toBeLessThanOrEqual(85)
   expect(envois.at(-1)![1]).toBeGreaterThan(178_000)
   expect(envois[3][0]).toBeLessThan(1_200)
+})
+
+it('écrire en direct : seule la fin qui change est effacée puis retapée', () => {
+  expect(ecart('bon', 'bonj')).toEqual({ effacer: 0, texte: 'j' })
+  expect(ecart('bonj', 'bon')).toEqual({ effacer: 1, texte: '' })
+  expect(ecart('salut ca', 'salut ça ')).toEqual({ effacer: 2, texte: 'ça ' })
+  expect(ecart('été', 'été')).toEqual({ effacer: 0, texte: '' })
+  expect(ecart('a👨‍👩‍👧', 'a')).toEqual({ effacer: 1, texte: '' })
+  expect(ecart('abc', '')).toEqual({ effacer: 3, texte: '' })
 })

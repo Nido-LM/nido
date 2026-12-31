@@ -19,6 +19,15 @@ export const TOUCHES = {
 } as const
 export const chiffre = (n: number) => 7 + n
 
+const lettres = (t: string) => Array.from(new Intl.Segmenter('fr').segment(t.normalize('NFC')), (l) => l.segment)
+/** Ce qu'il faut effacer puis taper pour passer d'un texte à l'autre : la correction automatique remplace un mot entier. */
+export function ecart(avant: string, apres: string): { effacer: number; texte: string } {
+  const a = lettres(avant), b = lettres(apres)
+  let i = 0
+  while (i < a.length && a[i] === b[i]) i++
+  return { effacer: a.length - i, texte: b.slice(i).join('') }
+}
+
 const octets = (b64: string) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))
 const enTexte = (o: Uint8Array) => btoa(Array.from(o, (x) => String.fromCharCode(x)).join(''))
 const utf8 = new TextEncoder()
