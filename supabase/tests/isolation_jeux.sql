@@ -138,6 +138,37 @@ select test.refuse($$select count(*) from public.jeux_questions$$, 'anonyme : au
 select test.refuse($$select public.jeux_mondes_lister()$$, 'anonyme : aucun foyer');
 reset role;
 
+-- Ambrelune : chacun ses personnages, une suite directe seulement, mode admin réservé aux admins de Nido.
+select '00000000-0000-0000-0000-00000000ab01'::uuid as v1, '00000000-0000-0000-0000-00000000ab02'::uuid as v2, '00000000-0000-0000-0000-00000000ab03'::uuid as v3 \gset
+select test.en_tant_que('gina');
+select test.egal(public.ambre_garder(0, '{"nom": "Bram", "niveau": 1}', '{}', :'v1'), true, 'gina range son personnage');
+select test.egal(public.ambre_garder(0, '{"nom": "Bram", "niveau": 2}', array[:'v1'::uuid], :'v2'), true, 'la suite directe est acceptée');
+select test.egal(public.ambre_garder(0, '{"nom": "Bram", "niveau": 9}', array[:'v1'::uuid], :'v3'), false, 'une suite d''un état dépassé est refusée');
+select test.egal(public.ambre_garder(0, '{"nom": "Bram", "niveau": 9}', '{}', :'v3'), false, 'un nouveau personnage n''écrase pas l''ancien');
+select test.egal(public.ambre_lire() -> 0 -> 'etat' ->> 'niveau', '2', 'gina relit la bonne version');
+select test.egal(public.ambre_garder(1, '{"nom": "Bram", "niveau": 1}', array[:'v1'::uuid], :'v3'), false, 'un personnage effacé ailleurs ne revient pas');
+select test.refuse(format($$select public.ambre_garder(0, '{"nom": "Bram", "niveau": 2, "admin": {"vie": 900}}', array[%L::uuid], %L)$$, :'v2', :'v3'), 'mode admin sans être admin');
+select test.refuse(format($$select public.ambre_garder(3, '{"nom": "Bram", "niveau": 1}', '{}', %L)$$, :'v3'), 'quatrième personnage');
+select test.refuse(format($$select public.ambre_garder(1, '{"nom": "Bram", "niveau": 99}', '{}', %L)$$, :'v3'), 'niveau impossible');
+select test.refuse($$update public.jeux_heros set etat = '{}'$$, 'écriture directe d''un personnage');
+reset role;
+select test.en_tant_que('hugo');
+select test.egal(public.ambre_lire(), '[]'::jsonb, 'hugo ne voit pas les personnages de gina');
+select test.egal((select count(*) from public.jeux_heros), 0::bigint, 'ni dans la table');
+select public.ambre_effacer(0);
+reset role;
+select test.egal((select count(*) from public.jeux_heros), 1::bigint, 'hugo n''efface rien chez gina');
+select test.en_tant_que('max', 'aal2');
+select test.egal(public.ambre_garder(0, '{"nom": "Bramou", "niveau": 15, "admin": {"vie": 900}}', '{}', :'v1'), true, 'un admin de Nido peut passer en mode admin');
+select test.egal(public.ambre_garder(0, '{"nom": "Bramou", "niveau": 15}', array[:'v1'::uuid], :'v2'), true, 'il peut en sortir');
+select test.egal((public.ambre_lire() -> 0 ->> 'admin')::boolean, true, 'le personnage reste marqué');
+select public.ambre_effacer(0);
+select test.egal(public.ambre_lire(), '[]'::jsonb, 'effacer son personnage');
+reset role;
+select test.en_tant_que(null);
+select test.refuse($$select public.ambre_lire()$$, 'personnages sans connexion');
+reset role;
+
 delete from realtime.messages;
 delete from auth.users where id in (select id from test.personnes where nom in ('gina', 'hugo', 'ines'));
 select test.egal((select count(*) from public.jeux_salons), 0::bigint, 'comptes supprimés : salons effacés');

@@ -8,11 +8,16 @@ _(rien)_
 
 ## Mise en prod
 
+- **Ambrelune, jeu de rôle tactique original** : zone de départ de 16 cartes en 3D, quatre classes, quêtes, butin, métiers,
+  donjon de quatre salles, seul ou à deux, mode admin vérifié par le serveur. Avant la fusion : appliquer la migration
+  `20261231160000_jeux_ambrelune`.
 - **Tarot, trois règles de Max** : avec le 21 et la main, on chasse le Petit ; en défense, on n'ouvre pas une couleur par
   son roi (sauf seul ou à deux cartes) et on n'entame pas atout à l'aveugle.
 
 ## À faire
 
+- **Ambrelune, essai réel** sur iPhone (fluidité, son) et à deux par internet.
+- **Ambrelune, la suite** : retouches des graphismes, groupes de 3 et 4, compagnons à recruter, nouvelles classes, zone suivante.
 - **Tarot en ligne avec ses amis** : mis de côté par Max le 25/12 ; début du travail gardé hors du dépôt.
 - **Notre nid, la suite** : voisins et visites, sorties en ville, fêtes et anniversaires à organiser, vacances, étage,
   plus de meubles et de tenues, enfants devenus grands qui reviennent, photos dans l'album.

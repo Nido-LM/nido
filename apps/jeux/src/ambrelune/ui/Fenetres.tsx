@@ -181,7 +181,7 @@ export function Fenetres({ j, o }: P & { o: Options }) {
   }
   if (j.grille) {
     const n = combien(j.h, 'cle_terrier')
-    return <section className="am-pop" role="dialog" aria-label="Le Terrier"><h3>La grille du Terrier</h3><p>Quatre salles, et quelqu’un qui ronfle au fond. Il faut une clé : tu en as {n}.</p><p className="am-doux">Elle se fabrique à la forge (mineur niveau 3). Conseillé : niveau 8.</p><p className="am-choix"><button type="button" className="am-or" disabled={!n} onClick={() => void j.entrerTerrier()}>Entrer</button><button type="button" className="am-btn" onClick={fermer}>Pas maintenant</button></p></section>
+    return <section className="am-pop" role="dialog" aria-label="Le Terrier"><h3>La grille du Terrier</h3><p>Quatre salles, et quelqu’un qui ronfle au fond. Il faut une clé : tu en as {n}.</p><p className="am-doux">Elle se fabrique à la forge (mineur niveau 3). Conseillé : niveau 12 ou 13.</p><p className="am-choix"><button type="button" className="am-or" disabled={!n} onClick={() => void j.entrerTerrier()}>Entrer</button><button type="button" className="am-btn" onClick={fermer}>Pas maintenant</button></p></section>
   }
   const F: Record<Fenetre, ReactNode> = { perso: <Perso j={j} admin={o.admin} />, sac: <Sac j={j} />, sorts: <Sorts j={j} />, quetes: <Quetes j={j} />, metiers: <Metiers j={j} />, carte: <Plan j={j} />, betes: <Betes j={j} />, reglages: <Reglages o={o} /> }
   if (j.boutique) return <Panneau titre="Le marché" fermer={fermer}><Boutique j={j} /></Panneau>

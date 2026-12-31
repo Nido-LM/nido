@@ -119,3 +119,19 @@ Base de données : `supabase/tests/isolation_jeux.sql` (lancé par `supabase/tes
 - Projet Vercel `jeux` (Root Directory `apps/jeux`, « Vercel Authentication » désactivée), servi par le portail depuis
   `jeux-phi.vercel.app`.
 - Ligne `jeux` dans `portail_apps` : c'est elle qui fait apparaître l'appli, le bouton « Jouer » et les invitations.
+
+## Ambrelune
+
+Jeu de rôle tactique original (`src/ambrelune`), chargé seulement quand on l'ouvre : `#ambre` seul, `#ambre=<salon>` à deux.
+
+- **Règles** sans affichage : `combat.ts`, `ia.ts`, `sorts.ts`, `monstres.ts`, `objets.ts`, `quetes.ts`, `monde.ts`, `heros.ts`.
+  Un combat est un objet simple, rejouable, tiré d'une graine.
+- **`jeu.ts`** relie les règles, la scène et l'interface. **`allure.ts`** décrit à quoi ressemble quelqu'un : c'est le seul
+  lien avec le dessin, donc `rendu3d/` (modèles, matières, lumières) se retouche sans toucher aux règles.
+- **Qualité** : légère, moyenne (par défaut au doigt) ou haute, dans les réglages du jeu.
+- **Sauvegarde** (`coffre.ts`) : copie sur l'appareil, et sur le compte par `ambre_garder`, qui n'accepte qu'une suite directe.
+  Sans la migration, le jeu marche avec la copie de l'appareil seule.
+- **Mode admin** : `ambre_garder` le refuse à qui n'est pas admin de Nido ; le personnage reste marqué.
+- **À deux** : l'appareil qui lance le combat le mène, l'autre envoie ses actions.
+- Essai local : `/jeux/?demo=hote&ambre&seul`, ou `?demo=hote&ambre` et `?demo=invite&ambre` dans deux onglets.
+- `VITE_VOIR=1 npx vitest run src/ambrelune/equilibre` affiche le tableau d'équilibrage.
