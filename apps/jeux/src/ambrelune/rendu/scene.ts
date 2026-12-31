@@ -7,6 +7,7 @@ import type { Pantin, Pose3D } from '../rendu3d/pantin'
 import { cleModele, eclairer, rendeur, sculpter } from '../rendu3d/studio'
 import { Encreur } from '../rendu3d/encreur'
 import { batirTerrain, type Qualite, type Terrain } from '../rendu3d/terrain'
+import { CARTES_2D, Peintre } from '../rendu2d/peintre'
 import { ENCRE, halo, type Ctx } from './trait'
 
 /** Pixels de la carte par unité du monde 3D, au sol et en hauteur : les deux calques se superposent exactement. */
@@ -20,7 +21,7 @@ export type Etre = {
   /** Cap, en radians : 0 vers le bas-gauche, π/2 vers le bas-droite. */
   cap: number; capVu?: number; pantin?: Pantin; cle3d?: string; tache?: T.Mesh; anneau?: T.Mesh
   route: { x: number; y: number; k?: number }[]; vitesse: number; pas: number | null; auPas?: (k: number) => void; auBout?: () => void
-  coup?: { t0: number; duree: number; geste: Pose3D['geste'] }; toucheT?: number; joie?: boolean; assis?: boolean
+  coup?: { t0: number; duree: number; geste: Pose3D['geste'] }; toucheT?: number; mortT?: number; joie?: boolean; assis?: boolean
   /** Pendant une visée : cible possible, ou non. */
   cible?: boolean
   nom?: string; marque?: '!' | '?' | '…'; vie?: { pv: number; max: number; bouclier: number; camp: 0 | 1; moi?: boolean }; vieVue?: number; actif?: boolean
@@ -33,6 +34,7 @@ const COULEURS: Record<Teinte, [string, number]> = {
 }
 /** Tout le monde est un peu plus grand que nature, pour se lire de loin. */
 const GRAND = 1.22
+const NUIT = new T.Color().setRGB(0x2a / 255, 0x21 / 255, 0x40 / 255, T.LinearSRGBColorSpace)
 export type Appui = { case: number; x: number; y: number; etre?: Etre; cible?: Etre }
 
 export class Scene {
@@ -48,6 +50,11 @@ export class Scene {
   private cam3 = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 140)
   private lampes: ReturnType<typeof eclairer>
   private terrain: Terrain | null = null
+  /** Les cartes redessinées en 2D passent par lui ; les autres gardent le rendu en volume. */
+  private peintre: Peintre | null = null
+  private cam2 = new T.OrthographicCamera(0, 1, 0, 1, -10, 10)
+  /** Effets réduits : ni poussières, ni feuillage qui bouge, ni secousses. */
+  calme = false
   private dalles: T.InstancedMesh; private cadres: T.InstancedMesh
   private qualite: Qualite
   private figer = 0
@@ -72,6 +79,11 @@ export class Scene {
   survol = -1
   auToucher: (a: Appui) => void = () => {}
   auSurvol: (c: number) => void = () => {}
+  /** Appui long : lire, sans rien déclencher. */
+  auMaintien: (a: Appui) => void = () => {}
+  /** Clic droit : annuler. */
+  auRenoncer: () => void = () => {}
+  private tenue?: ReturnType<typeof setTimeout>
   private secousse = 0
   private L = 1; private H = 1; private dpr = 1
   /** Caméra : zoom, et point du monde au centre de la zone libre. */
@@ -116,12 +128,12 @@ export class Scene {
     this.image = requestAnimationFrame(this.boucle)
   }
   detruire() {
-    cancelAnimationFrame(this.image)
+    cancelAnimationFrame(this.image); clearTimeout(this.tenue)
     this.obs.disconnect()
     this.toile.removeEventListener('wheel', this.molette)
     this.toile.width = this.toile.height = 1
     this.tactique = false; if (this.terrain) this.epurer()
-    this.terrain?.vider()
+    this.terrain?.vider(); this.peintre?.vider()
     this.encre?.vider(); this.R.dispose(); this.R.forceContextLoss()
     this.fond.remove()
   }
@@ -169,12 +181,15 @@ export class Scene {
   private monde(sx: number, sy: number) { const o = this.origine; return { x: (sx - o.x) / this.cam.z + this.cam.x, y: (sy - o.y) / this.cam.z + this.cam.y } }
 
   charger(c: Carte) {
-    const neuve = this.carte !== c || !this.terrain
+    const neuve = this.carte !== c || !(this.terrain || this.peintre)
     this.carte = c
     this.effets = []; this.teintes = []
     this.aLaMain = false
     if (!neuve) return
-    this.terrain?.vider()
+    this.terrain?.vider(); this.terrain = null
+    this.peintre?.vider(); this.peintre = null
+    this.mesure = 0; this.lentes = 0
+    if (CARTES_2D.has(c.id)) { this.peintre = new Peintre(c, this.qualite === 'legere' ? 1 : 2); return }
     this.terrain = batirTerrain(c, this.qualite)
     this.monde3.add(this.terrain.groupe)
     const k = this.terrain.climat
@@ -192,6 +207,9 @@ export class Scene {
   }
   private bas = (e: PointerEvent) => {
     const p = this.local(e)
+    if (e.button === 2) { this.auRenoncer(); return }
+    clearTimeout(this.tenue)
+    if (e.pointerType !== 'mouse' && !this.doigts.size) this.tenue = setTimeout(() => { if (this.debut && !this.debut.bouge && this.doigts.size === 1) { this.debut.bouge = true; this.auMaintien(this.sous(p)) } }, 430)
     this.toile.setPointerCapture(e.pointerId)
     this.doigts.set(e.pointerId, p)
     if (this.doigts.size === 1) this.debut = { ...p, t: performance.now(), bouge: false }
@@ -216,13 +234,14 @@ export class Scene {
   private haut = (e: PointerEvent) => {
     const p = this.local(e)
     const d = this.debut
+    clearTimeout(this.tenue)
     this.doigts.delete(e.pointerId)
     if (this.doigts.size) return
     this.debut = null
     if (d && !d.bouge) this.auToucher(this.sous(p))
     if (e.pointerType !== 'mouse') this.survol = -1
   }
-  private annule = (e: PointerEvent) => { this.doigts.delete(e.pointerId); this.debut = null }
+  private annule = (e: PointerEvent) => { clearTimeout(this.tenue); this.doigts.delete(e.pointerId); this.debut = null }
   private sort = () => { if (!this.doigts.size) { this.survol = -1; this.auSurvol(-1) } }
   private molette = (e: WheelEvent) => { e.preventDefault(); const p = this.local(e); this.zoomer(p.x, p.y, Math.exp(-e.deltaY * 0.0014)); this.borner(this.vise); this.cam = { ...this.vise } }
   private main() { if (!this.aLaMain) { this.aLaMain = true; this.vise = { ...this.cam } } }
@@ -298,7 +317,7 @@ export class Scene {
     this.image = requestAnimationFrame(this.boucle)
     const dt = Math.min(60, t - (this.derniere || t))
     this.derniere = t
-    if (!this.carte || !this.terrain) return
+    if (!this.carte || !(this.terrain || this.peintre)) return
     this.surveiller(t, dt)
     for (const e of this.etres.values()) this.avancer(e, dt)
     this.viser()
@@ -325,8 +344,8 @@ export class Scene {
   }
   private dessiner(t: number) {
     const x = this.x, o = this.origine, z = this.cam.z
-    const s = this.secousse > 0.4 ? this.secousse : 0, sx = Math.sin(t / 17) * s, sy = Math.cos(t / 13) * s * 0.6
-    this.rendre3D(t, sx, sy)
+    const s = this.secousse > 0.4 && !this.calme ? this.secousse : 0, sx = Math.sin(t / 17) * s, sy = Math.cos(t / 13) * s * 0.6
+    if (this.peintre) this.rendre2D(this.peintre, t, sx, sy); else this.rendre3D(t, sx, sy)
     x.setTransform(1, 0, 0, 1, 0, 0)
     x.clearRect(0, 0, this.toile.width, this.toile.height)
     x.setTransform(this.dpr * z, 0, 0, this.dpr * z, this.dpr * (o.x - this.cam.x * z + sx), this.dpr * (o.y - this.cam.y * z + sy))
@@ -339,12 +358,25 @@ export class Scene {
     for (const e of etres) this.etiquette(x, e, t)
     // Des poussières d'ambre flottent partout : c'est la lune qui s'émiette.
     const air = '#ffcf7a'
-    if (!this.plan) for (const p of this.poussieres) {
+    if (!this.plan && !this.calme && !(this.tactique && this.solCombat)) for (const p of this.poussieres) {
       const a = (p.a + t * 0.008 * p.v + Math.sin(t / 1700 + p.s) * 22 + LARGEUR) % LARGEUR, b = (((p.b - t * 0.012 * p.v) % HAUTEUR) + HAUTEUR) % HAUTEUR
       x.globalAlpha = 0.3 + Math.sin(t / 620 + p.s * 1.7) * 0.26; x.fillStyle = air; x.beginPath(); x.arc(a, b, 1.6 + (p.s % 3) * 0.7, 0, 7); x.fill()
     }
     x.globalAlpha = 1
     if (this.voile > 0.01) { x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = this.voile; x.fillStyle = '#241329'; x.fillRect(0, 0, this.toile.width, this.toile.height); x.globalAlpha = 1 }
+  }
+  /** L'image dessinée : la caméra compte directement en pixels de la carte. */
+  private rendre2D(p: Peintre, t: number, sx: number, sy: number) {
+    const o = this.origine, z = this.cam.z, k = this.cam2
+    k.left = this.cam.x - (o.x + sx) / z; k.right = k.left + this.L / z; k.top = this.cam.y - (o.y + sy) / z; k.bottom = k.top + this.H / z; k.updateProjectionMatrix()
+    p.peindre(t, { etres: this.etres.values(), teintes: this.teintes, couleurs: COULEURS, sol: this.solCombat, tactique: this.tactique, survol: this.survol, calme: this.calme, route: this.route, but: this.but, poseDe: (e) => this.poseDe(e, t) })
+    p.monde.background = this.tactique && this.solCombat ? NUIT : Peintre.fond
+    this.R.render(p.monde, k)
+  }
+  private poseDe(e: Etre, t: number): Pose3D & { mort?: number } {
+    let coup = 0
+    if (e.coup) { coup = Math.max(0.001, (t - e.coup.t0) / e.coup.duree); if (coup >= 1) { e.coup = undefined; coup = 0 } }
+    return { t: t / 1000, pas: e.pas, coup, geste: e.coup?.geste, touche: e.toucheT ? Math.max(0, 1 - (t - e.toucheT) / 300) : 0, joie: e.joie, assis: e.assis, mort: e.mortT ? Math.min(1, (t - e.mortT) / 420) : 0 }
   }
   /** L'image 3D : même cadre que le calque des effets, au pixel près. */
   private rendre3D(t: number, sx: number, sy: number) {
@@ -463,13 +495,13 @@ export class Scene {
   private jalons(x: Ctx, t: number) {
     if (this.solCombat || this.but === null) return
     const l = this.route ?? []
-    for (let i = 0; i < l.length; i++) {
+    if (!this.peintre) for (let i = 0; i < l.length; i++) {
       const X = px(l[i]), Y = py(l[i]), v = Math.max(0, Math.sin(t / 190 - i * 0.75)), r = 4.5 + v * 3
       x.globalAlpha = 0.65 + v * 0.35; x.beginPath(); x.moveTo(X, Y - r); x.lineTo(X + r * 1.7, Y); x.lineTo(X, Y + r); x.lineTo(X - r * 1.7, Y); x.closePath()
       x.lineJoin = 'round'; x.strokeStyle = ENCRE; x.lineWidth = 4; x.stroke(); x.fillStyle = v > 0.6 ? '#fff0b8' : '#ffb63c'; x.fill()
     }
     const X = Math.max(26, Math.min(LARGEUR - 26, px(this.but))), Y = Math.max(60, py(this.but)), b = Math.abs(Math.sin(t / 260)) * 8
-    x.globalAlpha = 0.9; x.strokeStyle = '#ffc84a'; x.lineWidth = 4; x.beginPath(); x.ellipse(X, Y, 30 + b * 0.5, 15 + b * 0.25, 0, 0, 7); x.stroke()
+    x.globalAlpha = this.peintre ? 0 : 0.9; x.strokeStyle = '#ffc84a'; x.lineWidth = 4; x.beginPath(); x.ellipse(X, Y, 30 + b * 0.5, 15 + b * 0.25, 0, 0, 7); x.stroke()
     // Au-dessus de quelqu'un, son « ! » ou son « ? » suffit déjà.
     if (![...this.etres.values()].some((e) => e.marque && Math.hypot(e.x - px(this.but!), e.y - py(this.but!)) < 30)) {
       const y = Y - (this.route && !this.route.includes(this.but) ? 104 : 26) - b

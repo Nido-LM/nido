@@ -123,6 +123,7 @@ Base de données : `supabase/tests/isolation_jeux.sql` (lancé par `supabase/tes
 ## Ambrelune
 
 Jeu de rôle tactique original (`src/ambrelune`), chargé seulement quand on l'ouvre : `#ambre` seul, `#ambre=<salon>` à deux.
+Passage en 2D en cours : `rendu2d/` dessine les cartes listées dans `CARTES_2D`, `rendu3d/` les autres. Règles visuelles : [STYLE_GUIDE.md](src/ambrelune/STYLE_GUIDE.md).
 
 - **Règles** sans affichage : `combat.ts`, `ia.ts`, `sorts.ts`, `monstres.ts`, `objets.ts`, `quetes.ts`, `monde.ts`, `heros.ts`.
   Un combat est un objet simple, rejouable, tiré d'une graine.

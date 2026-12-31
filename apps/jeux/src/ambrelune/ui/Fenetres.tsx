@@ -10,11 +10,12 @@ import { auGrade, CLASSE, COULEUR_ELT, coutGrade, GRADE_MAX, NOMS, type Cle } fr
 import { lignes, portee, regles, texteEffet } from '../textes'
 import { BoutonMusique, BoutonSon } from '../../ecrans/BoutonsSon'
 import { Admin } from './Admin'
+import { pleinEcran, pleinEcranPossible } from './appli'
 import { Dessin } from './icones'
 import { Barre, IconeObjet, IconeSort, Lunes, Panneau, Portrait } from './outils'
 
 type P = { j: Jeu }
-export type Options = { admin: boolean; porteFermee: boolean; qualite: string; setQualite: (q: string) => void; quitter: () => void; enLigne: boolean }
+export type Options = { admin: boolean; porteFermee: boolean; qualite: string; setQualite: (q: string) => void; calme: boolean; setCalme: (c: boolean) => void; quitter: () => void; enLigne: boolean }
 /** Les quatre fenêtres de tous les jours, puis celles rangées sous « Plus ». Le personnage s'ouvre par son portrait. */
 export const MENU: [Fenetre, string][] = [['sac', 'Sac'], ['sorts', 'Sorts'], ['quetes', 'Quêtes'], ['carte', 'Carte']]
 export const ADMIN: [Fenetre, string] = ['admin', 'Admin']
@@ -142,6 +143,7 @@ function Reglages({ o }: { o: Options }) {
       <h3>Qualité de l’image</h3>
       <nav className="am-onglets">{[['legere', 'Légère'], ['moyenne', 'Moyenne'], ['haute', 'Haute']].map(([id, n]) => <button key={id} type="button" className={o.qualite === id ? 'on' : ''} onClick={() => o.setQualite(id)}>{n}</button>)}</nav>
       <p className="am-doux">Si l’image saccade, choisis « Légère ».</p>
+      <nav className="am-onglets"><button type="button" className={o.calme ? 'on' : ''} aria-pressed={o.calme} onClick={() => o.setCalme(!o.calme)}>Effets réduits</button>{pleinEcranPossible() && <button type="button" onClick={() => void pleinEcran()}>Plein écran</button>}</nav>
       <h3>Son</h3><p className="am-sons"><BoutonSon /> <BoutonMusique /></p>
       <h3>Sauvegarde</h3><p className="am-doux">{o.enLigne ? 'Automatique, sur ton compte Nido : tu retrouves ton personnage sur tous tes appareils.' : 'Automatique, sur cet appareil seulement.'}</p>
       {o.porteFermee && <p className="am-doux">Mode admin : ouvre d’abord Nido avec ta double vérification, puis relance le jeu.</p>}
@@ -151,9 +153,9 @@ function Reglages({ o }: { o: Options }) {
 }
 
 /** Tout ce qui s'ouvre par-dessus le monde, hors combat. */
-export function Fenetres({ j, o }: P & { o: Options }) {
+export function Fenetres({ j, o, cote }: P & { o: Options; cote?: { id: Fenetre; fermer: () => void } }) {
   const fermer = () => { j.fenetre = null; j.boutique = null; j.atelier = null; j.voyage = false; j.grille = false; j.groupe = null; j.dialogue = null; j.dire() }
-  if (j.dialogue) {
+  if (!cote && j.dialogue) {
     const d = j.dialogue, v = HABITANTS[d.a], q = d.quete
     return (
       <section className="am-parle" role="dialog" aria-label={v.nom}>
@@ -172,19 +174,21 @@ export function Fenetres({ j, o }: P & { o: Options }) {
       </section>
     )
   }
-  if (j.groupe) {
+  if (!cote && j.groupe) {
     const n = niveauGroupe(j.groupe.qui)
     return <section className="am-pop" role="dialog" aria-label="Groupe de créatures"><h3>Groupe de niveau {n}</h3><div className="am-troupe">{j.groupe.qui.map((m, i) => <figure key={i}><Portrait m={{ g: 'bete', id: m }} t={58} /><figcaption>{MONSTRE[m].nom}<small>niv. {MONSTRE[m].niveau}</small></figcaption></figure>)}</div><p className="am-choix"><button type="button" className="am-or" onClick={() => void j.attaquer()}>Attaquer</button><button type="button" className="am-btn" onClick={fermer}>Laisser</button></p></section>
   }
-  if (j.grille) {
+  if (!cote && j.grille) {
     const n = combien(j.h, 'cle_terrier')
     return <section className="am-pop" role="dialog" aria-label="Le Terrier"><h3>La grille du Terrier</h3><p>Quatre salles, et quelqu’un qui ronfle au fond. Il faut une clé : tu en as {n}.</p><p className="am-doux">Elle se fabrique à la forge (mineur niveau 3). Conseillé : niveau 12 ou 13.</p><p className="am-choix"><button type="button" className="am-or" disabled={!n} onClick={() => void j.entrerTerrier()}>Entrer</button><button type="button" className="am-btn" onClick={fermer}>Pas maintenant</button></p></section>
   }
   const F: Record<Fenetre, ReactNode> = { perso: <Perso j={j} />, sac: <Sac j={j} />, sorts: <Sorts j={j} />, quetes: <Quetes j={j} />, metiers: <Metiers j={j} />, carte: <Plan j={j} />, betes: <Betes j={j} />, reglages: <Reglages o={o} />, admin: o.admin ? <Admin j={j} /> : null }
+  const titre = (f: Fenetre) => [...MENU, ...AUTRES, ADMIN].find((m) => m[0] === f)![1]
+  if (cote) return <Panneau titre={titre(cote.id)} fermer={cote.fermer} cote>{F[cote.id]}</Panneau>
   if (j.boutique) return <Panneau titre="Le marché" fermer={fermer}><Boutique j={j} /></Panneau>
   if (j.atelier) return <Panneau titre={METIERS[j.atelier].atelier} fermer={fermer}><Metiers key={j.atelier} j={j} ici={j.atelier} /></Panneau>
   if (j.voyage) return <Panneau titre="Le phare" fermer={fermer}><Plan j={j} voyage /></Panneau>
-  if (j.fenetre) return <Panneau titre={[...MENU, ...AUTRES, ADMIN].find((m) => m[0] === j.fenetre)![1]} fermer={fermer}>{F[j.fenetre]}</Panneau>
+  if (j.fenetre) return <Panneau titre={titre(j.fenetre)} fermer={fermer}>{F[j.fenetre]}</Panneau>
   return null
 }
 

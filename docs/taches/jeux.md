@@ -4,18 +4,18 @@
 
 ## En cours
 
-_(rien)_
+- **Ambrelune redessiné en 2D** (demande de Max le 31/12) : style dessin animé original, interfaces mobile et PC séparées,
+  gestes du navigateur bloqués, écran d'accueil. Audit, guide de style et carte test (Place du Berceau) faits ; les 15 autres
+  cartes, 13 créatures et les icônes attendent la validation de Max.
 
 ## Mise en prod
 
-- **Ambrelune, jeu de rôle tactique original** (PR 103, demande de Max le 31/12) : zone de départ de 16 cartes en 3D au style
-  dessin animé, quatre classes, quêtes avec boussole, butin, métiers, donjon de quatre salles, seul ou à deux, épouvantail
-  d'entraînement, mode tactique en combat, mode admin vérifié par le serveur. Les personnages passent du téléphone au compte
-  dès que la migration `20261231160000_jeux_ambrelune` est appliquée.
+_(rien)_
 
 ## À faire
 
 - **Ambrelune, essai réel** sur iPhone (fluidité, son) et à deux par internet.
+- **Ambrelune, règle `nido_porte`** sur la table `jeux_heros`, comme les autres tables des jeux (migration à écrire).
 - **Ambrelune, la suite** : retouches des graphismes, groupes de 3 et 4, compagnons à recruter, nouvelles classes, zone suivante.
 - **Tarot en ligne avec ses amis** : mis de côté par Max le 25/12 ; début du travail gardé hors du dépôt.
 - **Notre nid, la suite** : voisins et visites, sorties en ville, fêtes et anniversaires à organiser, vacances, étage,
@@ -26,6 +26,9 @@ _(rien)_
 
 ## Terminé
 
+- **Ambrelune, jeu de rôle tactique original** (PR 103, en ligne le 31/12) : zone de départ de 16 cartes en 3D au style
+  dessin animé, quatre classes, quêtes avec boussole, butin, métiers, donjon de quatre salles, seul ou à deux, épouvantail
+  d'entraînement, mode tactique en combat, mode admin vérifié par le serveur. Les personnages suivent le compte Nido.
 - **Tarot, trois règles de Max** (en ligne le 29/12, PR 87) : avec le 21 et la main, on chasse le Petit ; en défense, on n'ouvre pas une couleur par
   son roi (sauf seul ou à deux cartes) et on n'entame pas atout à l'aveugle.
 - **Tarot, un ordinateur qui joue comme une personne** (en ligne le 29/12, PR 84) : jeu de la carte réentraîné, quatre niveaux bien plus forts et

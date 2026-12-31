@@ -393,12 +393,16 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Nido Connect](docs/taches/connect.md) | · | 1 | 6 | 7 |
 | [Nido Drive (les fichiers sur la tour)](docs/taches/drive.md) | · | 1 | 6 | · |
 | [Nido IA (discuter avec des agents qui se relaient)](docs/taches/ia.md) | · | 3 | 5 | · |
-| [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 1 | 7 | 17 |
-| **Total** | **0** | **8** | **84** | **126** |
+| [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | 1 | · | 8 | 18 |
+| **Total** | **1** | **7** | **85** | **127** |
 
 ### 🔨 En cours
 
-_Rien pour l’instant._
+**Nido Jeux (jeux à deux)**
+
+- **Ambrelune redessiné en 2D** (demande de Max le 31/12) : style dessin animé original, interfaces mobile et PC séparées,
+  gestes du navigateur bloqués, écran d'accueil. Audit, guide de style et carte test (Place du Berceau) faits ; les 15 autres
+  cartes, 13 créatures et les icônes attendent la validation de Max.
 
 ### 🚀 Mise en prod
 
@@ -433,13 +437,6 @@ _Rien pour l’instant._
   En ligne le 26/12 ; reste à relancer la commande sur la tour, puis à relier l’iPhone et le PC.
 - **Une branche pour OpenCode** (demande de Max, 26/12) : tout ce qu’il modifie arrive tout seul sur la branche `opencode`, avec une
   pull request à fusionner ensemble. Sans clé GitHub dans la cage, ni Homy, ni `main`. Prêt, pas fusionné ; ensuite, relancer la commande sur la tour.
-
-**Nido Jeux (jeux à deux)**
-
-- **Ambrelune, jeu de rôle tactique original** (PR 103, demande de Max le 31/12) : zone de départ de 16 cartes en 3D au style
-  dessin animé, quatre classes, quêtes avec boussole, butin, métiers, donjon de quatre salles, seul ou à deux, épouvantail
-  d'entraînement, mode tactique en combat, mode admin vérifié par le serveur. Les personnages passent du téléphone au compte
-  dès que la migration `20261231160000_jeux_ambrelune` est appliquée.
 
 ### 📋 À faire
 
@@ -629,9 +626,10 @@ _Rien pour l’instant._
 </details>
 
 <details>
-<summary><b>Nido Jeux (jeux à deux)</b> · 7</summary>
+<summary><b>Nido Jeux (jeux à deux)</b> · 8</summary>
 
 - **Ambrelune, essai réel** sur iPhone (fluidité, son) et à deux par internet.
+- **Ambrelune, règle `nido_porte`** sur la table `jeux_heros`, comme les autres tables des jeux (migration à écrire).
 - **Ambrelune, la suite** : retouches des graphismes, groupes de 3 et 4, compagnons à recruter, nouvelles classes, zone suivante.
 - **Tarot en ligne avec ses amis** : mis de côté par Max le 25/12 ; début du travail gardé hors du dépôt.
 - **Notre nid, la suite** : voisins et visites, sorties en ville, fêtes et anniversaires à organiser, vacances, étage,

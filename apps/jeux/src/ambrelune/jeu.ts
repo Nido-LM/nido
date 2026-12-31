@@ -73,7 +73,7 @@ export class Jeu {
   private suiteMarche = 0
   private detruit = false
   private absent = 0
-  private tactile = false
+  tactile = false
   garder: (h: Heros) => void
 
   constructor(h: Heros, garder: (h: Heros) => void) {
@@ -99,6 +99,8 @@ export class Jeu {
     this.scene = s
     s.auToucher = (a) => this.toucher(a)
     s.auSurvol = (c) => this.survoler(c)
+    s.auMaintien = (a) => this.lire(a)
+    s.auRenoncer = () => this.renoncer()
     s.pret = (id) => (this.cueilli[id] ?? 0) < Date.now()
     s.toile.addEventListener('pointerdown', (e) => { this.tactile = e.pointerType !== 'mouse' }, { capture: true })
     this.installer()
@@ -523,6 +525,19 @@ export class Jeu {
     this.inspecte = null
     this.teinter(); this.dire()
   }
+  /** Appui long : ce qu'on sait de celui qui est là, sans jouer. */
+  private lire(a: Appui) {
+    if (this.combat) { const x = a.etre ? sur(this.combat, this.caseEtre(a.etre)) : sur(this.combat, a.case); this.inspecte = x?.id ?? null; this.teinter(); this.dire(); return }
+    const e = a.etre
+    if (!e) return
+    this.annoncer(e.nom ?? (e.modele.g === 'bete' ? MONSTRE[e.modele.id].nom : this.h.nom))
+  }
+  /** Clic droit, Échap ou bouton Annuler : la visée, puis la fiche, puis les fenêtres. Rend faux s'il n'y avait rien à fermer. */
+  renoncer(): boolean {
+    if (this.visee || this.choix !== null || this.inspecte !== null) { this.visee = null; this.choix = null; this.inspecte = null; this.teinter(); this.dire(); return true }
+    if (this.combat || !(this.fenetre || this.dialogue || this.boutique || this.atelier || this.voyage || this.grille || this.groupe)) return false
+    this.fenetre = null; this.dialogue = null; this.boutique = null; this.atelier = null; this.voyage = false; this.grille = false; this.groupe = null; this.dire(); return true
+  }
   private survoler(k: number) {
     if (!this.combat || this.tactile) return
     this.choix = k >= 0 ? k : null
@@ -561,7 +576,8 @@ export class Jeu {
     return c && g && v && x && this.aMoi ? ciblable(c, g, v, x.case) && (x.id !== g.id || v.portee[0] === 0) : null
   }
   /** Toucher la fiche de quelqu'un, en haut de l'écran : le viser, ou lire ce qu'on sait de lui. */
-  toucherFiche(id: number) {
+  toucherFiche(id: number, doigt = this.tactile) {
+    this.tactile = doigt
     const x = this.combat?.gens.find((y) => y.id === id)
     if (!x) return
     if (this.visee && this.aMoi) this.lancerSur(x.case); else { this.inspecte = this.inspecte === id ? null : id; this.teinter(); this.dire() }
@@ -569,9 +585,12 @@ export class Jeu {
   private lancerSur(k: number) {
     const c = this.combat!, g = this.acteur!, v = sortDe(g, this.visee!)!
     if (!ciblable(c, g, v, k)) { son('refus'); this.annoncer(casesAPortee(c, g, v).includes(k) ? 'Quelque chose bloque la vue' : 'Trop loin : rapproche-toi'); return }
+    if (this.tactile && this.choix !== k) { this.apercevoir(k); return }
     this.choix = null; this.inspecte = null
     this.demander({ t: 'sort', id: this.moi, sort: v.id, case: k })
   }
+  /** Au doigt, le premier toucher montre le coup, le second le lance. */
+  private apercevoir(k: number) { this.choix = k; this.inspecte = sur(this.combat!, k)?.id ?? null; son('pas'); this.teinter(); this.dire() }
   private viser(a: Appui) {
     const c = this.combat!, g = this.acteur
     const k = a.etre && !this.visee ? this.caseEtre(a.etre) : a.case
@@ -589,8 +608,7 @@ export class Jeu {
         this.visee = null
         this.choix = null; this.teinter(); this.dire(); return
       }
-      // Quelqu'un : le coup part tout de suite. Une case vide se confirme d'un second toucher.
-      if (this.tactile && !sur(c, vise) && this.choix !== vise) { this.choix = vise; this.inspecte = sur(c, vise)?.id ?? null; this.teinter(); this.dire(); return }
+      if (this.tactile && this.choix !== vise) { this.apercevoir(vise); return }
       this.choix = null; this.inspecte = null
       this.demander({ t: 'sort', id: this.moi, sort: sort.id, case: vise })
       return
@@ -686,7 +704,7 @@ export class Jeu {
         case 'saut': { const x = E(e.id); if (x) await s.projeter(x, e.a, 380, 70); break }
         case 'invoque': { const x = this.poser(e.g); x.vie = { pv: e.g.pv, max: e.g.pvMax, bouclier: 0, camp: e.g.camp }; x.cap = CAPS[e.g.dir]; await attendre(200); break }
         case 'effet': { const x = E(e.id); if (x) s.texte(x.x, x.y - x.haut * x.taille * 0.55, e.x, e.bon ? '#ffe08a' : '#ffb27a', 18, 170); break }
-        case 'mort': { const x = E(e.id); if (x) { await attendre(160); son('mort'); disparaitre(s, x); s.retirer(`c:${e.id}`); await attendre(180) } break }
+        case 'mort': { const x = E(e.id); if (x) { await attendre(160); son('mort'); x.mortT = performance.now(); x.vie = undefined; await attendre(480); disparaitre(s, x); s.retirer(`c:${e.id}`); await attendre(180) } break }
         case 'glyphes': break
         case 'fin': break
       }
