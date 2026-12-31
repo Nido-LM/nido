@@ -10,9 +10,8 @@ export type Ambiance2 = {
   /** Voile posé sur toute la scène : [couleur, force]. */
   air?: [string, number]; feuille: string[]
 }
-/** L'heure du monde : depuis la chute de la lune, il ne fait plus vraiment jour. [couleur du soir, force]. */
-export const SOIR: Partial<Record<Theme, [string, number]>> = { mousse: ['#132440', 0.36], pins: ['#14213c', 0.34], terrier: ['#120a26', 0.5], eboulis: ['#1c1434', 0.44], carriere: ['#2a1838', 0.36] }
-export const SOIR_DEFAUT: [string, number] = ['#1a1a3e', 0.3]
+/** Il fait jour partout, sauf ici : [couleur de la nuit, force]. */
+export const SOIR: Partial<Record<Theme, [string, number]>> = { mousse: ['#132440', 0.36], terrier: ['#120a26', 0.46] }
 const VERT = ['#6fa53c', '#86ad38', '#5b9a4a', '#a3ad3a']
 export const AMBIANCES: Record<Theme, Ambiance2> = {
   village: { sol: '#8fb552', terre: '#dcb878', dalle: true, semis: ['#fff3d0', '#ffd9a0', '#e8c8f4'], grands: ['arbre'], petits: ['buisson', 'herbes', 'fleurs'], feuille: VERT },

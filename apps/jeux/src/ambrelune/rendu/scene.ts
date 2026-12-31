@@ -20,7 +20,7 @@ export type Etre = {
   modele: Modele
   /** Cap, en radians : 0 vers le bas-gauche, π/2 vers le bas-droite. */
   cap: number; capVu?: number; pantin?: Pantin; cle3d?: string; tache?: T.Mesh; anneau?: T.Mesh
-  route: { x: number; y: number; k?: number }[]; vitesse: number; pas: number | null; auPas?: (k: number) => void; auBout?: () => void
+  route: { x: number; y: number; k?: number }[]; vitesse: number; /** Vitesse réelle, avec l'élan. */ elan?: number; /** Où en était la foulée : on repart du même pied. */ foulee?: number; pas: number | null; auPas?: (k: number) => void; auBout?: () => void
   coup?: { t0: number; duree: number; geste: Pose3D['geste'] }; toucheT?: number; mortT?: number; joie?: boolean; assis?: boolean
   /** Pendant une visée : cible possible, ou non. */
   cible?: boolean
@@ -35,6 +35,14 @@ const COULEURS: Record<Teinte, [string, number]> = {
 /** Tout le monde est un peu plus grand que nature, pour se lire de loin. */
 const GRAND = 1.22
 const NUIT = new T.Color().setRGB(0x2a / 255, 0x21 / 255, 0x40 / 255, T.LinearSRGBColorSpace)
+const PAS_ROUTE = 3
+/** De case en case, mais sans angle : la route est échantillonnée puis lissée, chaque case prévient encore au passage. */
+function arrondir(e: { x: number; y: number }, l: number[]): Etre['route'] {
+  const S = [{ x: e.x, y: e.y }, ...l.map((k) => ({ x: px(k), y: py(k) }))], fins: { x: number; y: number; k?: number }[] = []
+  for (let i = 1; i < S.length; i++) { const a = S[i - 1], b = S[i], n = Math.max(1, Math.round(Math.hypot(b.x - a.x, b.y - a.y) / PAS_ROUTE)); for (let j = 1; j <= n; j++) fins.push({ x: a.x + ((b.x - a.x) * j) / n, y: a.y + ((b.y - a.y) * j) / n, k: j === n ? l[i - 1] : undefined }) }
+  const tout = [S[0], ...fins]
+  return fins.map((p, i) => { const r = Math.min(6, i + 1, fins.length - 1 - i); let x = 0, y = 0; for (let j = -r; j <= r; j++) { x += tout[i + 1 + j].x; y += tout[i + 1 + j].y } return { x: x / (r * 2 + 1), y: y / (r * 2 + 1), k: p.k } })
+}
 export type Appui = { case: number; x: number; y: number; etre?: Etre; cible?: Etre }
 
 export class Scene {
@@ -286,7 +294,7 @@ export class Scene {
   marcher(e: Etre, l: number[], vitesse: number, auPas?: (k: number) => void): Promise<void> {
     return new Promise((ok) => {
       if (!l.length) return ok()
-      e.route = l.map((k) => ({ x: px(k), y: py(k), k })); e.vitesse = vitesse; e.auPas = auPas; e.auBout = ok; e.pas ??= 0
+      e.route = arrondir(e, l); e.vitesse = vitesse; e.auPas = auPas; e.auBout = ok; e.pas ??= e.foulee ?? 0
     })
   }
   /** Déplace quelqu'un d'un coup sec (`arc` : hauteur du bond), sans marcher ni se retourner. */
@@ -344,10 +352,14 @@ export class Scene {
     this.dessiner(t)
   }
   private avancer(e: Etre, dt: number) {
-    let reste = e.vitesse * dt
+    // On prend de l'élan, et on ralentit juste avant d'arriver.
+    const fin = e.route.length, va = fin ? e.vitesse * Math.min(1, 0.45 + (fin * PAS_ROUTE) / 34) : 0
+    e.elan = fin ? (e.elan ?? 0) + (va - (e.elan ?? 0)) * (1 - Math.exp(-dt / 70)) : 0
+    let reste = fin ? Math.max(0.03, e.elan) * dt : 0
+    const allant = reste
     while (e.route.length && reste > 0) {
       const b = e.route[0], d = Math.hypot(b.x - e.x, b.y - e.y)
-      this.tourner(e, b.x, b.y)
+      this.tourner(e, (e.route[4] ?? e.route.at(-1)!).x, (e.route[4] ?? e.route.at(-1)!).y)
       if (d <= reste) {
         e.x = b.x; e.y = b.y; reste -= d
         e.route.shift()
@@ -355,7 +367,7 @@ export class Scene {
         if (!e.route.length) { e.pas = null; const f = e.auBout; e.auBout = undefined; f?.() }
       } else { e.x += ((b.x - e.x) / d) * reste; e.y += ((b.y - e.y) / d) * reste; reste = 0 }
     }
-    if (e.route.length) e.pas = (e.pas ?? 0) + (e.vitesse * dt) / 13.5
+    if (e.route.length) { e.pas = (e.pas ?? 0) + allant / (e.modele.g === 'perso' ? 12.5 + 6.5 * Math.max(0, Math.min(1, ((e.elan ?? 0) - 0.12) / 0.1)) : 13.5); e.foulee = e.pas }
     if (e.vie) { e.vieVue ??= e.vie.pv; e.vieVue += (e.vie.pv - e.vieVue) * Math.min(1, dt / 170) }
   }
   private dessiner(t: number) {
@@ -385,7 +397,7 @@ export class Scene {
   private rendre2D(p: Peintre, t: number, sx: number, sy: number) {
     const o = this.origine, z = this.cam.z, k = this.cam2
     k.left = this.cam.x - (o.x + sx) / z; k.right = k.left + this.L / z; k.top = this.cam.y - (o.y + sy) / z; k.bottom = k.top + this.H / z; k.updateProjectionMatrix()
-    p.peindre(t, { etres: this.etres.values(), teintes: this.teintes, couleurs: COULEURS, sol: this.solCombat, tactique: this.tactique, survol: this.survol, calme: this.calme, route: this.route, but: this.but, phare: this.phare(), pret: this.pret, poseDe: (e) => this.poseDe(e, t) })
+    p.peindre(this.R, t, { etres: this.etres.values(), teintes: this.teintes, couleurs: COULEURS, sol: this.solCombat, tactique: this.tactique, survol: this.survol, calme: this.calme, route: this.route, but: this.but, phare: this.phare(), pret: this.pret, poseDe: (e) => this.poseDe(e, t) })
     p.monde.background = this.tactique && this.solCombat ? NUIT : p.fond
     this.R.render(p.monde, k)
   }

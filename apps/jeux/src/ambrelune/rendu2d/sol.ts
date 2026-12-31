@@ -32,7 +32,7 @@ export function abords(c: Carte): { t: TypeDecor; x: number; y: number; g: numbe
   return l
 }
 export function peindreSol(x: Ctx, c: Carte) {
-  const [X, Y, L, H] = BORD, s = des(77 + c.x * 13 + c.y * 5), chemins = [...Array(CASES).keys()].filter((k) => c.chemin[k]), A = AMBIANCES[c.theme], HERBE = sourd(A.sol, 0.34), TERRE = sourd(A.terre, 0.3)
+  const [X, Y, L, H] = BORD, s = des(77 + c.x * 13 + c.y * 5), chemins = [...Array(CASES).keys()].filter((k) => c.chemin[k]), A = AMBIANCES[c.theme], HERBE = sourd(A.sol, 0.2), TERRE = sourd(A.terre, 0.16)
   plein(x, `M${X} ${Y} h${L} v${H} h${-L} Z`, HERBE)
   // Des nappes très douces, puis des milliers de brins : un sol qu'on pourrait fouler.
   for (let i = 0; i < 150; i++) { const a = X + s() * L, b = Y + s() * H, r = 60 + s() * 150, g = (x as CanvasRenderingContext2D).createRadialGradient(0, 0, 0, 0, 0, r), q = ton(HERBE, i % 2 ? 0.16 : -0.34); g.addColorStop(0, q + '66'); g.addColorStop(1, q + '00'); x.save(); x.translate(a, b); x.scale(1, 0.46); x.fillStyle = g; x.fillRect(-r, -r, r * 2, r * 2); x.restore() }
@@ -63,7 +63,7 @@ export function peindreSol(x: Ctx, c: Carte) {
 }
 /** L'eau : une berge, un fond, puis des nappes plus claires et quelques reflets d'ambre. */
 function mouiller(x: Ctx, c: Carte, s: () => number, terre: string) {
-  const l = flaques(c), bleu = c.theme === 'mousse' ? '#2f4c50' : c.theme === 'mare' ? '#3a5c68' : '#35586c'
+  const l = flaques(c), bleu = c.theme === 'mousse' ? '#2f4c50' : c.theme === 'mare' ? '#4a8296' : '#437f9c'
   if (!l.length) return
   const rive = l.flatMap(([a, b, r]) => Array.from({ length: 14 }, () => { const w = s() * 6.283, q = r * (0.86 + s() * 0.26); return [a + Math.cos(w) * q, b + Math.sin(w) * q, 4 + s() * 9] as [number, number, number] })), nappe = (g: number, dy = 0) => touffe([...l.map(([a, b, r]) => [a, b + dy, r + g] as [number, number, number]), ...rive.map(([a, b, r]) => [a, b + dy, Math.max(0.5, r + g * 0.6)] as [number, number, number])])
   x.save(); x.scale(1, 0.5)

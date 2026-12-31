@@ -10,7 +10,7 @@ export function sourd(c: string, k = 0.3) {
   const cle = c + k, d = sourds.get(cle)
   if (d) return d
   const n = parseInt(c.slice(1), 16), v = [n >> 16, (n >> 8) & 255, n & 255], g = v[0] * 0.3 + v[1] * 0.59 + v[2] * 0.11
-  const r = '#' + v.map((q, i) => Math.round((q + (g * [1.02, 0.95, 0.9][i] - q) * k) * 0.86).toString(16).padStart(2, '0')).join('')
+  const r = '#' + v.map((q, i) => Math.round((q + (g * [1.02, 0.95, 0.9][i] - q) * k) * 0.98).toString(16).padStart(2, '0')).join('')
   sourds.set(cle, r); return r
 }
 /** La trame : des centaines de petites touches, posées une fois et réutilisées partout. */
@@ -49,7 +49,7 @@ export function dans(x: Ctx, d: Path2D | string, f: () => void) { x.save(); x.cl
 export function touffe(l: [number, number, number][]) { const p = new Path2D(); for (const [a, b, r] of l) { p.moveTo(a + r, b); p.arc(a, b, r, 0, 7) } return p }
 /** Un feuillage : des centaines de feuilles posées une à une, du creux sombre vers la lumière. */
 export function feuillage(x: Ctx, l: [number, number, number][], c: string, _t = 2.6) {
-  const s = des(Math.round(l.reduce((q, [a, b, r]) => q + a * 7 + b * 13 + r, 91))), f = sourd(c, 0.34), haut = Math.min(...l.map(([, b, r]) => b - r)), bas = Math.max(...l.map(([, b, r]) => b + r))
+  const s = des(Math.round(l.reduce((q, [a, b, r]) => q + a * 7 + b * 13 + r, 91))), f = sourd(c, 0.18), haut = Math.min(...l.map(([, b, r]) => b - r)), bas = Math.max(...l.map(([, b, r]) => b + r))
   const passe = (n: number, etale: number, dx: number, dy: number, tons: number[], g: number) => {
     const lots = tons.map(() => new Path2D())
     for (const [a, b, r] of l) for (let i = 0; i < n * (r * r) / 110; i++) {

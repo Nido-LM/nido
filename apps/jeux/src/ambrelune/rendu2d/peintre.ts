@@ -10,8 +10,9 @@ import { DECORS2 } from './decors'
 import { ailes, recolte2 } from './decors2'
 import { Pantin2, sait2D, Timbre, type Pose } from './pantin2d'
 import { dans, lueur, piece, plein, trait } from './pinceau'
+import { Troupe } from './volume'
 import { abords, BORD, peindreSol } from './sol'
-import { AMBIANCES, SOIR, SOIR_DEFAUT, type Ambiance2 } from './themes'
+import { AMBIANCES, SOIR, type Ambiance2 } from './themes'
 
 /** Les cartes dessinées en 2D : toutes, désormais. */
 export const CARTES_2D = new Set(CARTES.map((c) => c.id))
@@ -34,6 +35,7 @@ export class Peintre {
   readonly fond: T.Color
   /** Les sources de lumière : [x, y, rayon, force]. */
   private feux: [number, number, number, number][] = []; private halo: Image2
+  private troupe: Troupe
   private pantins = new Map<string, Pantin2 | Timbre>()
   constructor(readonly carte: Carte, echelle: number) {
     const a = this.atlas, B: [number, number, number, number] = [-40, -21, 80, 42]
@@ -44,6 +46,7 @@ export class Peintre {
     this.bloc = a.image('bloc', [-41, -56, 82, 80], (x) => { plein(x, 'M-39 0 L0 19.5 L0 -14.5 L-39 -34 Z', '#6d4f8a'); plein(x, 'M39 0 L0 19.5 L0 -14.5 L39 -34 Z', '#4f3a6c'); plein(x, 'M-39 -34 L0 -53.5 L39 -34 L0 -14.5 Z', '#a98cc4'); trait(x, 'M-39 0 L-39 -34 L0 -53.5 L39 -34 L39 0 L0 19.5 Z M-39 -34 L0 -14.5 L39 -34 M0 -14.5 V19.5', '#38243f', 2) })
     this.creux = a.image('creux', B, (x) => { plein(x, LOSANGE, '#3a6a96'); trait(x, 'M-18 0 q6 -5 12 0 t12 0 M-4 7 q5 -4 10 0', '#7fb8d8', 2) })
     this.jalon = a.image('jalon', [-16, -11, 32, 22], (x) => piece(x, 'M0 -7 L12 0 L0 7 L-12 0 Z', '#ffb63c', { t: 2.4, o: 2, clair: 0.6 }), 2.5)
+    this.troupe = new Troupe(a, echelle > 1 ? 384 : 260)
     this.A = AMBIANCES[carte.theme]; { const [r, v, b] = rvb(this.A.sol); this.fond = new T.Color().setRGB(r, v, b, T.LinearSRGBColorSpace) }
     this.voile = a.image('voile', [0, 0, 8, 8], (x) => { x.fillStyle = '#ffffff'; x.fillRect(0, 0, 8, 8) })
     this.halo = a.image('halo', [-64, -64, 128, 128], (x) => { const g = (x as CanvasRenderingContext2D).createRadialGradient(0, 0, 0, 0, 0, 64); g.addColorStop(0, '#ffffff'); g.addColorStop(0.35, '#7a7a7a'); g.addColorStop(1, '#000000'); x.fillStyle = g; x.beginPath(); x.arc(0, 0, 64, 0, 7); x.fill() }, 1)
@@ -92,8 +95,9 @@ export class Peintre {
       if (sol[k] === LIBRE) { const q = (U[k] + V[k]) & 1 ? 1 : 0.93; n.poser(this.dalle, m, 1, 0.9 * q, 0.86 * q, 0.95 * q) } else if (sol[k] === EAU && VOISINES[k].some((v) => sol[v] === LIBRE)) n.poser(this.creux, m)
     }
   }
-  peindre(t: number, o: { etres: Iterable<Etre>; teintes: [Teinte, number[]][]; couleurs: Teintes; sol: Sol[] | null; tactique: boolean; survol: number; calme: boolean; route: number[] | null; but: number | null; phare: boolean; pret: (id: string) => boolean; poseDe: (e: Etre) => Pose }) {
+  peindre(R: T.WebGLRenderer, t: number, o: { etres: Iterable<Etre>; teintes: [Teinte, number[]][]; couleurs: Teintes; sol: Sol[] | null; tactique: boolean; survol: number; calme: boolean; route: number[] | null; but: number | null; phare: boolean; pret: (id: string) => boolean; poseDe: (e: Etre) => Pose }) {
     const n = this.lot, s = t / 1000, plan = o.tactique && o.sol ? o.sol : null, etres = [...o.etres].filter((e) => e.alpha > 0.05)
+    const vignettes = this.troupe.tirer(R, etres.filter((e) => e.modele.g === 'perso'), t, o.poseDe, (e) => cleModele(e.modele))
     n.vider()
     if (plan) this.plan(plan); else for (const q of this.sol) n.poser(q, [1, 0, 0, 1, 0, 0])
     if (!plan) for (const k of this.mouille) { const q = (s * 0.16 + (k % 17) / 17) % 1; n.poser(this.ride, pose(px(k) + (o.calme ? 0 : Math.sin(s * 0.7 + k) * 7), py(k) + (k % 5) * 3 - 6), Math.sin(q * Math.PI) * 0.6) }
@@ -122,20 +126,21 @@ export class Peintre {
         const nu = d.id && !o.pret(d.id) ? d.vide! : null
         if (!cache) n.poser(nu ? nu[1] : d.f!, m); n.poser(nu ? nu[0] : d.i, m, a)
         if (d.moulin && this.helice) { const w = pose(d.x + 1, d.y - 132, o.calme ? 0.4 : s * 0.55); if (!cache) n.poser(this.helice[1], w); n.poser(this.helice[0], w, a) } } })),
-      ...etres.map((e) => ({ y: e.y, fait: () => { const p = o.poseDe(e), c = e.cap, gauche = Math.sin(c) - Math.cos(c) < -0.01, dos = Math.sin(c) + Math.cos(c) < -0.01; this.pantin(e.modele).poser(n, e.x, e.y - e.z, e.taille * 0.9, gauche, dos, (t + e.decale) / 1000, p, e.alpha, p.touche > 0.6 ? 1 : 0) } })),
+      ...etres.map((e) => ({ y: e.y, fait: () => { const vu = vignettes.get(e), p = o.poseDe(e); if (vu) { const q = e.taille * 0.92 * (e.modele.g === 'perso' && e.modele.a.age === 'enfant' ? 0.7 : 1), k = p.touche > 0.6 ? 1.9 : 1; n.poser(vu, pose(e.x, e.y - e.z, 0, q), e.alpha, k, k, k); return } const c = e.cap, gauche = Math.sin(c) - Math.cos(c) < -0.01, dos = Math.sin(c) + Math.cos(c) < -0.01; this.pantin(e.modele).poser(n, e.x, e.y - e.z, e.taille * 0.9, gauche, dos, (t + e.decale) / 1000, p, e.alpha, p.touche > 0.6 ? 1 : 0) } })),
     ].sort((p, q) => p.y - q.y)
     for (const d of debout) d.fait()
-    if (!plan) {
-      // Le soir tombe sur tout, puis chaque flamme reprend un peu de terrain.
-      const [c, f] = SOIR[this.carte.theme] ?? SOIR_DEFAUT, [r, v, b] = rvb(c), [X, Y, L, H] = BORD, force = o.sol ? f * 0.72 : f
+    const nuit = SOIR[this.carte.theme]
+    if (!plan && nuit) {
+      // La nuit tombe sur tout, puis chaque flamme reprend un peu de terrain.
+      const [c, f] = nuit, [r, v, b] = rvb(c), [X, Y, L, H] = BORD, force = o.sol ? f * 0.72 : f
       n.poser(this.voile, [L / 8, 0, 0, H / 8, X, Y], force, r, v, b)
       const feu = (x: number, y: number, R: number, q: number) => n.poser(this.halo, pose(x, y, 0, R / 64, (R * 0.8) / 64), -q, 1, 0.6, 0.22)
       for (const [x, y, R, q] of this.feux) feu(x, y, R, q * (o.calme ? 1 : 0.93 + Math.sin(s * 5 + x) * 0.04 + Math.sin(s * 11.3 + y) * 0.03))
-      // Le phare reste noir tant que l'histoire ne l'a pas rallumé.
-      if (o.phare && this.carte.phare !== undefined) feu(px(this.carte.phare), py(this.carte.phare) - 170, 230, 0.62)
       for (const e of etres) if (e.modele.g === 'perso' && e.cle === 'moi') feu(e.x, e.y - 40, 105, 0.24); else if (e.modele.g === 'bete' && e.modele.id in BRAISES) feu(e.x, e.y - e.haut * 0.4, 80, BRAISES[e.modele.id])
     }
+    // Le phare reste éteint tant que l'histoire ne l'a pas rallumé.
+    if (!plan && o.phare && this.carte.phare !== undefined) n.poser(this.halo, pose(px(this.carte.phare), py(this.carte.phare) - 178, 0, 1.3), -0.8, 1, 0.75, 0.4)
     n.finir()
   }
-  vider() { this.lot.jeter(); this.atlas.vider() }
+  vider() { this.troupe.vider(); this.lot.jeter(); this.atlas.vider() }
 }

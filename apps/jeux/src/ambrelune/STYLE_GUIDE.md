@@ -73,7 +73,9 @@ Cette partie remplace le reste du guide là où les deux se contredisent. Tout r
 - **Matières** : dégradé d'ombre, lumière rasante en haut à gauche, coups de brosse (`brosse`). Pierres, bardeaux et feuilles se posent un par un.
 - **Proportions** : adultes à presque sept têtes, enfants à cinq, portes à hauteur d'homme, murs droits sur l'axe de la grille.
 - **Couleurs** : terre, laine, fer, cuir (`sourd`). L'ambre est la seule couleur vive.
-- **Lumière** : un soir permanent (`SOIR`), percé par des sources chaudes (`FEUX`). Le phare reste éteint jusqu'à la quête `m10`.
+- **Lumière** : plein jour partout. La nuit (`SOIR`) est réservée au Bois Moussu et au Terrier, percée par des sources chaudes (`FEUX`). Le phare reste éteint jusqu'à la quête `m10`.
+- **Personnages** : de vrais volumes sur un squelette (`rendu2d/volume.ts`), tirés à chaque image dans une vignette. Marche et course viennent de la vitesse réelle ; le pied qui porte touche toujours le sol.
+- **Trajets** : route lissée, élan au départ, ralenti à l'arrivée, demi-tour progressif (`arrondir` et `avancer` dans `rendu/scene.ts`).
 - **Créatures** : une anatomie crédible, une menace lisible en silhouette. Modèles : le Souchard, la Lumiole.
 - **Textes** : phrases courtes, enjeux réels, humour sec. Ni gore ni vulgarité.
 - **Reste à faire** : douze créatures, le moulin, les meules, les cristaux, les récoltes, les icônes.

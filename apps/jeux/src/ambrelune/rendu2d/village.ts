@@ -4,7 +4,7 @@ import { brosse, dans, feuillage, lueur, piece, plein, sourd, trait } from './pi
 /** Le bâti d'Ambrelune : des murs droits sur l'axe de la grille, des pierres et des bardeaux posés un par un. */
 type Pt = [number, number]
 type Plan = (u: number, v: number) => Pt
-const BOIS = '#54402f', PIERRE = '#77716c', CREPI = '#a3957c', FER = '#3d3c42'
+const BOIS = '#54402f', PIERRE = '#948c82', CREPI = '#cdbd9c', FER = '#3d3c42'
 const plan = (o: Pt, a: Pt, b: Pt): Plan => (u, v) => [o[0] + a[0] * u + b[0] * v, o[1] + a[1] * u + b[1] * v]
 const poly = (l: Pt[]) => 'M' + l.map((p) => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' L') + ' Z'
 const rect = (f: Plan, u: number, v: number, l: number, h: number) => poly([f(u, v), f(u + l, v), f(u + l, v + h), f(u, v + h)])
@@ -29,7 +29,7 @@ function fenetre(x: Ctx, f: Plan, u: number, v: number, l: number, h: number, vo
   for (const q of [0.5]) { const a = f(u + l * q, v), b = f(u + l * q, v + h); trait(x, `M${a[0]} ${a[1]} L${b[0]} ${b[1]}`, '#2a1f1b', 1.5) } for (const q of [0.36, 0.7]) { const a = f(u, v + h * q), b = f(u + l, v + h * q); trait(x, `M${a[0]} ${a[1]} L${b[0]} ${b[1]}`, '#2a1f1b', 1.2) }
   poutre(x, f, u - l * 0.62, v - 0.02, l * 0.54, h + 0.04, volet); poutre(x, f, u + l * 1.08, v - 0.02, l * 0.54, h + 0.04, volet)
 }
-const TOITS: Record<string, [toit: string, volet: string]> = { rouge: ['#7a4537', '#3d5250'], bleu: ['#4a5563', '#6b4a34'], vert: ['#565c44', '#5f3a34'], jaune: ['#7b6242', '#47455a'] }
+const TOITS: Record<string, [toit: string, volet: string]> = { rouge: ['#97503c', '#3f6663'], bleu: ['#52687f', '#7d5438'], vert: ['#66754a', '#79433a'], jaune: ['#96744a', '#514f70'] }
 export function maison(x: Ctx, g: number, v = 'rouge') {
   const [toit, volet] = TOITS[v] ?? TOITS.rouge, s = des(g * 71 + v.length * 13), H = 74, S = 18, C: Pt = [-2, 46], G: Pt = [-88, -46], D: Pt = [90, -46]
   const mg = plan([C[0], C[1] - S], G, [0, -(H - S)]), md = plan([C[0], C[1] - S], D, [0, -(H - S)]), F: Pt = [C[0] + G[0] / 2, C[1] + G[1] / 2 - H - 62]
@@ -61,7 +61,7 @@ export function phare(x: Ctx) {
   // Une tour de guet battue par le vent. L'éclat de lune a emporté la moitié de la lanterne.
   piece(x, 'M-46 2 L-36 -16 L38 -17 L48 1 Q30 24 0 25 Q-32 24 -46 2 Z', '#5d5854', { o: 6 }); const T = 'M-34 6 L-23 -206 L23 -206 L35 5 Q0 22 -34 6 Z'
   plein(x, T, '#3b3735'); dans(x, T, () => {
-    for (let j = 0; j < 30; j++) { const y = 14 - j * 7.6, l = 35 - j * 0.42; let w = -1.5 + (j % 2) * 0.12; while (w < 1.5) { const e = 0.17 + s() * 0.16, a = Math.sin(w) * l, b = Math.sin(Math.min(1.57, w + e - 0.02)) * l, f = (q: number) => y + Math.cos(q) * 6, lum = 0.18 - (w + 0.7) * 0.26 + (s() - 0.5) * 0.24, bande = (j > 8 && j < 13) || (j > 19 && j < 24), c = bande && s() < 0.8 ? '#5a4752' : '#948b7e'; plein(x, `M${a} ${f(w)} L${b} ${f(w + e)} L${b} ${f(w + e) - 6.8} L${a} ${f(w) - 6.8} Z`, ton(c, Math.max(-0.6, lum))); w += e } }
+    for (let j = 0; j < 30; j++) { const y = 14 - j * 7.6, l = 35 - j * 0.42; let w = -1.5 + (j % 2) * 0.12; while (w < 1.5) { const e = 0.17 + s() * 0.16, a = Math.sin(w) * l, b = Math.sin(Math.min(1.57, w + e - 0.02)) * l, f = (q: number) => y + Math.cos(q) * 6, lum = 0.18 - (w + 0.7) * 0.26 + (s() - 0.5) * 0.24, bande = (j > 8 && j < 13) || (j > 19 && j < 24), c = bande && s() < 0.8 ? '#6a5064' : '#b5aa98'; plein(x, `M${a} ${f(w)} L${b} ${f(w + e)} L${b} ${f(w + e) - 6.8} L${a} ${f(w) - 6.8} Z`, ton(c, Math.max(-0.6, lum))); w += e } }
     brosse(x, 0.7); const z = (x as CanvasRenderingContext2D).createLinearGradient(-34, 0, 36, 0); z.addColorStop(0, '#ffe6b224'); z.addColorStop(0.4, '#00000000'); z.addColorStop(1, '#0a0716a0'); x.fillStyle = z; x.fillRect(-60, -230, 120, 270)
     trait(x, 'M9 -206 L4 -182 L13 -166 L6 -146 L11 -128', '#0f0b12', 3.4); trait(x, 'M9 -206 L4 -182 L13 -166', '#c98434', 1.1)
   })
