@@ -49,5 +49,5 @@ export function quiPaye(etat: Etat, parts: Categorie['parts']) {
 
 export const NOMS_MOIS = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre']
 export const nomMois = (m: number) => NOMS_MOIS[m % 12]
-export const dateCourte = (le: string) => new Date(le + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
+export const dateLongue = (le: string) => new Date(le + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
 export type { Membre }

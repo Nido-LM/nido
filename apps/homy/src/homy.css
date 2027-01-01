@@ -43,7 +43,6 @@ button { cursor: pointer; }
 .page { max-width: 560px; margin: 0 auto; padding: 20px 20px 120px; display: flex; flex-direction: column; gap: 14px; }
 .muted { color: var(--h-muted); font-size: 14px; }
 .titre { font-size: clamp(40px, 11vw, 56px); font-weight: 400; letter-spacing: -0.03em; line-height: 1; margin: 0; }
-.gros { font-size: clamp(44px, 12vw, 64px); font-weight: 400; letter-spacing: -0.045em; line-height: 1; }
 .h2 { font-size: 20px; font-weight: 400; letter-spacing: -0.02em; margin: 18px 2px -2px; }
 .ligne { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 
@@ -79,9 +78,8 @@ button { cursor: pointer; }
 .nav button[aria-current='page'] { color: var(--h-ink); background: var(--h-line); }
 .nav .plus { background: var(--h-noir); color: var(--h-sur-noir); width: 54px; height: 54px; }
 
-.plein { background: var(--c); color: var(--ci); min-height: 100vh; }
-.plein .muted { color: var(--ci); opacity: 0.75; }
-.feuille { background: var(--h-bg); color: var(--h-ink); border-radius: 26px; padding: 6px 16px; }
+.entete > div { min-width: 0; text-align: center; }
+.entete h1 { font-size: 17px; font-weight: 600; line-height: 1.3; margin: 0; }
 .retour { width: 40px; height: 40px; border-radius: 50%; border: 0; background: var(--h-surface); color: var(--h-ink); display: grid; place-items: center; }
 
 .champ { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--h-muted); }
@@ -141,7 +139,7 @@ button { cursor: pointer; }
 @media (prefers-reduced-motion: reduce) { .barre > i { transition: none; } }
 
 /* Finitions façon Apple : listes groupées, contrôle segmenté, chiffres alignés, retour dès l'appui. */
-.gros, .montant, .droite, .camembert-total { font-variant-numeric: tabular-nums; }
+.montant, .droite, .camembert-total { font-variant-numeric: tabular-nums; }
 
 .segment { gap: 2px; padding: 3px; border-radius: 999px; background: var(--h-line); flex-wrap: nowrap; }
 .segment .pill { border: 0; background: none; padding: 7px 16px; color: var(--h-ink);
@@ -226,6 +224,7 @@ button { cursor: pointer; }
 .groupe .item { padding: 14px 16px; font-weight: 500; }
 .groupe .item + .item::before { left: 64px; }
 .groupe .av { width: 38px; height: 38px; background: var(--h-chip); color: var(--h-ink); }
+.groupe .av.personne { background: var(--c); color: var(--ci); font-size: 13px; font-weight: 600; }
 .groupe .av.pastille { width: 14px; height: 14px; margin: 0 12px; }
 .groupe .item.suivi .barre, .groupe .item.suivi small { margin-left: 50px; }
 .groupe .droite { font-weight: 600; }
@@ -258,6 +257,7 @@ button { cursor: pointer; }
 .groupe .item .nom:has(.sous) { overflow: visible; }
 
 /* Téléphone : raccourcis vers les rubriques, vues du budget, charges fixes repliées. */
+.date { display: inline-block; }
 .date::first-letter { text-transform: uppercase; }
 .tuile { border: 0; text-align: left; border-radius: 24px; padding: 18px 20px; display: flex; flex-direction: column; gap: 12px;
   min-width: 0; background: var(--h-surface); color: var(--h-ink); }
