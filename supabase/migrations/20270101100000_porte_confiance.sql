@@ -211,6 +211,7 @@ language sql volatile security definer set search_path = '' as $$
   delete from public.nido_porte_defis where cree_le < now() - interval '10 minutes';
   delete from public.nido_porte where ouverte_jusqua < now() - interval '1 day'
     and (confiance_jusqua is null or confiance_jusqua < now());
+  delete from public.nido_porte_demandes where cree_le < now() - interval '1 day';
 $$;
 revoke all on function public.nido_porte_menage() from public, anon, authenticated;
 
