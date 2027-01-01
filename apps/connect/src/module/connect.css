@@ -94,35 +94,6 @@
 .nc-roue i { position: absolute; width: 38px; height: 38px; margin: -19px; border-radius: 50%; border: 4px solid #fff; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.4); pointer-events: none; transition: transform 0.15s; }
 .nc-roue .nc-tenu { transform: scale(1.45); }
 
-/* La boîte prend tout l'écran : le fond est à elle, un doigt posé dessus ne fait pas bouger la page derrière. */
-.nc-tele { width: 100vw; height: 100dvh; max-width: none; max-height: none; border-radius: 0; background: none; touch-action: none; }
-.nc-tele[open] { display: grid; place-items: center; }
-.nc-tele .nc-feuille-corps { width: min(420px, 100vw - 24px); max-height: 88dvh; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; border-radius: 28px; background: var(--a-bg, #f6f6f9); }
-.nc-tele .nc-titre h2 { font-size: 20px; }
-.nc-voyant { display: inline-block; width: 9px; height: 9px; margin-right: 7px; border-radius: 50%; background: #d99a2b; }
-.nc-voyant[data-etat='prete'] { background: #2f9e5b; }
-.nc-voyant[data-etat='absente'] { background: var(--a-error, #dc2626); }
-.nc-touche { padding: 0 8px; min-height: 54px; background: var(--nc-carte); box-shadow: inset 0 0 0 1px var(--nc-trait); font-size: 16px; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
-.nc-touche:active { background: var(--nc-creux); }
-.nc-touche.nc-veille { min-height: 44px; padding: 0; color: var(--a-error, #dc2626); }
-.nc-trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.nc-quatre { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-.nc-quatre .nc-touche { padding: 0 2px; font-size: 15px; }
-.nc-plus { display: flex; align-items: center; justify-content: space-between; font-size: 16px; --nc-c: var(--a-accent, #6d5efc); }
-.nc-pad { position: relative; height: 216px; border-radius: 24px; overflow: hidden; background: var(--nc-carte); box-shadow: inset 0 0 0 1px var(--nc-trait); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: pointer; }
-.nc-pad svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.nc-pad :is(polygon, rect) { fill: transparent; stroke: color-mix(in srgb, var(--nc-gris) 32%, transparent); stroke-width: 1px; vector-effect: non-scaling-stroke; transition: fill 0.25s; }
-.nc-pad [data-vu] { fill: color-mix(in srgb, var(--a-accent, #6d5efc) 24%, transparent); transition: none; }
-.nc-pad :is(i, b) { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-style: normal; font-size: 15px; color: var(--nc-gris); pointer-events: none; }
-.nc-pad b { font-size: 22px; font-weight: 700; color: inherit; }
-.nc-pad [data-cote='haut'] { top: 12%; } .nc-pad [data-cote='bas'] { top: 88%; } .nc-pad [data-cote='gauche'] { left: 8%; } .nc-pad [data-cote='droite'] { left: 92%; }
-.nc-pave { display: grid; place-items: center; text-align: center; height: min(300px, 216px + (100dvh - 640px) * 0.5); border-radius: 24px; background: var(--nc-carte); box-shadow: inset 0 0 0 1px var(--nc-trait); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: crosshair; }
-.nc-pave .nc-discret { pointer-events: none; }
-.nc-tele .nc-feuille-corps { padding-bottom: 0; gap: 14px; }
-.nc-ecrire { display: flex; gap: 8px; position: sticky; bottom: 0; margin: 0 -20px; padding: 10px 20px 16px; background: var(--a-bg, #f6f6f9); }
-.nc-ecrire input { flex: 1; min-width: 0; min-height: 50px; border: none; border-radius: 14px; background: var(--nc-creux); padding: 12px 14px; font-size: 16px; }
-.nc-ecrire .nc-touche { width: 54px; min-height: 50px; flex: none; }
-
 /* Affichage iPhone : mêmes formes que l'accueil Nido (grand titre, cartes de verre, icônes arrondies). */
 .nc-ios { --nc-verre: color-mix(in srgb, var(--nc-carte) 82%, transparent); gap: 20px; }
 .nc-date { color: var(--nc-gris); font-size: 13px; font-weight: 600; letter-spacing: 0.02em; text-transform: uppercase; }
@@ -139,12 +110,9 @@
 .nc-ios .nc-active > .nc-haut > .nc-emoji::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(180deg, rgba(255, 255, 255, 0.28), transparent 46%); }
 .nc-ios .nc-principal { border-radius: 99px; background: var(--a-accent, #6d5efc); color: var(--a-accent-ink, #fff); }
 .nc-ios .nc-doux { border-radius: 99px; }
-.nc-ios :is(.nc-feuille, .nc-tele .nc-feuille-corps) { border-radius: 34px; }
-/* En sombre, le fond est noir : on détache le bouton choisi et le bord de la télécommande. */
+.nc-ios .nc-feuille { border-radius: 34px; }
+/* En sombre, le fond est noir : on détache le bouton choisi. */
 .nc-ios .nc-modes [aria-checked='true'] { box-shadow: inset 0 0 0 1px var(--nc-trait), 0 1px 4px rgba(0, 0, 0, 0.14); }
-.nc-ios .nc-tele .nc-feuille-corps { box-shadow: 0 0 0 1px var(--nc-trait); }
 .nc-ios .nc-feuille[open] { animation: nc-pop 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.2); }
 @keyframes nc-pop { from { opacity: 0; transform: scale(0.9); } }
-.nc-ios .nc-ecrire { background: linear-gradient(transparent, var(--a-bg, #f6f6f9) 10px); }
-.nc-ios .nc-ecrire input { background: var(--nc-carte); }
 @media (prefers-reduced-motion: reduce) { .nc * { animation: none !important; transition: none !important; } }

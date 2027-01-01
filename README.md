@@ -27,7 +27,7 @@
 
 - [Les applis](#les-applis)
 - [Le portail](#le-portail) : [accueil](#mes-applis) · [documents](#documents) · [social](#social) · [IA](#ia) · [suggestions](#suggestion-et-messages) · [réglages](#réglages) · [admin](#admin) · [analytics](#analytics)
-- [dIAy](#diay-la-menuiserie) · [Auto dIAg](#auto-diag-lauto-et-la-moto) · [Parley](#parley-langlais) · [Nido Loisirs](#nido-loisirs-les-balades-à-moto) · [Nido Recettes](#nido-recettes-de-tiktok-à-lassiette) · [Nido Courses](#nido-courses-la-liste-du-foyer) · [Nido Jeux](#nido-jeux-dix-jeux-à-deux) · [Nido Connect](#nido-connect-les-appareils-connectés) · [Nido Banque](#nido-banque-ses-comptes-dans-un-coffre) · [Nido IA](#nido-ia-discuter-sans-panne-de-quota) · [Nido Drive](#nido-drive-ses-fichiers-sur-la-tour) · [Homy](#homy-la-maison) · [Appli pour ordinateur](#lappli-nido-pour-ordinateur)
+- [dIAy](#diay-la-menuiserie) · [Auto dIAg](#auto-diag-lauto-et-la-moto) · [Parley](#parley-langlais) · [Nido Loisirs](#nido-loisirs-les-balades-à-moto) · [Nido Recettes](#nido-recettes-de-tiktok-à-lassiette) · [Nido Courses](#nido-courses-la-liste-du-foyer) · [Nido Jeux](#nido-jeux-dix-jeux-à-deux) · [Nido Connect](#nido-connect-les-appareils-connectés) · [Nido Remote](#nido-remote-la-télécommande) · [Nido Banque](#nido-banque-ses-comptes-dans-un-coffre) · [Nido IA](#nido-ia-discuter-sans-panne-de-quota) · [Nido Drive](#nido-drive-ses-fichiers-sur-la-tour) · [Homy](#homy-la-maison) · [Appli pour ordinateur](#lappli-nido-pour-ordinateur)
 - [Le socle commun, Nido Core](#le-socle-commun-nido-core) · [Sécurité et vie privée](#sécurité-et-vie-privée) · [Sauvegardes](#sauvegardes)
 - [**Tâches en cours et à venir**](#tâches-en-cours-et-à-venir)
 - [Où est rangé quoi](#où-est-rangé-quoi) · [Mise en ligne](#mise-en-ligne) · [Travailler sur Nido](#travailler-sur-nido)
@@ -43,7 +43,8 @@
 | 🏍️ | **Nido Loisirs** | Loisirs | Balades à moto et lieux à découvrir | [`/loisirs/`](https://diay-ten.vercel.app/loisirs/) | [`apps/loisirs`](apps/loisirs) |
 | 🍳 | **Nido Recettes** | Maison | Un TikTok, un Short ou une page devient une recette en PDF | [`/recettes/`](https://diay-ten.vercel.app/recettes/) | [`apps/recettes`](apps/recettes) |
 | 🛒 | **Nido Courses** | Maison | La liste de courses du foyer, en tuiles | [`/courses/`](https://diay-ten.vercel.app/courses/) | [`apps/courses`](apps/courses) |
-| 💡 | **Nido Connect** | Maison | Lampes, clims, machines à laver et box TV au même endroit | [`/connect/`](https://diay-ten.vercel.app/connect/) | [`apps/connect`](apps/connect) |
+| 💡 | **Nido Connect** | Maison | Lampes, clims et machines à laver au même endroit | [`/connect/`](https://diay-ten.vercel.app/connect/) | [`apps/connect`](apps/connect) |
+| 📺 | **Nido Remote** | Maison | La télécommande de la box TV et de la télé | [`/remote/`](https://diay-ten.vercel.app/remote/) | [`apps/remote`](apps/remote) |
 | 🎮 | **Nido Jeux** | Loisirs | Dix petits jeux coopératifs à deux, les échecs, le tarot, un jeu de vie à deux et un jeu de rôle tactique | [`/jeux/`](https://diay-ten.vercel.app/jeux/) | [`apps/jeux`](apps/jeux) |
 | 🏡 | **Homy** | Maison | Le budget de la maison (appli de Léa) | [`/homy/`](https://diay-ten.vercel.app/homy/) | [`apps/homy`](apps/homy) |
 | 🏦 | **Nido Banque** | — | Ses opérations bancaires, chiffrées (version de test) | [nido-banque.vercel.app](https://nido-banque.vercel.app) | [`apps/banque`](apps/banque) |
@@ -259,12 +260,20 @@ Détail : [Nido Courses](apps/courses/README.md).
 
 - **Une carte par appareil**, sans serveur à la maison : lampes LIFX (marche, intensité, couleur), clims Daikin
   (marche, mode, température), lave-linge et sèche-linge Candy (phase et temps restant).
-- **Télécommande de la box TV** (Formuler) : touches, souris et texte écrit en direct, depuis n’importe où. Une mini-appli s’installe sur la box.
 - **Chaque compte se relie une fois.** Les accès restent dans le coffre-fort du serveur.
 - **À deux** : un interrupteur partage ses appareils avec son groupe Nido, qui les voit et les commande sans avoir les codes.
 - **Fait pour rejoindre Homy** un jour, si Léa le veut : tout tient dans un dossier autonome.
 
 Détail et limites des marques : [Nido Connect](apps/connect/README.md).
+
+## Nido Remote, la télécommande
+
+- **Télécommande de la box TV** (Formuler) : touches, souris et texte écrit en direct, depuis n’importe où. Une mini-appli s’installe sur la box.
+- **La box en direct** : regarder son écran, avec le son, sur un téléphone ou un ordinateur du Wi-Fi de la maison. La télé peut servir à autre chose.
+- **Télé Samsung** : allumer, éteindre, volume, source et menus, depuis la même télécommande, avec des boutons à son nom (« PS5 ») pour changer de source. La box lui parle par le Wi-Fi.
+- **À deux** : partagée avec son groupe Nido en même temps que les appareils de Nido Connect.
+
+Détail : [Nido Remote](apps/remote/README.md).
 
 ## Nido Jeux, dix jeux à deux
 
@@ -398,11 +407,12 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Appli mère (Windows, Mac, Linux)](docs/taches/appli-mere.md) | · | · | 3 | 10 |
 | [Futures applis](docs/taches/futures-applis.md) | · | · | 6 | 1 |
 | [Nido Banque (version de test)](docs/taches/banque.md) | · | · | 6 | 6 |
-| [Nido Connect](docs/taches/connect.md) | · | 1 | 6 | 7 |
+| [Nido Connect](docs/taches/connect.md) | · | · | 4 | 6 |
 | [Nido Drive (les fichiers sur la tour)](docs/taches/drive.md) | · | 1 | 6 | · |
 | [Nido IA (discuter avec des agents qui se relaient)](docs/taches/ia.md) | · | 3 | 5 | · |
 | [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 2 | 8 | 19 |
-| **Total** | **0** | **10** | **85** | **128** |
+| [Nido Remote](docs/taches/remote.md) | · | 2 | 5 | 9 |
+| **Total** | **0** | **11** | **88** | **136** |
 
 ### 🔨 En cours
 
@@ -423,10 +433,6 @@ _Rien pour l’instant._
 **dIAy (menuiserie)**
 
 - Mansarde vers l'arrière (pente du mur du fond), crayon sur la vue de face (glisser les étagères, toucher une cote pour la changer), panneau « Arrondis » (portes, tiroirs, côtés, dessus, étagères, arêtes), sections repliables et écran Conception réordonné : PR 60 prête, à fusionner
-
-**Nido Connect**
-
-- **Pad de la télécommande** : les bords font les flèches, le milieu valide, un balayage déplace. La page derrière reste figée.
 
 **Nido Drive (les fichiers sur la tour)**
 
@@ -455,6 +461,12 @@ _Rien pour l’instant._
   dessin animé, quatre classes, quêtes avec boussole, butin, métiers, donjon de quatre salles, seul ou à deux, épouvantail
   d'entraînement, mode tactique en combat, mode admin vérifié par le serveur. Les personnages passent du téléphone au compte
   dès que la migration `20261231160000_jeux_ambrelune` est appliquée.
+
+**Nido Remote**
+
+- **Télécommande transparente sur la vidéo** : flèches, OK, pause, retour, accueil, qui s’effacent seules. Aussi en plein écran sur iPhone.
+- **Nido Box 5** : version installée, dernière version et bouton de mise à jour sur son écran. Nouvelle façon d’installer, et Android
+  demande l’accord sur la télé si elle échoue. Le fichier est supprimé ensuite.
 
 ### 📋 À faire
 
@@ -604,15 +616,10 @@ _Rien pour l’instant._
 </details>
 
 <details>
-<summary><b>Nido Connect</b> · 6</summary>
+<summary><b>Nido Connect</b> · 4</summary>
 
 - **Sèche-serviettes Smart Life** (Tuya) : demande un projet développeur Tuya, à prolonger tous les six mois environ.
 - **Alerte « lessive terminée »** quand Nido est fermé : dépend des notifications Web Push du portail.
-- **Meuble TV motorisé** (vérin qui sort et rentre la télé) : pas de Wi-Fi, donc un petit module qui appuie sur ses boutons, côté basse
-  tension seulement. Sortie en deux appuis : départ, puis arrêt après une durée réglable, comptée par le module lui-même.
-  Garder les boutons d’origine. En attente du modèle (photos).
-- **Bouton commun « Télé »** : allume ou éteint la télé (Samsung) et la Formuler, et sort ou range le meuble. Après les deux autres ;
-  voir d’abord si la Formuler commande la télé par le câble HDMI (CEC).
 - **Rejoindre Homy** : le module est prêt à y être copié (étapes dans `apps/connect/README.md`), avec l’accord de Léa.
 - **Vitesse de ventilation et volets** des clims.
 
@@ -658,6 +665,21 @@ _Rien pour l’instant._
 
 </details>
 
+<details>
+<summary><b>Nido Remote</b> · 5</summary>
+
+- **Essais du direct sur la vraie box** : télé éteinte, iPhone verrouillé. Image et son confirmés par Max. L’appli de Léa n’obéit pas à la pause d’Android.
+- **Direct hors de la maison** (demande de Max) : trouver l’adresse publique de la box (STUN), et un relais quand la 4G bloque (Cloudflare
+  TURN, compte à créer). Aucun port à ouvrir.
+- **Essais sur la vraie télé** : liaison, allumage depuis la veille, boutons de source.
+- **Meuble TV motorisé** (vérin qui sort et rentre la télé) : un onglet de plus ici, une fois la carte montée. Piste retenue : une
+  carte Wi-Fi ESP32 en passage entre le boîtier et la commande filaire, qui s’arrête à la hauteur choisie. Garder les boutons
+  et la télécommande d’origine.
+- **Bouton commun « Télé »** : allume ou éteint la télé (Samsung) et la Formuler, et sort ou range le meuble. Après les deux autres ;
+  voir d’abord si la Formuler commande la télé par le câble HDMI (CEC).
+
+</details>
+
 <!-- taches:fin -->
 
 ## Où est rangé quoi
@@ -666,7 +688,7 @@ _Rien pour l’instant._
 | --- | --- |
 | [`apps/portail`](apps/portail) | portail (`src/hub`), dIAy (`src/core`, `src/ui`), kit commun (`public/ateliers`) · React |
 | [`apps/auto-diag`](apps/auto-diag) | Auto dIAg · Flutter |
-| [`apps/parley`](apps/parley), [`apps/loisirs`](apps/loisirs), [`apps/recettes`](apps/recettes), [`apps/courses`](apps/courses), [`apps/connect`](apps/connect), [`apps/jeux`](apps/jeux), [`apps/banque`](apps/banque), [`apps/homy`](apps/homy) | une appli par dossier · React |
+| [`apps/parley`](apps/parley), [`apps/loisirs`](apps/loisirs), [`apps/recettes`](apps/recettes), [`apps/courses`](apps/courses), [`apps/connect`](apps/connect), [`apps/remote`](apps/remote), [`apps/jeux`](apps/jeux), [`apps/banque`](apps/banque), [`apps/homy`](apps/homy) | une appli par dossier · React |
 | [`apps/appli-mere`](apps/appli-mere) | appli pour ordinateur · Tauri |
 | [`apps/_modele`](apps/_modele) | point de départ d’une nouvelle appli |
 | [`supabase/migrations`](supabase/migrations) | tout le schéma de la base, une migration par changement |
@@ -691,6 +713,7 @@ sert toutes sous la même adresse ([`vercel.json`](apps/portail/vercel.json)).
 | projet servi par `recettes-mx-m6.vercel.app` | `apps/recettes` |
 | `jeux` | `apps/jeux` |
 | `nido-courses` | `apps/courses` |
+| `nido-connect` | `apps/connect` et `apps/remote` |
 
 Les migrations de base et les Edge Functions se mettent en ligne à part, dans Supabase (projet `xekskwmyyafnjuumunqc`).
 

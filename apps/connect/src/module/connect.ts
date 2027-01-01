@@ -1,12 +1,12 @@
 /** Ce que l'appli demande au relais (Edge Function connect-relais), et la traduction en mots. */
 import type { SupabaseClient } from '@supabase/supabase-js'
 
-export type Marque = 'lifx' | 'daikin' | 'hon' | 'box'
+export type Marque = 'lifx' | 'daikin' | 'hon'
 export type Consigne = { valeur: number; min: number; max: number; pas: number }
 export type Appareil = {
   id: string
   marque: Marque
-  type: 'lampe' | 'clim' | 'lavelinge' | 'sechelinge' | 'tele' | 'autre'
+  type: 'lampe' | 'clim' | 'lavelinge' | 'sechelinge' | 'autre'
   nom: string
   enligne: boolean
   allume?: boolean
@@ -31,9 +31,6 @@ export type Ordre =
 /** `proprietaire` : la personne qui a relié ce compte (soi, ou quelqu'un qui partage ses appareils). */
 export type Liaison = { proprietaire: string; marque: Marque; etat: 'attente' | 'ok' | 'a_refaire'; appareils: Appareil[]; lu_le: string | null }
 
-/** Dix minutes d'accès à la box TV. Son secret, lui, reste sur le serveur. */
-export type Seance = { canal: string; seance: string; cle: string; fin: number }
-
 /** Un groupe Nido d'au moins deux personnes. `partage` : le partage de mes appareils avec lui, s'il existe. */
 export type Groupe = { id: string; nom: string; membres: { id: string; nom: string }[]; partage: string | null }
 
@@ -41,9 +38,8 @@ export const MARQUES: Record<Marque, { nom: string; quoi: string; emoji: string 
   lifx: { nom: 'LIFX', quoi: 'Lampes', emoji: '💡' },
   daikin: { nom: 'Daikin', quoi: 'Climatisation', emoji: '❄️' },
   hon: { nom: 'Candy (hOn)', quoi: 'Lave-linge et sèche-linge', emoji: '🧺' },
-  box: { nom: 'Box TV', quoi: 'Formuler et autres box Android', emoji: '📺' },
 }
-export const ORDRE_MARQUES: Marque[] = ['lifx', 'daikin', 'hon', 'box']
+export const ORDRE_MARQUES: Marque[] = ['lifx', 'daikin', 'hon']
 export const MODES: Record<string, { nom: string; emoji: string }> = {
   auto: { nom: 'Auto', emoji: '🔄' },
   heating: { nom: 'Chaud', emoji: '🔥' },
@@ -81,15 +77,14 @@ export function creerRelais(client: SupabaseClient) {
     relierHon: (email: string, motdepasse: string) => demander<Lecture>({ action: 'relier', marque: 'hon', email, motdepasse }),
     /** Sans codes : ceux que le serveur a déjà. */
     relierDaikin: (retour: string, client?: string, secret?: string) => demander<{ url: string }>({ action: 'relier', marque: 'daikin', client, secret, retour }),
-    relierBox: (secret: string) => demander<Lecture>({ action: 'relier', marque: 'box', secret }),
-    seance: (proprietaire: string) => demander<Seance>({ action: 'seance', marque: 'box', proprietaire }),
     finirDaikin: (code: string, etat: string) => demander<Lecture>({ action: 'retour', code, etat }),
     async delier(marque: Marque): Promise<void> {
       const { error } = await client.rpc('connect_delier', { p_marque: marque })
       if (error) throw new Erreur('base', 'Impossible de retirer ce compte pour le moment.')
     },
+    /** La box TV est rangée au même endroit, mais c'est l'appli Nido Remote qui s'en occupe. */
     async liaisons(): Promise<Liaison[]> {
-      const { data, error } = await client.from('connect_liaisons').select('proprietaire:user_id, marque, etat, appareils, lu_le')
+      const { data, error } = await client.from('connect_liaisons').select('proprietaire:user_id, marque, etat, appareils, lu_le').in('marque', ORDRE_MARQUES)
       if (error) throw error
       return data as unknown as Liaison[]
     },

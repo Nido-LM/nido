@@ -5,8 +5,7 @@ import { type Appareil, MODES, motsMachine, type Ordre, teinteLampe } from './co
 /** `ordonner` répond faux si l'appareil n'a pas obéi. */
 type Props = { a: Appareil; ordonner: (o: Ordre) => Promise<boolean> }
 
-export function Carte(p: Props & { ouvrir: () => void }) {
-  if (p.a.type === 'tele') return <Box a={p.a} ouvrir={p.ouvrir} />
+export function Carte(p: Props) {
   if (p.a.type === 'lampe') return <Lampe {...p} />
   if (p.a.type === 'clim') return <Clim {...p} />
   return <Machine a={p.a} />
@@ -110,18 +109,6 @@ function Clim({ a, ordonner }: Props) {
           </div>
         </>
       )}
-    </section>
-  )
-}
-
-function Box({ a, ouvrir }: { a: Appareil; ouvrir: () => void }) {
-  return (
-    <section className="nc-carte">
-      <div className="nc-haut">
-        <span className="nc-emoji">📺</span>
-        <div className="nc-mots"><h2>{a.nom}</h2><p className="nc-discret">Box TV</p></div>
-        <button className="nc-principal" onClick={ouvrir}>Télécommande</button>
-      </div>
     </section>
   )
 }

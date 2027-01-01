@@ -318,5 +318,13 @@ Deno.test("box TV : relier et ouvrir une séance selon le droit, sans jamais ren
     base.set(`droit:lea:${max}`, "ecriture");
     egal((await demander(deLea, "lea")).corps.canal, s.corps.canal);
     egal((await demander({ action: "seance", marque: "lifx" }, max)).status, 400);
+    // Les boutons de source : gardés par la personne ou par celle qui partage, même si la box est reliée à nouveau.
+    const id = r.corps.appareils[0].id, sources = [{ nom: "PS5", chemin: "bd" }];
+    const poser = (ordre: unknown, qui: string) => demander({ action: "commander", marque: "box", proprietaire: max, appareil: id, ordre }, qui);
+    egal((await poser({ quoi: "sources", sources: [{ nom: "PS5", chemin: "xx" }] }, max)).status, 400);
+    egal((await poser({ quoi: "sources", sources: [{ nom: " ", chemin: "b" }] }, max)).status, 400);
+    egal((await poser({ quoi: "allumer", valeur: true }, max)).status, 400);
+    egal((await poser({ quoi: "sources", sources }, "lea")).corps.appareils[0].sources, sources);
+    egal((await demander({ action: "relier", marque: "box", secret }, max)).corps.appareils[0].sources, sources);
     egal(appels, []);
   }));

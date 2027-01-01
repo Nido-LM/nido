@@ -4,6 +4,8 @@ import { supabase } from './lib/supabase'
 import { kit } from './lib/nido'
 import { capterRetour, NidoConnect } from './module'
 
+// Le code affiché par la box TV ouvre encore cette page : la télécommande est maintenant dans Nido Remote.
+if (location.hash.startsWith('#box=')) location.replace(`/remote/${location.hash}`)
 capterRetour()
 
 /** L'enveloppe Nido : connexion et thème. Tout le reste est dans ./module, qui peut vivre dans une autre appli. */

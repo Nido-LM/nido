@@ -42,12 +42,17 @@
     },
     {
       "source": "/box",
-      "destination": "/connect/nido-box.apk",
+      "destination": "/remote/nido-box.apk",
       "permanent": false
     },
     {
       "source": "/connect",
       "destination": "/connect/",
+      "permanent": false
+    },
+    {
+      "source": "/remote",
+      "destination": "/remote/",
       "permanent": false
     },
     {
@@ -120,6 +125,14 @@
     {
       "source": "/connect/:path*",
       "destination": "https://nido-connect.vercel.app/connect/:path*"
+    },
+    {
+      "source": "/remote/",
+      "destination": "https://nido-connect.vercel.app/remote/"
+    },
+    {
+      "source": "/remote/:path*",
+      "destination": "https://nido-connect.vercel.app/remote/:path*"
     },
     {
       "source": "/ia/",
