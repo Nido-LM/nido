@@ -264,6 +264,7 @@ Détail et limites des marques : [Nido Connect](apps/connect/README.md).
 ## Nido Remote, la télécommande
 
 - **Télécommande de la box TV** (Formuler) : touches, souris et texte écrit en direct, depuis n’importe où. Une mini-appli s’installe sur la box.
+- **La box en direct** : regarder son écran, avec le son, sur un téléphone ou un ordinateur du Wi-Fi de la maison. La télé peut servir à autre chose.
 - **Télé Samsung** : allumer, éteindre, volume, source et menus, depuis la même télécommande, avec des boutons à son nom (« PS5 ») pour changer de source. La box lui parle par le Wi-Fi.
 - **À deux** : partagée avec son groupe Nido en même temps que les appareils de Nido Connect.
 
@@ -405,8 +406,8 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Nido Drive (les fichiers sur la tour)](docs/taches/drive.md) | · | 1 | 6 | · |
 | [Nido IA (discuter avec des agents qui se relaient)](docs/taches/ia.md) | · | 3 | 5 | · |
 | [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 2 | 8 | 19 |
-| [Nido Remote](docs/taches/remote.md) | · | 1 | 4 | 7 |
-| **Total** | **0** | **9** | **87** | **134** |
+| [Nido Remote](docs/taches/remote.md) | · | · | 5 | 9 |
+| **Total** | **0** | **8** | **88** | **136** |
 
 ### 🔨 En cours
 
@@ -451,10 +452,6 @@ _Rien pour l’instant._
   dessin animé, quatre classes, quêtes avec boussole, butin, métiers, donjon de quatre salles, seul ou à deux, épouvantail
   d'entraînement, mode tactique en combat, mode admin vérifié par le serveur. Les personnages passent du téléphone au compte
   dès que la migration `20261231160000_jeux_ambrelune` est appliquée.
-
-**Nido Remote**
-
-- **Mise à jour de la box qui coince** : après deux minutes, le bouton dit qu’elle n’a pas abouti et quoi faire.
 
 ### 📋 À faire
 
@@ -654,10 +651,11 @@ _Rien pour l’instant._
 </details>
 
 <details>
-<summary><b>Nido Remote</b> · 4</summary>
+<summary><b>Nido Remote</b> · 5</summary>
 
-- **Continuer un programme de la box sur son téléphone** (demande de Max, pour Léa) : d’abord l’essai « Prendre une image » sur la vraie
-  box. Si la vidéo s’y voit, envoyer image et son en direct par WebRTC, dans le Wi-Fi de la maison. Si elle est noire, abandonner.
+- **Essais du direct sur la vraie box** : fluidité, son, télé éteinte, iPhone verrouillé, barre de progression avec l’appli de Léa.
+- **Direct hors de la maison** (demande de Max) : trouver l’adresse publique de la box (STUN), et un relais quand la 4G bloque (Cloudflare
+  TURN, compte à créer). Aucun port à ouvrir.
 - **Essais sur la vraie télé** : liaison, allumage depuis la veille, boutons de source.
 - **Meuble TV motorisé** (vérin qui sort et rentre la télé) : un onglet de plus ici, une fois la carte montée. Piste retenue : une
   carte Wi-Fi ESP32 en passage entre le boîtier et la commande filaire, qui s’arrête à la hauteur choisie. Garder les boutons

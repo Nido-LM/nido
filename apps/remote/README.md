@@ -38,12 +38,21 @@ Supabase Realtime, et le téléphone y envoie ses ordres. Aucun port n’est ouv
   `src/box.ts`) ; la box n’accepte qu’une liste fermée de touches. « Changer le code », sur la box, coupe tous les accès.
 - **Toujours active** : service permanent, relancé au démarrage de la box, après un plantage (quelques secondes) et vérifié toutes
   les dix minutes. Environ 10 Mo de mémoire.
-- **Se mettre à jour** : quand le site livre une version plus récente (`VERSION_BOX`, `Veilleur.VERSION`, `versionCode`), la télécommande montre
+- **Voir l'écran en direct** (`Direct.java`, `Film.java`, `src/direct.ts`) : par WebRTC, dans le Wi-Fi de la maison, trois appareils au plus. La box
+  filme une fois et envoie à tous. La demande passe par le canal chiffré de la télécommande, avec l'empreinte du certificat jetable de
+  chacun : personne d'autre sur le Wi-Fi ne peut regarder. Ce qu'une appli protège reste noir ou muet. Le droit de filmer, de copier le
+  son et de savoir où en est le programme est donné par le débogage (`Adb.commandes`), sans question sur la télé. Un message bref y
+  prévient que l'écran est regardé ailleurs. La barre de progression n'existe que si l'appli ouverte dit sa position à Android (`Lecture.java`).
+- **Essayer le direct sans box** : `essais/Essais.java direct film.h264 son.opus` joue le rôle de la box pour un vrai navigateur.
+- **Se mettre à jour seule** (depuis la version 4) : la box lit `nido-box.json` toutes les six heures et installe la nouvelle version quand
+  personne ne s'en sert (ni son, ni direct, ni ordre depuis vingt minutes). Un échec s'affiche dans la télécommande ; nouvel essai le
+  lendemain. **Fusionner une nouvelle version de Nido Box, c'est donc l'installer chez tout le monde.**
+- **Se mettre à jour à la demande** : quand le site livre une version plus récente (`VERSION_BOX`, `Veilleur.VERSION`, `versionCode`), la télécommande montre
   un bouton. La box prend alors le fichier sur le site et l’installe ; Android refuse ce qui n’est pas signé avec la même clé.
 - **Limites** : le débogage de la box doit rester activé, donc un autre appareil du Wi-Fi peut demander à s’y connecter ; il
   faut alors refuser à l’écran. Si la box coupe le réseau en veille, Nido ne peut pas la réveiller. Certains Android 11 oublient
   l’autorisation à chaque redémarrage : la box la redemande alors une fois.
-- **Fabriquer l’appli** : `box/construire.sh`. La clé de signature n’est pas dans le dépôt ; sans elle, la box refuse la mise à jour.
+- **Fabriquer l’appli** : `box/construire.sh`. Une seule bibliothèque, Bouncy Castle (licence MIT), pour la poignée de main DTLS. La clé de signature n’est pas dans le dépôt ; sans elle, la box refuse la mise à jour.
   Augmenter `versionCode` et `Veilleur.VERSION` à chaque changement.
 
 ## Voir l’écran de la box (essai)

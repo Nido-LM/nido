@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
 import { chiffre, chiffrer, dechiffrer, ecart, type EtatTele, ouvrirCle, pourLaTele, TOUCHES, VERSION_BOX } from './box'
+import { ecrireReponse, lireOffre } from './direct'
 import { coteAu, sensDe } from './pad'
 import { assembler } from './relais'
 import { allerA } from './sources'
@@ -63,4 +64,17 @@ it('une box reliée par les deux personnes n’apparaît qu’une fois, la sienn
   const l = (proprietaire: string, ...ids: string[]) => ({ proprietaire, appareils: ids.map((id) => ({ id, nom: 'Formuler', sources: [{ nom: proprietaire, chemin: 'b' }] })) })
   expect(assembler([l('max', 'a', 'b'), l('lea', 'a')], 'lea').map((b) => `${b.proprietaire}:${b.id}:${b.sources[0].nom}`)).toEqual(['lea:a:lea', 'max:b:max'])
   expect(assembler([{ proprietaire: 'max', appareils: [{ id: 'a', nom: 'Formuler' }] }], 'lea')[0].sources).toEqual([])
+})
+
+it('le direct : choisit le H.264 que tous savent lire, et rend une réponse du même nombre de pistes', () => {
+  const offre = ['v=0', 'a=group:BUNDLE 0 1', 'a=fingerprint:sha-256 AA:BB', 'm=video 9 UDP/TLS/RTP/SAVPF 96 98 99 100', 'a=mid:0', 'a=rtpmap:96 VP8/90000', 'a=rtpmap:98 H264/90000',
+    'a=fmtp:98 packetization-mode=1;profile-level-id=640c1f', 'a=rtpmap:99 H264/90000', 'a=fmtp:99 packetization-mode=0;profile-level-id=42e01f', 'a=rtpmap:100 H264/90000',
+    'a=fmtp:100 packetization-mode=1;profile-level-id=42e01f', 'm=audio 9 UDP/TLS/RTP/SAVPF 111', 'a=mid:1', 'a=rtpmap:111 opus/48000/2', ''].join('\r\n')
+  const d = lireOffre(offre)!
+  expect(d).toEqual({ empreinte: 'AA:BB', video: 100, son: 111 })
+  const r = ecrireReponse(offre, d, { id: 'x', nom: 'n', mdp: 'm', empreinte: 'CC', ou: ['192.168.1.5'], port: 5000, ssrc: [1, 2] })
+  expect(r.match(/^m=.*$/gm)?.map((l) => l.trim())).toEqual(['m=video 9 UDP/TLS/RTP/SAVPF 100', 'm=audio 9 UDP/TLS/RTP/SAVPF 111'])
+  expect(r).toContain('a=group:BUNDLE 0 1')
+  expect(r).toContain('192.168.1.5 5000 typ host')
+  expect(lireOffre(offre.replaceAll('H264', 'VP9'))).toBeNull()
 })
