@@ -1,16 +1,19 @@
 import { useEffect, useState } from 'react'
 import { IconArrowLeft, IconCalendarCheck, IconChevronRight, IconPlus, IconUsers } from '@tabler/icons-react'
-import { anneeAPreparer, arrondi, euros, lignesModifiees, lireMontant, pourAnnee, type Categorie, type Genre, type Periodicite, type Portee } from '../lib/budget'
+import { anneeAPreparer, arrondi, debut, euros, lignesModifiees, lireMontant, pourAnnee, type Categorie, type Genre, type Periodicite, type Portee } from '../lib/budget'
 import { enregistrerBudgets, enregistrerCategorie, mesGroupes, partager, renommerFoyer, type Groupe } from '../lib/donnees'
 import { COULEURS, ICONES, Icone } from '../icones'
 import { quiPaye, sections, unite, type Ctx } from '../contexte'
 import { THEMES } from '../themes'
-import { LienHistorique } from './Historique'
 
 const GENRES: Record<Genre, string> = { variable: 'Budget du mois', fixe: 'Charge fixe', cagnotte: 'Cagnotte' }
 const FREQUENCES: Record<Periodicite, string> = {
   mensuel: 'Chaque mois', trimestriel: 'Tous les 3 mois (compté 1/3 par mois)', annuel: 'Une fois par an (compté 1/12 par mois)',
 }
+
+// Un frais ajouté ou supprimé en préparant l'année suivante.
+const dates = (c: Categorie) => (debut(c) > new Date().getFullYear() ? `, à partir de ${debut(c)}`
+  : !c.archivee && c.archivee_le ? `, jusqu'à fin ${c.archivee_le.slice(0, 4)}` : '')
 
 export function Reglages({ etat, moi, aller, recharger }: Ctx) {
   const proprio = etat.foyer.user_id === moi.user_id
@@ -71,11 +74,10 @@ export function Reglages({ etat, moi, aller, recharger }: Ctx) {
           <span className="nom">Budgets de {an}<br /><span className="muted" style={{ fontSize: 13 }}>Mettre à jour tous les montants d'un coup</span></span>
           <IconChevronRight size={18} className="chevron" />
         </button>
-        <LienHistorique aller={aller} />
       </div>
 
       {sections(etat).map((s) => {
-        const l = pourAnnee(etat.brutes, etat.budgets, new Date().getFullYear()).filter((c) => (s.portee === 'commun' ? c.portee === 'commun' : c.personne === s.portee))
+        const l = etat.brutes.map((c) => pourAnnee([c], etat.budgets, Math.max(new Date().getFullYear(), debut(c)))[0]).filter((c) => (s.portee === 'commun' ? c.portee === 'commun' : c.personne === s.portee))
         return (
           <section key={s.portee}>
             <h2 className="h2">{s.titre}</h2>
@@ -83,7 +85,7 @@ export function Reglages({ etat, moi, aller, recharger }: Ctx) {
               {l.map((c) => (
                 <button key={c.id} className="item" style={{ opacity: c.archivee ? 0.5 : 1 }} onClick={() => aller({ nom: 'editer', id: c.id, portee: s.portee })}>
                   <span className={`av c-${c.couleur}`}><Icone nom={c.icone} size={14} /></span>
-                  <span>{c.nom}{c.archivee && ' (archivée)'}<br /><span className="muted" style={{ fontSize: 13 }}>{GENRES[c.genre]}{c.parts && `, ${quiPaye(etat, c.parts)}`}</span></span>
+                  <span>{c.nom}{c.archivee && ' (archivée)'}<br /><span className="muted" style={{ fontSize: 13 }}>{GENRES[c.genre]}{c.parts && `, ${quiPaye(etat, c.parts)}`}{dates(c)}</span></span>
                   <span className="droite muted">{c.montant ? euros(c.montant) : 'à définir'}
                     {c.genre === 'fixe' && c.periodicite !== 'mensuel' && <><br /><span className="sous">{unite(c)}</span></>}</span>
                 </button>
@@ -100,8 +102,8 @@ export function Reglages({ etat, moi, aller, recharger }: Ctx) {
 }
 
 export function EditerCategorie({ etat, aller, recharger, id, pour }: Ctx & { id?: string; pour: Portee }) {
-  // On modifie toujours l'année en cours, même si on regardait un mois d'une année passée.
-  const an = new Date().getFullYear()
+  // On modifie toujours l'année en cours, même si on regardait un mois d'une année passée (ou la première année d'un frais à venir).
+  const an = Math.max(new Date().getFullYear(), ...etat.brutes.filter((x) => x.id === id).map(debut))
   const c = pourAnnee(etat.brutes, etat.budgets, an).find((x) => x.id === id)
   const [f, setF] = useState<Partial<Categorie>>(c ?? {
     nom: '', genre: 'variable', montant: 0, periodicite: 'mensuel', jour: null, couleur: 'peche', icone: 'circle', theme: 'autres',
@@ -138,7 +140,7 @@ export function EditerCategorie({ etat, aller, recharger, id, pour }: Ctx & { id
       await enregistrerCategorie({ id: c?.id, foyer_id: etat.foyer.id, nom: nom.trim(), portee, personne, genre,
         ...(!c && conditions), // ensuite, le budget vit dans homy_budgets, année par année
         jour: genre === 'fixe' && periodicite === 'mensuel' ? jour : null, couleur, icone, theme, ordre, archivee,
-        archivee_le: !archivee ? null : c?.archivee ? c.archivee_le : new Date().toLocaleDateString('sv') })
+        archivee_le: !archivee ? (c?.archivee ? null : c?.archivee_le ?? null) : c?.archivee ? c.archivee_le : new Date().toLocaleDateString('sv') })
       if (c) await enregistrerBudgets(etat.foyer.id, lignesModifiees(etat.budgets, c, an, { ...conditions, genre: genre! }))
       await recharger()
       aller({ nom: 'reglages' })

@@ -1,17 +1,16 @@
 import { useState } from 'react'
 import { IconCheck, IconChevronLeft, IconChevronRight, IconSettings } from '@tabler/icons-react'
 import { Icone } from '../icones'
-import { budgetMensuel, dansPortee, depenseCategorie, euros, mois as moisCourant, moisDe, partsDuMois, prelevee, resume, type Depense, type Reel } from '../lib/budget'
+import { budgetMensuel, dansPortee, depenseCategorie, depensesParTheme, euros, mois as moisCourant, moisDe, partsDuMois, prelevee, resume, type Depense, type Reel } from '../lib/budget'
 import { ajouterCategories, CATEGORIES_PERSO } from '../lib/donnees'
 import { nomMembre, nomMois, quiPaye, type Ctx } from '../contexte'
-import { SectionAnnee } from './Annee'
+import { Annees, RepartitionMois, SectionAnnee } from './Annee'
 import { Montant } from '../Montant'
 import { SectionCagnottes } from './Cagnottes'
-import { LienHistorique } from './Historique'
-import { RappelRevision } from './Revision'
+import { BoutonAjouter, useOrdi } from '../cadre'
 
 // La page du budget : onglets Commun / Léa / Max, puis l'année (camembert), le mois en détail et les cagnottes.
-export function Accueil({ annuel, ...ctx }: Ctx & { annuel?: { depenses: Depense[]; reels: Reel[] } }) {
+export function Accueil({ annuel, vue = 'mois', an, ...ctx }: Ctx & { vue?: 'mois' | 'annee'; an?: number; annuel?: { depenses: Depense[]; reels: Reel[] } }) {
   const { etat, moi, portee, setPortee, mois, setMois, aller, recharger } = ctx
   const auj = new Date()
   const courant = moisCourant(auj)
@@ -21,6 +20,15 @@ export function Accueil({ annuel, ...ctx }: Ctx & { annuel?: { depenses: Depense
   const r = resume(etat.categories, etat.depenses, portee, mois, auj, etat.reels)
   const joursRestants = new Date(auj.getFullYear(), auj.getMonth() + 1, 0).getDate() - auj.getDate()
   const [enCours, setEnCours] = useState(false)
+  const ordi = useOrdi()
+  // Charges fixes : repliées sur téléphone, toujours ouvertes sur grand écran.
+  const [Repli, TitreRepli] = ordi ? ['section', 'h2'] as const : ['details', 'summary'] as const
+
+  const anneeVue = an ?? Math.floor(mois / 12)
+  const themes = vue === 'mois' ? depensesParTheme(etat.categories, etat.depenses, portee, mois, auj, etat.reels) : []
+  const repartition = themes.length > 0 && <RepartitionMois themes={themes} titre={`Dépensé en ${nomMois(mois).toLowerCase()}`} />
+  // Toutes années confondues : un mois d'avant le premier budget ne doit pas proposer de recréer ses catégories.
+  const aucune = !etat.brutes.some((c) => !c.archivee && dansPortee(c, portee))
 
   const creerPerso = async () => {
     setEnCours(true)
@@ -39,53 +47,53 @@ export function Accueil({ annuel, ...ctx }: Ctx & { annuel?: { depenses: Depense
         <button className="retour" aria-label="Réglages du budget" onClick={() => aller({ nom: 'reglages' })}><IconSettings size={18} /></button>
       </div>
 
-      <RappelRevision etat={etat} aller={aller} />
+      <div className="ligne vues">
+        <div role="group" aria-label="Période">
+          <button aria-pressed={vue === 'mois'} onClick={() => aller({ nom: 'budget' })}>{mois === courant ? 'Ce mois' : nomMois(mois)}</button>
+          <button aria-pressed={vue === 'annee'} onClick={() => aller({ nom: 'budget', vue: 'annee' })}>L'année</button>
+        </div>
+        {ordi && <BoutonAjouter aller={aller} />}
+      </div>
 
-      {cats.length === 0 && portee === moi.user_id && (
+      {aucune && portee === moi.user_id && (
         <div className="vide">
           <span>Tu n'as pas encore de frais perso.</span>
           <button className="bouton" disabled={enCours} onClick={creerPerso}>Créer mes catégories perso</button>
         </div>
       )}
-      {cats.length === 0 && portee !== moi.user_id && portee !== 'commun' && <p className="muted">Pas encore de frais perso ici.</p>}
+      {aucune && portee !== moi.user_id && portee !== 'commun' && <p className="muted">Pas encore de frais perso ici.</p>}
 
-      {cats.length > 0 && <SectionAnnee etat={etat} portee={portee} an={Math.floor(mois / 12)} donnees={annuel} />}
+      {vue === 'mois' && cats.length === 0 && !aucune && (
+        <div className="vide"><span>Aucun budget en {nomMois(mois).toLowerCase()} {Math.floor(mois / 12)}.</span>
+          {mois !== courant && <button className="bouton" onClick={() => setMois(courant)}>Revenir à ce mois</button>}</div>
+      )}
 
-      {cats.length > 0 && (
-        <section className="pile mois">
+      {vue === 'annee' && !aucune && <>
+        <Annees etat={etat} portee={portee} an={anneeVue} aller={aller} />
+        <SectionAnnee key={`${anneeVue}-${portee}`} etat={etat} portee={portee} an={anneeVue} donnees={annuel} />
+      </>}
+
+      {vue === 'mois' && cats.length > 0 && (
+        <section className="pile">
           <div className="vedette vert">
           <div className="ligne">
-            <span className="etiquette-vedette">Dépensé en {nomMois(mois).toLowerCase()}</span>
+            <span className="etiquette-vedette">{r.reste < 0 ? 'Dépassé de' : 'Il reste'}, {nomMois(mois).toLowerCase()}</span>
             <span style={{ display: 'flex', gap: 4 }}>
               <button className="retour" aria-label="Mois précédent" onClick={() => setMois(mois - 1)}><IconChevronLeft size={18} /></button>
               {mois < courant && <button className="retour" aria-label="Mois suivant" onClick={() => setMois(mois + 1)}><IconChevronRight size={18} /></button>}
             </span>
           </div>
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
-            <Montant v={r.depense} className="grand-chiffre" /><span className="sur">/ {euros(r.budget)}</span>
+            <Montant v={Math.abs(r.reste)} className="grand-chiffre" /><span className="sur">sur {euros(r.budget)}</span>
           </div>
           <div className={`barre${r.reste < 0 ? ' depasse' : ''}`}><i style={{ width: `${r.budget ? Math.min(100, (r.depense / r.budget) * 100) : 0}%` }} /></div>
           <div className="muted">
             {r.budget === 0 ? 'Fixe tes montants dans les réglages pour suivre ce budget.'
-              : r.reste >= 0 ? `Il reste ${euros(r.reste)}${mois === courant ? ` pour les ${joursRestants} dernier${joursRestants > 1 ? 's' : ''} jour${joursRestants > 1 ? 's' : ''}` : ''}`
-              : `Dépassé de ${euros(-r.reste)}`}
+              : `${euros(r.depense)} dépensés${mois === courant ? `, encore ${joursRestants} jour${joursRestants > 1 ? 's' : ''}` : ''}`}
           </div>
           </div>
 
-          {portee === 'commun' && etat.membres.length > 1 && r.budget > 0 && (
-            <section>
-              <h2 className="h2">Qui paye quoi</h2>
-              <div className="liste groupe">
-                {partsDuMois(etat.categories, etat.depenses, etat.membres.map((m) => m.user_id), mois, auj, etat.reels).map((p) => (
-                  <div key={p.id} className="item">
-                    <span className="av">{nomMembre(etat, p.id).slice(0, 1).toUpperCase()}</span>
-                    <span className="nom">{nomMembre(etat, p.id)}<br /><span className="sous">{euros(p.depense)} déjà dépensés</span></span>
-                    <span className="droite">{euros(p.budget)}<br /><span className="sous">sur le mois</span></span>
-                  </div>
-                ))}
-              </div>
-            </section>
-          )}
+          {ordi && repartition}
 
           <div className="colonnes">
             {variables.length > 0 && (
@@ -117,8 +125,8 @@ export function Accueil({ annuel, ...ctx }: Ctx & { annuel?: { depenses: Depense
             )}
 
             {fixes.length > 0 && (
-              <section>
-                <h2 className="h2">Charges fixes</h2>
+              <Repli className="repli">
+                <TitreRepli className="h2"><span>Charges fixes</span><span className="total">{euros(fixes.reduce((t, c) => t + budgetMensuel(c), 0))}{!ordi && <IconChevronRight size={18} className="chevron" aria-hidden />}</span></TitreRepli>
                 <div className="liste groupe">
                   {fixes.map((c) => {
                     const ok = prelevee(c, mois, auj)
@@ -142,14 +150,30 @@ export function Accueil({ annuel, ...ctx }: Ctx & { annuel?: { depenses: Depense
                   })}
                 </div>
                 <p className="muted" style={{ fontSize: 13 }}>Touche une charge pour saisir le vrai montant d'une facture.</p>
-              </section>
+              </Repli>
             )}
           </div>
+
+          {!ordi && repartition}
+
+          {portee === 'commun' && etat.membres.length > 1 && r.budget > 0 && (
+            <section>
+              <h2 className="h2">Qui paye quoi</h2>
+              <div className="liste groupe">
+                {partsDuMois(etat.categories, etat.depenses, etat.membres.map((m) => m.user_id), mois, auj, etat.reels).map((p) => (
+                  <div key={p.id} className="item">
+                    <span className="av">{nomMembre(etat, p.id).slice(0, 1).toUpperCase()}</span>
+                    <span className="nom">{nomMembre(etat, p.id)}<br /><span className="sous">{euros(p.depense)} déjà dépensés</span></span>
+                    <span className="droite">{euros(p.budget)}<br /><span className="sous">sur le mois</span></span>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
         </section>
       )}
 
-      <SectionCagnottes etat={etat} portee={portee} aller={aller} />
-      <div className="liste groupe"><LienHistorique aller={aller} /></div>
+      {vue === 'mois' && <SectionCagnottes etat={etat} portee={portee} aller={aller} />}
     </main>
   )
 }

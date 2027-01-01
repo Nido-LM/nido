@@ -3,12 +3,11 @@ import type { Etat, Membre } from './lib/donnees'
 
 export type Ecran =
   | { nom: 'maison' }
-  | { nom: 'budget' }
+  | { nom: 'budget'; vue?: 'mois' | 'annee'; an?: number }
   | { nom: 'categorie'; id: string }
   | { nom: 'saisie'; categorie?: string; depense?: Depense }
   | { nom: 'reels'; id: string; an: number }
   | { nom: 'revision'; an: number }
-  | { nom: 'historique' }
   | { nom: 'reglages' }
   | { nom: 'groupe' }
   | { nom: 'editer'; id?: string; portee: Portee }

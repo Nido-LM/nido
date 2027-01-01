@@ -1,15 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
-import { IconHome, IconPlus } from '@tabler/icons-react'
 import { supabase } from './lib/supabase'
 import { kit } from './lib/nido'
 import { mois as moisDe, type Portee } from './lib/budget'
 import { charger, chargerFoyer, type Etat, type Foyer } from './lib/donnees'
 import type { Ctx, Ecran } from './contexte'
+import { Cadre } from './cadre'
 import { Accueil } from './ecrans/Accueil'
 import { Maison } from './ecrans/Maison'
 import { Reels } from './ecrans/Reels'
-import { Historique } from './ecrans/Historique'
 import { Revision } from './ecrans/Revision'
 import { Bienvenue } from './ecrans/Bienvenue'
 import { Categorie } from './ecrans/Categorie'
@@ -78,7 +77,11 @@ export function App() {
     }
   }, [recharger])
 
-  const aller = (e: Ecran) => { setEcran(e); window.scrollTo(0, 0) }
+  const aller = (e: Ecran) => {
+    if (e.nom === 'maison') setMois(moisDe(new Date())) // l'accueil parle toujours du mois en cours
+    setEcran(e)
+    window.scrollTo(0, 0)
+  }
 
   if (session === undefined) return <p className="page muted">Chargement…</p>
   if (session === null || !moi) {
@@ -90,27 +93,18 @@ export function App() {
   if (foyer === null || !etat) return <Bienvenue moi={moi} recharger={recharger} />
 
   const ctx: Ctx = { etat, moi, portee, setPortee, mois, setMois, aller, recharger }
-  const nav = (
-    <nav className="nav" aria-label="Navigation">
-      <button aria-label="Accueil de Homy" onClick={() => aller({ nom: 'maison' })}><IconHome size={22} stroke={1.6} /></button>
-      <button className="plus" aria-label="Ajouter une dépense" onClick={() => aller({ nom: 'saisie' })}><IconPlus size={24} stroke={2} /></button>
-    </nav>
-  )
-
   return (
-    <>
+    <Cadre ecran={ecran} aller={aller}>
       {erreur && <p className="page erreur" style={{ paddingBottom: 0 }}>{erreur}</p>}
       {ecran.nom === 'maison' && <Maison {...ctx} />}
-      {ecran.nom === 'budget' && <Accueil {...ctx} />}
+      {ecran.nom === 'budget' && <Accueil {...ctx} vue={ecran.vue} an={ecran.an} />}
       {ecran.nom === 'categorie' && <Categorie {...ctx} id={ecran.id} />}
       {ecran.nom === 'saisie' && <Saisie {...ctx} categorie={ecran.categorie} depense={ecran.depense} />}
       {ecran.nom === 'reels' && <Reels {...ctx} id={ecran.id} an={ecran.an} />}
-      {ecran.nom === 'historique' && <Historique {...ctx} />}
       {ecran.nom === 'revision' && <Revision {...ctx} an={ecran.an} />}
       {ecran.nom === 'reglages' && <Reglages {...ctx} />}
       {ecran.nom === 'groupe' && <MonGroupe {...ctx} />}
       {ecran.nom === 'editer' && <EditerCategorie {...ctx} id={ecran.id} pour={ecran.portee} />}
-      {!['saisie', 'maison', 'revision'].includes(ecran.nom) && nav}
-    </>
+    </Cadre>
   )
 }
