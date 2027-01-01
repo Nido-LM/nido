@@ -8,11 +8,13 @@ _(rien)_
 
 ## Mise en prod
 
-_(rien)_
+- **Télécommande transparente sur la vidéo** : flèches, OK, pause, retour, accueil, qui s’effacent seules. Aussi en plein écran sur iPhone.
+- **Nido Box 5** : version installée, dernière version et bouton de mise à jour sur son écran. Nouvelle façon d’installer, et Android
+  demande l’accord sur la télé si elle échoue. Le fichier est supprimé ensuite.
 
 ## À faire
 
-- **Essais du direct sur la vraie box** : fluidité, son, télé éteinte, iPhone verrouillé, barre de progression avec l’appli de Léa.
+- **Essais du direct sur la vraie box** : télé éteinte, iPhone verrouillé. Image et son confirmés par Max. L’appli de Léa n’obéit pas à la pause d’Android.
 - **Direct hors de la maison** (demande de Max) : trouver l’adresse publique de la box (STUN), et un relais quand la 4G bloque (Cloudflare
   TURN, compte à créer). Aucun port à ouvrir.
 - **Essais sur la vraie télé** : liaison, allumage depuis la veille, boutons de source.

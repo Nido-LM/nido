@@ -2,8 +2,8 @@
 
 /** Ce que la box répond à « regarder ». `souci` : elle ne peut pas. */
 export type Reponse = { id: string; souci?: 'plein' | 'image' | 'son' | 'veille'; lecture?: Lecture; nom?: string; mdp?: string; empreinte?: string; ou?: string[]; port?: number; ssrc?: number[] }
-/** Où en est le programme, en millisecondes. Vide si l'appli ouverte sur la box ne le dit pas. */
-export type Lecture = { joue?: boolean; ou?: number; duree?: number; glisse?: boolean }
+/** Où en est le programme, en millisecondes. Vide si l'appli ouverte sur la box ne le dit pas. `sourd` : elle n'a pas obéi à la pause. */
+export type Lecture = { joue?: boolean; ou?: number; duree?: number; glisse?: boolean; sourd?: boolean }
 export type Ordre = { q: 'lecture'; id: string; v?: 'jouer' | 'pause' | 'aller'; ms?: number }
 export type Demande = { q: 'regarder'; id: string; empreinte: string; video: number; son: number }
 export type EtatDirect = 'ouverture' | 'lecture' | 'coupe'

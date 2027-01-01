@@ -10,6 +10,7 @@ import android.os.SystemClock;
 /** Relance le service : au démarrage de la box, après une mise à jour, et par un réveil régulier s'il est tombé. */
 public final class Demarrage extends BroadcastReceiver {
   @Override public void onReceive(Context c, Intent i) {
+    if (Veilleur.INSTALLER.equals(i.getAction())) { Veilleur.installation(c, i); return; }
     c.startForegroundService(new Intent(c, Veilleur.class));
   }
 

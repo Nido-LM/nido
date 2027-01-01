@@ -18,6 +18,7 @@ import android.widget.Button;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import org.json.JSONObject;
 
 /** Le seul écran : le code à scanner, et ce qu'il reste à faire. */
 public final class Ecran extends Activity {
@@ -26,8 +27,11 @@ public final class Ecran extends Activity {
   private final Runnable suivre = this::suivre;
   private Reglages reglages;
   private ImageView code;
-  private TextView titre, etape, etat;
-  private Button options, montrer;
+  private TextView titre, etape, etat, version;
+  private Button options, montrer, majour;
+  /** La dernière version publiée. Null : pas encore su. */
+  private volatile JSONObject derniere;
+  private volatile boolean injoignable;
   private boolean visible, sur;
 
   @Override protected void onCreate(Bundle b) {
@@ -62,6 +66,9 @@ public final class Ecran extends Activity {
       dessinerCode();
       suivre();
     });
+    version = texte(droite, 15, 0xff9a9db4);
+    version.setPadding(0, dp(20), 0, dp(8));
+    majour = bouton(droite, "", v -> { if (nouvelle()) Veilleur.mettreAJourDevant(); else verifier(); suivre(); });
     setContentView(page);
     dessinerCode();
   }
@@ -82,9 +89,34 @@ public final class Ecran extends Activity {
     Button b = new Button(this);
     b.setText(mots);
     b.setAllCaps(false);
+    b.setPadding(dp(18), dp(8), dp(18), dp(8));
     b.setOnClickListener(f);
     ou.addView(b, new LinearLayout.LayoutParams(-2, -2));
     return b;
+  }
+
+  private boolean nouvelle() {
+    JSONObject d = derniere;
+    return d != null && d.optInt("version") > Veilleur.VERSION;
+  }
+
+  private void verifier() {
+    derniere = null;
+    injoignable = false;
+    new Thread(() -> {
+      try { derniere = Veilleur.derniere(); } catch (Exception e) { injoignable = true; }
+    }, "version").start();
+  }
+
+  private void direVersion() {
+    String ici = "?", a = Veilleur.avancement, rate = reglages.lire("maj");
+    try { ici = getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (android.content.pm.PackageManager.NameNotFoundException e) { /* c'est nous */ }
+    JSONObject d = derniere;
+    version.setText("Version installée : " + ici + "     " + (injoignable ? "Dernière version : pas de réponse du site" : d == null ? "Dernière version : je regarde…"
+        : nouvelle() ? "Dernière version : " + d.optString("nom", d.optString("version")) : "C’est la dernière.")
+        + (a != null ? "\n" + a : rate != null && nouvelle() ? "\nLa dernière tentative a raté : " + rate : ""));
+    majour.setText(nouvelle() ? "Mettre à jour" : "Vérifier les mises à jour");
+    majour.setEnabled(a == null && (d != null || injoignable));
   }
 
   private void dessinerCode() {
@@ -108,6 +140,7 @@ public final class Ecran extends Activity {
   @Override protected void onResume() {
     super.onResume();
     Veilleur.ecranOuvert = visible = true;
+    verifier();
     suivre();
   }
 
@@ -140,6 +173,7 @@ public final class Ecran extends Activity {
     options.setVisibility(t == Veilleur.Touches.ABSENT ? View.VISIBLE : View.GONE);
     montrer.setVisibility(relie ? View.VISIBLE : View.GONE);
     montrer.setText(sur ? "Confirmer : les téléphones déjà reliés ne marcheront plus" : "Changer le code");
+    direVersion();
     main.postDelayed(suivre, 700);
   }
 }
