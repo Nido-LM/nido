@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent as Clavier, type PointerEvent as Pointeur, type ReactNode } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { type EtatBox, type EtatTele, type Fiche, type Message, ouvrirBox, pourLaTele, TOUCHES as T, chiffre, ecart, VERSION_BOX } from './box'
+import { type EtatBox, type EtatTele, type Fiche, type Message, type Vue, ouvrirBox, pourLaTele, TOUCHES as T, chiffre, ecart, VERSION_BOX } from './box'
 import { type Cote, coteAu, sensDe } from './pad'
 import type { Seance, Source } from './relais'
 import { Sources } from './Sources'
@@ -70,10 +70,11 @@ export function Telecommande({ nom, client, seance, sources, garder, regler }: {
   const [souci, setSouci] = useState('')
   const [mode, setMode] = useState(dernierMode)
   const [fiche, setFiche] = useState<Fiche>()
+  const [vue, setVue] = useState<Vue>()
   const demander = useRef(seance)
   useEffect(() => { demander.current = seance })
   useEffect(() => {
-    const l = ouvrirBox(client, () => demander.current(), (e, s, f) => { setEtat(e); setSouci(s ?? ''); if (f) setFiche(f) })
+    const l = ouvrirBox(client, () => demander.current(), (e, s, f) => { setEtat(e); setSouci(s ?? ''); if (f) setFiche(f) }, setVue)
     lien.current = l
     return () => l.fermer()
   }, [client])
@@ -140,6 +141,7 @@ export function Telecommande({ nom, client, seance, sources, garder, regler }: {
       <label className="r-plus">Plus d’options
         <button className="r-marche" role="switch" aria-checked={options} onClick={() => setOptions(!options)}><i /></button>
       </label>
+      {options && !tele && (fiche?.version ?? 0) >= 3 && <VoirEcran vue={vue} demander={() => { setVue(undefined); direct({ q: 'voir' }) }} />}
       {options && <Options envoyer={envoyer} tele={tele} />}
       {!tele && <form className="r-ecrire" onSubmit={(e) => { e.preventDefault(); envoyer({ q: 'touche', v: T.ok }) }}>
         <input value={ecriture.texte} maxLength={500} placeholder="Écrire sur la télé" aria-label="Écrire sur la télé" autoCapitalize="none" autoCorrect="off" autoComplete="off" spellCheck={false} enterKeyHint="go"
@@ -242,6 +244,30 @@ function MiseAJour({ envoyer }: { envoyer: Envoyer }) {
     <button className="r-doux" disabled={partie} onClick={() => { envoyer({ q: 'majour' }); setPartie(true) }}>
       {partie ? 'Mise à jour de la box en cours…' : 'Mettre à jour la box'}
     </button>
+  )
+}
+
+/** Essai : la box peut-elle envoyer son image ? Si la vidéo est noire ici, la suivre sur un téléphone ne marchera pas. */
+function VoirEcran({ vue, demander }: { vue?: Vue; demander: () => void }) {
+  const [attente, setAttente] = useState(false)
+  useEffect(() => {
+    if (!attente) return
+    const t = setTimeout(() => setAttente(false), 15_000)
+    return () => clearTimeout(t)
+  }, [attente])
+  useEffect(() => { if (vue) setAttente(false) }, [vue])
+  return (
+    <section className="r-bloc" aria-live="polite">
+      <h2>Essai : voir l’écran de la box</h2>
+      <p className="r-discret">Lance un programme sur la box, puis prends une image. Elle est chiffrée et n’est gardée nulle part.</p>
+      <button className="r-doux" disabled={attente} onClick={() => { setAttente(true); demander() }}>{attente ? 'Un instant…' : 'Prendre une image'}</button>
+      {vue && !attente && (vue.image
+        ? <>
+          <img className="r-vue" src={`data:image/jpeg;base64,${vue.image}`} alt="L’écran de la box" />
+          <p className="r-discret">Vidéo : {vue.puce ? 'puce prévue pour ça' : 'pas de puce pour ça'}. Son : {vue.son === undefined ? 'inconnu' : vue.son ? 'l’appli l’autorise' : 'l’appli le refuse'}. Box occupée à {vue.charge} %.</p>
+        </>
+        : <p className="r-erreur">La box n’a pas pu prendre d’image.</p>)}
+    </section>
   )
 }
 

@@ -28,12 +28,12 @@ import java.util.Set;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-/** Tourne en permanence : reçoit les ordres de Nido Connect et les passe à l'injecteur. */
+/** Tourne en permanence : reçoit les ordres de Nido Remote et les passe à l'injecteur. */
 public final class Veilleur extends Service {
   static final String HOTE = "xekskwmyyafnjuumunqc.supabase.co";
   /** Clé publique, la même que dans le site : elle n'ouvre rien sans le secret de la box. */
   static final String CLE = "sb_publishable_lQ8LRXqUnlJ9HbBnIBHbtw_36nQ3XPq";
-  static final int VERSION = 2;
+  static final int VERSION = 3;
   private static final String MISE_A_JOUR = "https://diay-ten.vercel.app/connect/nido-box.apk";
   private static final long REVEIL = 10 * 60_000;
 
@@ -181,6 +181,9 @@ public final class Veilleur extends Service {
       case "majour":
         new Thread(this::mettreAJour, "majour").start();
         break;
+      case "voir":
+        injecter("v");
+        break;
       case "touche":
         int code = o.getInt("v");
         if (PERMISES.contains(code)) injecter("t " + code);
@@ -257,7 +260,8 @@ public final class Veilleur extends Service {
             String t = new String(Base64.getDecoder().decode(l.substring(7)), StandardCharsets.UTF_8);
             getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("Nido", t));
             injecter("t 279");
-          } else Log.i("nido", "injecteur : " + l);
+          } else if (l.startsWith("vue ")) montrer(new JSONObject(l.substring(4)));
+          else Log.i("nido", "injecteur : " + l);
         }
       }
     } catch (Adb.AAutoriser e) {
@@ -303,6 +307,14 @@ public final class Veilleur extends Service {
           + "; settings put global adb_allowed_connection_time 0; CLASSPATH=" + getPackageCodePath() + " setsid app_process / "
           + Injecteur.class.getName() + " " + reglages.jeton() + " </dev/null >/dev/null 2>&1 &");
     }
+  }
+
+  /** L'image de l'écran, chiffrée comme le reste, pour la télécommande qui vient de la demander. */
+  private void montrer(JSONObject vue) {
+    Canal k = canal;
+    String s = derniereSeance;
+    if (k == null || s == null) return;
+    try { k.diffuser("r", new JSONObject().put("s", s).put("d", chiffre.fermer(s, new JSONObject().put("vue", vue).toString()))); } catch (Exception e) { /* elle redemandera */ }
   }
 
   /** La télécommande ouverte apprend tout de suite que les touches marchent. */

@@ -11,12 +11,15 @@ export type Message =
   | { q: 'texte'; v: string }
   | { q: 'tele'; v: string }
   | { q: 'majour' }
+  | { q: 'voir' }
 /** « attente » : pas encore de réponse. « touches » : la box répond, mais Android ne laisse pas encore appuyer. */
 export type EtatBox = 'attente' | 'absente' | 'touches' | 'prete'
 
-/** La version de Nido Box livrée avec ce site (Veilleur.VERSION). La première à connaître la télé, et à se mettre à jour seule, est la 2. */
-export const VERSION_BOX = 2
+/** La version de Nido Box livrée avec ce site (Veilleur.VERSION). La première à connaître la télé, et à se mettre à jour seule, est la 2 ; à montrer son écran, la 3. */
+export const VERSION_BOX = 3
 export type EtatTele = 'AUCUNE' | 'CHERCHE' | 'INTROUVABLE' | 'ACCORD' | 'REFUSEE' | 'ALLUMEE' | 'ETEINTE'
+/** Une image de l'écran de la box. Vide si elle n'a pas pu la prendre. `puce` : elle sait compresser une vidéo sans fatiguer ; `son` : l'appli ouverte laisse copier le sien. */
+export type Vue = { image?: string; ms?: number; puce?: boolean; son?: boolean; charge?: number }
 /** Ce que la box dit d'elle : sa version, et la télé du salon s'il y en a une. */
 export type Fiche = { version: number; tele?: EtatTele }
 
@@ -69,7 +72,7 @@ export async function dechiffrer({ seance, cle }: Cle, d: string): Promise<Recor
 }
 
 /** Une télécommande ouverte. Se reconnecte et renouvelle sa séance toute seule, jusqu'à `fermer`. */
-export function ouvrirBox(client: SupabaseClient, demander: () => Promise<Seance>, dire: (e: EtatBox, souci?: string, fiche?: Fiche) => void) {
+export function ouvrirBox(client: SupabaseClient, demander: () => Promise<Seance>, dire: (e: EtatBox, souci?: string, fiche?: Fiche) => void, montrer: (v: Vue) => void = () => {}) {
   let canal: RealtimeChannel | null = null
   let cle: Cle | null = null
   let fin = 0
@@ -111,6 +114,7 @@ export function ouvrirBox(client: SupabaseClient, demander: () => Promise<Seance
             const r = await dechiffrer(cle, String(payload.d)).catch(() => null)
             if (!r || fini) return
             muets = 0
+            if (r.vue) { montrer(r.vue as Vue); return }
             dire(r.touches === 'PRET' ? 'prete' : 'touches', undefined, { version: Number(r.version) || 1, tele: (r.tele as { etat?: EtatTele } | undefined)?.etat })
           })
           .subscribe((etat) => {

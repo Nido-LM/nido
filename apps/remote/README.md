@@ -46,6 +46,13 @@ Supabase Realtime, et le téléphone y envoie ses ordres. Aucun port n’est ouv
 - **Fabriquer l’appli** : `box/construire.sh`. La clé de signature n’est pas dans le dépôt ; sans elle, la box refuse la mise à jour.
   Augmenter `versionCode` et `Veilleur.VERSION` à chaque changement.
 
+## Voir l’écran de la box (essai)
+
+« Plus d’options », « Prendre une image » : l’injecteur prend une image réduite (`screencap`), chiffrée comme les ordres et gardée nulle part.
+Ce qu’une appli protège reste noir. L’essai dit aussi si la puce compresse la vidéo, et si l’appli ouverte laisse copier son son
+(`allowAudioPlaybackCapture`). Sur certaines box, la vidéo passe à côté de l’écran d’Android et sort noire même sans protection :
+c’est ce qu’il faut savoir avant de faire une copie en direct.
+
 ## La télé Samsung
 
 L’onglet « Télé » de la télécommande passe par Nido Box, qui parle à la télé sur le Wi-Fi de la maison (`box/…/Tele.java`, modèles
