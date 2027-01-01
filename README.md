@@ -420,12 +420,12 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Nido Banque (version de test)](docs/taches/banque.md) | · | · | 6 | 6 |
 | [Nido Connect](docs/taches/connect.md) | · | · | 3 | 7 |
 | [Nido Drive (les fichiers sur la tour)](docs/taches/drive.md) | · | 1 | 6 | · |
-| [Homy](docs/taches/homy.md) | · | 2 | 2 | 2 |
+| [Homy](docs/taches/homy.md) | · | · | 3 | 4 |
 | [Nido IA (discuter avec des agents qui se relaient)](docs/taches/ia.md) | · | 3 | 5 | · |
 | [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 2 | 8 | 19 |
 | [Nido Remote](docs/taches/remote.md) | · | 2 | 5 | 9 |
 | [Nido Transports](docs/taches/transports.md) | · | · | 4 | 2 |
-| **Total** | **0** | **12** | **93** | **142** |
+| **Total** | **0** | **10** | **94** | **144** |
 
 ### 🔨 En cours
 
@@ -448,13 +448,6 @@ _Rien pour l’instant._
 - **Un Google Drive maison** (demande de Max, 25/12) : Nextcloud sur la tour en une commande, essayé en local avec de vrais
   conteneurs. Reste : fusionner, lancer la commande sur la tour, essayer l’iPhone et le PC, puis créer la vignette dans
   Admin › Applis (miniature `/miniatures/drive.svg`). Mode d’emploi : `docs/drive.md`.
-
-**Homy**
-
-- **Budgets par année, charges tous les 3 mois, qui paye quoi** (PR 83) : appliquer la migration
-  `20261228100000_homy_budgets_annuels`, puis fusionner. Sans elle, Homy n’affiche plus le budget.
-- **Nouvelle DA et tableau de bord** : à fusionner après la PR 83, sur demande de Léa. Avant, essayer avec de vraies données :
-  ajouter une dépense, modifier une catégorie, l’archiver puis la réactiver, renommer le foyer.
 
 **Nido IA (discuter avec des agents qui se relaient)**
 
@@ -653,8 +646,10 @@ _Rien pour l’instant._
 </details>
 
 <details>
-<summary><b>Homy</b> · 2</summary>
+<summary><b>Homy</b> · 3</summary>
 
+- **Essayer la nouvelle DA avec de vraies données** : ajouter une dépense, modifier une catégorie, l’archiver puis la réactiver,
+  renommer le foyer.
 - **Regarder deux écrans dans la nouvelle DA** : Bienvenue, et Mon groupe avec des membres. La démo ne les montre pas.
 - **Les autres rubriques**, une à la fois : courses, repas, recettes, lessives, ménage, travaux, rangement.
   Leurs couleurs sont prévues dans `apps/homy/DESIGN.md`.
