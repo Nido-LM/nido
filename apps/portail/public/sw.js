@@ -34,6 +34,23 @@ self.addEventListener('fetch', (event) => {
   );
 });
 
+// Notification envoyée par le serveur, Nido fermé (Edge Function nido-alertes). Le rond rouge de l'icône suit le nombre d'alertes non vues.
+self.addEventListener('push', (event) => {
+  let n = {};
+  try {
+    n = event.data.json().notification || {};
+  } catch {
+    /* message illisible : on affiche quand même quelque chose, c'est obligatoire */
+  }
+  const rond = Number(n.app_badge) || 0;
+  event.waitUntil(
+    Promise.all([
+      self.registration.showNotification(n.title || 'Nido', { body: n.body, tag: n.tag, lang: 'fr', icon: '/icon-192.png', badge: '/icon-192.png', data: { url: n.navigate } }),
+      rond && navigator.setAppBadge ? navigator.setAppBadge(rond).catch(() => {}) : null,
+    ]),
+  );
+});
+
 // Clic sur une notification de Nido : on revient sur l'onglet ouvert, ou on en ouvre un, à la bonne page.
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();

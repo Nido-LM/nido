@@ -3,6 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { useServeur } from './serveur'
 import { type Appareil, appliquer, assembler, creerRelais, Erreur, type Groupe, type Liaison, MARQUES, type Marque, type Ordre, ORDRE_MARQUES } from './connect'
 import { Carte } from './Carte'
+import { Alertes } from './Alertes'
 import { Comptes } from './Comptes'
 import { CLE_RETOUR } from './retour'
 import './connect.css'
@@ -19,9 +20,11 @@ type Props = {
   titre?: string
   /** « iphone » : grand titre, verre et icônes, comme l'accueil Nido en affichage iPhone. */
   affichage?: 'iphone'
+  /** Service worker de l'appli, qui affiche les notifications. Sans lui, pas de « Me prévenir ». */
+  sw?: string
 }
 
-export function NidoConnect({ client, uid, retour, titre = 'Connect', affichage }: Props) {
+export function NidoConnect({ client, uid, retour, titre = 'Connect', affichage, sw }: Props) {
   const relais = useMemo(() => creerRelais(client), [client])
   const [vues, setVues] = useState<Liaison[] | null>(null)
   const [soucis, setSoucis] = useState<Partial<Record<string, string>>>({})
@@ -164,6 +167,8 @@ export function NidoConnect({ client, uid, retour, titre = 'Connect', affichage 
       ) : appareils.length ? (
         <div className="nc-cartes">{appareils.map(({ l, a }) => <Carte key={`${a.marque}:${a.id}`} a={a} ordonner={(o) => ordonner(l, a, o)} />)}</div>
       ) : <p className="nc-discret">Aucun appareil trouvé sur tes comptes.</p>}
+
+      {sw && reliees && appareils.some(({ a }) => a.marque === 'hon') && <Alertes client={client} uid={uid} sw={sw} />}
 
       {comptes && <Comptes feuille {...comptesProps} fermer={() => setComptes(false)} retirer={(m) => setVues((v) => v?.filter((x) => x.marque !== m || x.proprietaire !== uid) ?? v)} />}
     </div>
