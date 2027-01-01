@@ -98,6 +98,9 @@ function niveau(severite: Brut): Niveau {
   return "perturbe";
 }
 
+/** L'offre réduite des vacances est annoncée « perturbée » pendant des semaines, alors que les horaires en tiennent déjà compte. */
+const offreAdaptee = (texte: string) => /adaptation de l.offre|offre[^.]{0,30} adaptée/i.test(texte) && !/grève|mouvement social|incident|panne/i.test(texte);
+
 const BIENTOT = 7 * 24 * 3600_000;
 const ORDRE: Niveau[] = ["bloque", "perturbe", "info"];
 
@@ -114,12 +117,13 @@ export function etatLigne(brut: Brut, maintenant: number): Etat {
     const periodes = liste(d?.application_periods).map((p) => ({ debut: depuisParis(p?.begin), fin: depuisParis(p?.end) }));
     const enCours = periodes.find((p) => (!p.debut || Date.parse(p.debut) <= maintenant) && (!p.fin || Date.parse(p.fin) > maintenant));
     const suivante = periodes.filter((p) => p.debut && Date.parse(p.debut) > maintenant).sort((a, b) => Date.parse(a.debut!) - Date.parse(b.debut!))[0];
+    const grave: Niveau = niveau(d?.severity) === "perturbe" && offreAdaptee(`${titre} ${texte}`) ? "info" : niveau(d?.severity);
     const info = (p?: { debut: string | null; fin: string | null }): Info => ({
-      id: String(d?.id ?? titre), titre, texte: texte === titre ? "" : texte.slice(0, 2000), niveau: niveau(d?.severity),
+      id: String(d?.id ?? titre), titre, texte: texte === titre ? "" : texte.slice(0, 2000), niveau: grave,
       travaux: /travaux|works/i.test(`${d?.cause ?? ""} ${d?.category ?? ""}`), debut: p?.debut ?? null, fin: p?.fin ?? null,
     });
     if (enCours || (!periodes.length && d?.status === "active")) infos.push(info(enCours));
-    else if (suivante && Date.parse(suivante.debut!) - maintenant < BIENTOT && niveau(d?.severity) !== "info") avenir.push(info(suivante));
+    else if (suivante && Date.parse(suivante.debut!) - maintenant < BIENTOT && grave !== "info") avenir.push(info(suivante));
   }
   infos.sort((a, b) => ORDRE.indexOf(a.niveau) - ORDRE.indexOf(b.niveau));
   avenir.sort((a, b) => Date.parse(a.debut!) - Date.parse(b.debut!));
@@ -144,6 +148,9 @@ export function trajetsPrevus(brut: Brut, ligne: string): Prevu[] {
   return [...vus.values()].sort((a, b) => Date.parse(a.depart) - Date.parse(b.depart));
 }
 
+/** « 2 », « 35 », « 2B »… Une voie pas encore connue arrive écrite « unknown ». */
+const voie = (x: unknown) => (typeof x === "string" && /^(\d{1,3}[A-Z]?|[A-Z]{1,2})$/i.test(x.trim()) ? x.trim() : "");
+
 /** Passages en direct annoncés à la gare de départ. */
 export function passages(brut: Brut, ligne: string): Passage[] {
   return liste(brut?.Siri?.ServiceDelivery?.StopMonitoringDelivery).flatMap((l) => liste(l?.MonitoredStopVisit)).flatMap((v) => {
@@ -153,37 +160,36 @@ export function passages(brut: Brut, ligne: string): Passage[] {
     if (!attendu && !prevu) return [];
     return [{
       prevu, attendu, supprime: [a.DepartureStatus, a.ArrivalStatus].includes("cancelled"),
-      voie: String(a.DeparturePlatformName?.value ?? a.ArrivalPlatformName?.value ?? "").slice(0, 6),
+      voie: voie(a.DeparturePlatformName?.value) || voie(a.ArrivalPlatformName?.value),
       destination: String(t.DestinationName?.[0]?.value ?? a.DestinationDisplay?.[0]?.value ?? ""),
     }];
   });
 }
 
 const MINUTE = 60_000;
-/** Le calculateur donne les bons trains, le direct donne leur heure réelle. Sans direct, l'heure prévue est annoncée comme telle. */
+/** Plus tôt, la voie donnée est celle d'habitude, pas celle du jour : dans les petites gares elle est remplie des heures à l'avance. */
+const VOIE_SURE = 20 * MINUTE;
+/**
+ * Le calculateur donne les bons trains, le direct donne leur heure réelle. Sans direct, l'heure prévue est annoncée comme telle.
+ * Un train vu seulement en direct n'est pas montré : même vers le bon terminus, il peut passer par une autre branche (Persan par Valmondois).
+ */
 export function prochains(prevus: Prevu[], direct: Passage[], maintenant: number, combien = 6): Train[] {
   const reste = new Set(direct);
-  const destinations = new Set<string>();
   const trains: Train[] = prevus.map((p) => {
     const depart = Date.parse(p.depart);
-    const proche = [...reste].filter((d) => d.prevu && Math.abs(Date.parse(d.prevu) - depart) <= MINUTE)
-      .sort((a, b) => Number(memeNom(b.destination, p.destination)) - Number(memeNom(a.destination, p.destination)))[0];
+    const proche = [...reste].filter((d) => d.prevu && Math.abs(Date.parse(d.prevu) - depart) <= MINUTE && memeNom(d.destination, p.destination))
+      .sort((a, b) => Math.abs(Date.parse(a.prevu!) - depart) - Math.abs(Date.parse(b.prevu!) - depart))[0];
     if (!proche) return { prevu: p.depart, attendu: p.depart, etat: "prevu", voie: "", destination: p.destination, arrivee: p.arrivee };
     reste.delete(proche);
-    destinations.add(nom(proche.destination));
     const attendu = proche.attendu ?? p.depart, ecart = Date.parse(attendu) - depart;
     return {
-      prevu: p.depart, attendu, etat: proche.supprime ? "supprime" : ecart >= 2 * MINUTE ? "retard" : "heure", voie: proche.voie,
+      prevu: p.depart, attendu, etat: proche.supprime ? "supprime" : ecart >= 2 * MINUTE ? "retard" : "heure",
+      voie: Date.parse(attendu) - maintenant <= VOIE_SURE ? proche.voie : "",
       destination: proche.destination || p.destination, arrivee: new Date(Date.parse(p.arrivee) + ecart).toISOString(),
     };
   });
-  // Un train ajouté en direct vers la même destination que les nôtres.
-  for (const d of reste) {
-    const t = d.attendu ?? d.prevu!;
-    if (!destinations.has(nom(d.destination)) || d.supprime) continue;
-    trains.push({ prevu: d.prevu ?? t, attendu: t, etat: d.prevu && Date.parse(t) - Date.parse(d.prevu) >= 2 * MINUTE ? "retard" : "heure", voie: d.voie, destination: d.destination, arrivee: null });
-  }
   return trains.filter((t) => Date.parse(t.attendu) > maintenant - MINUTE / 2).sort((a, b) => Date.parse(a.attendu) - Date.parse(b.attendu)).slice(0, combien);
 }
 const nom = (x: string) => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-const memeNom = (a: string, b: string) => nom(a) === nom(b) || (!!nom(a) && nom(b).includes(nom(a)));
+/** « Gare du Nord » et « Paris Gare du Nord » ; un nom absent ne contredit rien. */
+const memeNom = (a: string, b: string) => nom(a).includes(nom(b)) || nom(b).includes(nom(a));

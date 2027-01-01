@@ -8,8 +8,7 @@ _(rien)_
 
 ## Mise en prod
 
-- **Première version** (demande de Max, 01/01/2027) : lignes choisies une fois, état des lignes à l’ouverture, prochain train, encart.
-  Étapes dans `apps/transports/README.md`. Écrite sans clé PRIM : à vérifier avec les vraies réponses avant d’activer la vignette.
+_(rien)_
 
 ## À faire
 
@@ -20,4 +19,5 @@ _(rien)_
 
 ## Terminé
 
-_(rien)_
+- **Première version** (demande de Max, 01/01/2027) : lignes choisies une fois, état des lignes à l’ouverture, prochain train, encart (PR 117, 118).
+- **Après le premier essai** : voie montrée seulement peu avant le départ, trains de l’autre branche écartés au retour, offre des vacances plus comptée comme une perturbation (PR 119).

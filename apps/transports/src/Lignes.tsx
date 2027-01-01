@@ -24,7 +24,7 @@ export function Lignes({ reglages, changer }: { reglages: Reglages; changer: () 
       <section className={`t-verdict t-e-${pret ? cleEtat(e) : 'attente'}`} aria-live="polite">
         <Pastille ligne={premiere} />
         <h1>{pret ? verdict(premiere, e) : 'Je regarde…'}</h1>
-        {e && e.infos[0] && e.etat !== 'normal' && <p>{e.infos[0].titre}</p>}
+        {e?.infos[0] && <p>{e.infos[0].titre}</p>}
         {pret && !e && <p>{souci ?? 'Île-de-France Mobilités ne répond pas.'} <button className="t-lien" onClick={() => void recharger()}>Réessayer</button></p>}
         {e && <p className="t-petit">Vu à {heure(e.lu_le)}</p>}
       </section>

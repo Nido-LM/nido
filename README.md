@@ -45,7 +45,7 @@
 | 🛒 | **Nido Courses** | Maison | La liste de courses du foyer, en tuiles | [`/courses/`](https://diay-ten.vercel.app/courses/) | [`apps/courses`](apps/courses) |
 | 💡 | **Nido Connect** | Maison | Lampes, clims et machines à laver au même endroit | [`/connect/`](https://diay-ten.vercel.app/connect/) | [`apps/connect`](apps/connect) |
 | 📺 | **Nido Remote** | Maison | La télécommande de la box TV et de la télé | [`/remote/`](https://diay-ten.vercel.app/remote/) | [`apps/remote`](apps/remote) |
-| 🚆 | **Nido Transports** | Maison | Ses lignes marchent ou pas, et le prochain train | [à venir](docs/taches/transports.md) | [`apps/transports`](apps/transports) |
+| 🚆 | **Nido Transports** | Maison | Ses lignes marchent ou pas, et le prochain train | [`/transports/`](https://diay-ten.vercel.app/transports/) | [`apps/transports`](apps/transports) |
 | 🎮 | **Nido Jeux** | Loisirs | Dix petits jeux coopératifs à deux, les échecs, le tarot, un jeu de vie à deux et un jeu de rôle tactique | [`/jeux/`](https://diay-ten.vercel.app/jeux/) | [`apps/jeux`](apps/jeux) |
 | 🏡 | **Homy** | Maison | Le budget de la maison (appli de Léa) | [`/homy/`](https://diay-ten.vercel.app/homy/) | [`apps/homy`](apps/homy) |
 | 🏦 | **Nido Banque** | — | Ses opérations bancaires, chiffrées (version de test) | [nido-banque.vercel.app](https://nido-banque.vercel.app) | [`apps/banque`](apps/banque) |
@@ -307,7 +307,7 @@ Détail : [Nido Jeux](apps/jeux/README.md).
 - **Le prochain train** de sa gare : heure réelle, minutes restantes, retard, voie, trains supprimés. Aller le matin, retour l’après-midi.
 - **Encart pour la tablette** (`/transports/?encart`) : « Prochain train pour Paris à 7 h 32 (12 min) », en grand.
 
-Pas encore en ligne. Détail : [Nido Transports](apps/transports/README.md).
+Détail : [Nido Transports](apps/transports/README.md).
 
 ## Nido Banque, ses comptes dans un coffre
 
@@ -423,8 +423,8 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Nido IA (discuter avec des agents qui se relaient)](docs/taches/ia.md) | · | 3 | 5 | · |
 | [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 2 | 8 | 19 |
 | [Nido Remote](docs/taches/remote.md) | · | 2 | 5 | 9 |
-| [Nido Transports](docs/taches/transports.md) | · | 1 | 4 | · |
-| **Total** | **0** | **11** | **91** | **138** |
+| [Nido Transports](docs/taches/transports.md) | · | · | 4 | 2 |
+| **Total** | **0** | **10** | **91** | **140** |
 
 ### 🔨 En cours
 
@@ -475,11 +475,6 @@ _Rien pour l’instant._
 - **Télécommande transparente sur la vidéo** : flèches, OK, pause, retour, accueil, qui s’effacent seules. Aussi en plein écran sur iPhone.
 - **Nido Box 5** : version installée, dernière version et bouton de mise à jour sur son écran. Nouvelle façon d’installer, et Android
   demande l’accord sur la télé si elle échoue. Le fichier est supprimé ensuite.
-
-**Nido Transports**
-
-- **Première version** (demande de Max, 01/01/2027) : lignes choisies une fois, état des lignes à l’ouverture, prochain train, encart.
-  Étapes dans `apps/transports/README.md`. Écrite sans clé PRIM : à vérifier avec les vraies réponses avant d’activer la vignette.
 
 ### 📋 À faire
 
