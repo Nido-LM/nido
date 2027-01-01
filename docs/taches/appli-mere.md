@@ -8,7 +8,7 @@ _(rien)_
 
 ## Mise en prod
 
-- **Android 0.5 pour la tablette d'entrée** (PR à venir, voir plus bas) : mode tablette d'entrée (plein écran, écran allumé,
+- **Android 0.5 pour la tablette d'entrée** (PR 124) : mode tablette d'entrée (plein écran, écran allumé,
   ouverture sur l'écran d'entrée, relance au démarrage) et mises à jour depuis Réglages › Appli Android (bouton
   « Mise à jour disponible », APK vérifié puis supprimé). Avant de publier : clé Android durable de Max (2 secrets), fusion,
   puis Run workflow › Android. APK d'essai (clé jetable) donné le 01/01.
