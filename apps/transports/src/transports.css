@@ -1,0 +1,80 @@
+/* Nido Transports. Couleurs : variables --a-* du kit Nido, avec valeurs de secours. */
+:root { --t-carte: var(--a-surface, #fff); --t-creux: var(--a-fill, rgba(17, 17, 24, 0.05)); --t-gris: var(--a-muted, #6b6b7b); --t-trait: var(--a-line, rgba(17, 17, 24, 0.09));
+  --t-normal: #15803d; --t-perturbe: #b45309; --t-bloque: #c81e1e; --t-inconnu: #52525f; }
+[data-theme='sombre'] { --t-normal: #4ade80; --t-perturbe: #fbbf24; --t-bloque: #f87171; --t-inconnu: #9a9aab; }
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { font-family: var(--a-font, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif); background: var(--a-bg, #f6f6f9); color: var(--a-ink, #111118); font-size: 16px; line-height: 1.4; -webkit-tap-highlight-color: transparent; }
+h1, h2, h3, p, ul { margin: 0; padding: 0; }
+button, select { font: inherit; color: inherit; }
+button { border: none; background: none; border-radius: 14px; padding: 10px 16px; min-height: 44px; cursor: pointer; font-weight: 600; }
+button:disabled { opacity: 0.45; cursor: default; }
+:is(button, select, summary):focus-visible { outline: 3px solid var(--a-accent, #6d5efc); outline-offset: 2px; }
+.t-page { max-width: 620px; margin: 0 auto; padding: 20px 16px calc(40px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 16px; }
+.t-attente { padding: 24px; }
+.t-titre { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.t-titre h1 { font-size: 32px; letter-spacing: -0.02em; }
+.t-discret { color: var(--t-gris); }
+.t-petit { color: var(--t-gris); font-size: 14px; }
+.t-erreur { color: var(--t-bloque); }
+.t-principal { background: var(--a-ink, #111118); color: var(--a-bg, #fff); min-height: 52px; }
+.t-doux { background: var(--t-creux); }
+.t-lien { padding: 4px; text-decoration: underline; min-height: 44px; }
+.t-carte { background: var(--t-carte); border-radius: 24px; padding: 18px; }
+.t-carte h2 { font-size: 18px; margin-bottom: 12px; }
+
+.t-pastille { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; font-weight: 700; font-size: 19px; line-height: 1; flex: none; }
+.t-train, .t-tram { border-radius: 11px; }
+.t-long { font-size: 15px; }
+.t-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(60px, 1fr)); gap: 8px; }
+.t-case { min-height: 60px; padding: 0; display: grid; place-items: center; background: var(--t-creux); border-radius: 16px; }
+.t-case:is([aria-pressed='true'], [aria-checked='true']) { box-shadow: inset 0 0 0 3px var(--a-ink, #111118); background: transparent; }
+.t-pied { position: sticky; bottom: 0; padding: 12px 0 calc(12px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--a-bg, #f6f6f9) 14px); display: flex; flex-direction: column; gap: 6px; }
+.t-formulaire { display: flex; flex-direction: column; gap: 16px; }
+.t-formulaire label { display: flex; flex-direction: column; gap: 6px; font-weight: 600; }
+.t-formulaire select { width: 100%; min-height: 50px; border: none; border-radius: 14px; padding: 0 14px; background: var(--t-creux); font-size: 16px; }
+.t-formulaire option { color: #111118; background: #fff; }
+
+/* Le verdict : l'appli s'ouvre dessus, on doit le lire de loin. */
+.t-verdict { --c: var(--t-inconnu); border-radius: 28px; padding: 22px 20px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; background: color-mix(in srgb, var(--c) 16%, var(--t-carte)); }
+.t-verdict h1 { font-size: clamp(28px, 8.4vw, 38px); line-height: 1.1; letter-spacing: -0.025em; margin-top: 6px; color: var(--c); text-wrap: balance; }
+.t-verdict .t-petit { color: inherit; opacity: 0.75; }
+.t-e-normal { --c: var(--t-normal); } .t-e-perturbe { --c: var(--t-perturbe); } .t-e-bloque { --c: var(--t-bloque); }
+
+.t-trains { display: flex; flex-direction: column; gap: 16px; }
+.t-sens { display: flex; gap: 4px; padding: 4px; border-radius: 16px; background: var(--t-creux); }
+.t-sens button { flex: 1; min-width: 0; padding: 8px 4px; border-radius: 12px; font-size: 15px; }
+.t-sens [aria-checked='true'] { background: var(--t-carte); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.14); }
+.t-grand { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 14px; font-variant-numeric: tabular-nums; }
+.t-grand strong { font-size: 46px; line-height: 1.15; letter-spacing: -0.03em; }
+.t-grand span { font-size: 24px; font-weight: 600; color: var(--t-gris); }
+.t-detail { font-weight: 600; color: var(--t-gris); }
+.t-d-heure { color: var(--t-normal); } .t-d-retard { color: var(--t-perturbe); } .t-d-supprime { color: var(--t-bloque); }
+.t-suite { list-style: none; border-top: 1px solid var(--t-trait); }
+.t-suite li { display: grid; grid-template-columns: 76px 1fr auto; gap: 8px; align-items: baseline; padding: 11px 0; border-bottom: 1px solid var(--t-trait); font-variant-numeric: tabular-nums; }
+.t-suite li:last-child { border-bottom: none; padding-bottom: 0; }
+.t-suite .t-detail { font-size: 15px; }
+.t-supprime b { text-decoration: line-through; }
+
+.t-ligne + .t-ligne { border-top: 1px solid var(--t-trait); }
+.t-ligne > summary, div.t-ligne { display: flex; align-items: center; gap: 14px; min-height: 64px; }
+.t-ligne > summary { cursor: pointer; list-style: none; border-radius: 12px; }
+.t-ligne > summary::-webkit-details-marker { display: none; }
+.t-ligne > summary::after { content: '›'; font-size: 22px; color: var(--t-gris); transition: transform 0.15s; }
+.t-ligne[open] > summary::after { transform: rotate(90deg); }
+.t-etat { flex: 1; font-weight: 600; }
+.t-point { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px; background: var(--t-inconnu); }
+.t-p-normal { background: var(--t-normal); } .t-p-perturbe { background: var(--t-perturbe); } .t-p-bloque { background: var(--t-bloque); }
+.t-ligne article { padding: 0 0 16px; }
+.t-ligne h3 { font-size: 16px; }
+.t-texte { white-space: pre-line; overflow-wrap: anywhere; color: var(--t-gris); font-size: 15px; margin-top: 4px; }
+.t-changer { align-self: center; }
+.t-source { text-align: center; }
+
+/* L'encart de la tablette : lisible à deux mètres. */
+body:has(.t-encart) ateliers-bar { display: none; }
+.t-encart { min-height: 100dvh; padding: 5vmin; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2vmin; text-align: center; font-size: clamp(18px, 4.6vmin, 40px); }
+.t-encart-haut { display: flex; align-items: center; gap: 0.6em; }
+.t-encart .t-grand { justify-content: center; align-items: baseline; }
+.t-encart .t-grand strong { font-size: clamp(64px, 22vmin, 220px); }
+.t-encart .t-grand span { font-size: clamp(32px, 10vmin, 100px); }

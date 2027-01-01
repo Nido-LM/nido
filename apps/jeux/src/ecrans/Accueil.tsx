@@ -7,7 +7,10 @@ import { supabase } from '../lib/supabase'
 import { Oiseau } from '../noyau/outils'
 import { Favoris } from './Favoris'
 
-export function Accueil({ uid, erreur, jouer, seul, nid }: { uid: string; erreur: string | null; jouer: (autre: string, jeu?: string) => Promise<void>; seul: (jeu: 'echecs' | 'tarot') => void; nid: (salon: string) => void }) {
+/** Les jeux qui se jouent seul, à leur propre adresse (#echecs…). */
+export type JeuSeul = 'echecs' | 'tarot' | 'ambre' | 'huisclos'
+
+export function Accueil({ uid, erreur, jouer, seul, nid }: { uid: string; erreur: string | null; jouer: (autre: string, jeu?: string) => Promise<void>; seul: (jeu: JeuSeul) => void; nid: (salon: string) => void }) {
   const gens = useServeur<Partenaire[]>(uid, partenaires, {
     client: supabase, ecoutes: [{ table: 'jeux_salons' }, { table: 'social_amities' }], sujets: [SUJET],
   })
@@ -36,7 +39,7 @@ export function Accueil({ uid, erreur, jouer, seul, nid }: { uid: string; erreur
 export function VueAccueil({ favoris, changerFavoris, gens, nids, nid, erreur, jouer, seul, decliner }: {
   favoris: string[] | undefined; changerFavoris: (l: string[]) => void
   gens: Partenaire[] | undefined; nids: Foyer[] | undefined; nid: (salon: string) => void; erreur: string | null
-  jouer: (autre: string, jeu?: string) => Promise<void>; seul: (jeu: 'echecs' | 'tarot') => void; decliner: (salon: string) => Promise<void>
+  jouer: (autre: string, jeu?: string) => Promise<void>; seul: (jeu: JeuSeul) => void; decliner: (salon: string) => Promise<void>
 }) {
   const [jeu, setJeu] = useState<string | null>(null)
   const [occupe, setOccupe] = useState<string | null>(null)
@@ -53,16 +56,16 @@ export function VueAccueil({ favoris, changerFavoris, gens, nids, nid, erreur, j
     <main className="accueil">
       <header className="hero">
         <div className="duo"><Oiseau role={0} taille={76} /><Oiseau role={1} taille={76} face={-1} /></div>
-        <div><h1>Jouer à deux</h1><p>Dix petits jeux où l’on ne gagne qu’ensemble, les échecs pour se défier, un nid à faire vivre, et le tarot quand on est seul. Chacun sur son écran, côte à côte ou à distance.</p></div>
+        <div><h1>Jouer à deux</h1><p>Dix petits jeux où l’on ne gagne qu’ensemble, les échecs pour se défier, une aventure en Ambrelune, un nid à faire vivre, et quand on est seul, des enquêtes et le tarot. Chacun sur son écran, côte à côte ou à distance.</p></div>
       </header>
-      <Favoris favoris={favoris} changer={changerFavoris} ouvrir={(id) => (id === 'tarot' ? seul('tarot') : choisir(id))} />
+      <Favoris favoris={favoris} changer={changerFavoris} ouvrir={(id) => (id === 'tarot' || id === 'huisclos' ? seul(id) : choisir(id))} />
       {erreur && <p className="erreur" role="alert">{erreur}</p>}
 
       {invitations.map((p) => (
         <section key={p.user_id} className="carte invitation" aria-live="polite">
           <span className="avatar">{p.avatar || p.nom.charAt(0).toUpperCase()}</span>
-          <p><strong>{p.nom}</strong> t’invite {p.jeu === 'nid' ? <>dans Notre nid 🏡</> : 'à jouer'}{p.jeu && PAR_ID[p.jeu] ? <> : {PAR_ID[p.jeu].emoji} {PAR_ID[p.jeu].nom}</> : ''} !</p>
-          <button className="btn" disabled={!!occupe} onClick={() => void lancer(p, p.jeu === 'nid' ? 'nid' : undefined)}>Rejoindre</button>
+          <p><strong>{p.nom}</strong> t’invite {p.jeu === 'nid' ? <>dans Notre nid 🏡</> : p.jeu === 'ambre' ? <>en Ambrelune 🌙</> : 'à jouer'}{p.jeu && PAR_ID[p.jeu] ? <> : {PAR_ID[p.jeu].emoji} {PAR_ID[p.jeu].nom}</> : ''} !</p>
+          <button className="btn" disabled={!!occupe} onClick={() => void lancer(p, p.jeu === 'nid' || p.jeu === 'ambre' ? p.jeu : undefined)}>Rejoindre</button>
           <button className="btn doux" onClick={() => p.salon && void decliner(p.salon)}>Plus tard</button>
         </section>
       ))}
@@ -83,7 +86,7 @@ export function VueAccueil({ favoris, changerFavoris, gens, nids, nid, erreur, j
       )}
 
       <section className="carte" ref={avecQui}>
-        <h2>Avec qui ?{jeu && <small> Pour {jeu === 'nid' ? '🏡 Notre nid' : `${PAR_ID[jeu].emoji} ${PAR_ID[jeu].nom}`} <button className="lien" onClick={() => setJeu(null)}>changer</button></small>}</h2>
+        <h2>Avec qui ?{jeu && <small> Pour {jeu === 'nid' ? '🏡 Notre nid' : jeu === 'ambre' ? '🌙 Ambrelune' : `${PAR_ID[jeu].emoji} ${PAR_ID[jeu].nom}`} <button className="lien" onClick={() => setJeu(null)}>changer</button></small>}</h2>
         {!gens && !erreur && <p className="doux-texte">Chargement…</p>}
         {gens && !gens.length && <p className="doux-texte">Pour jouer, il faut un ami ou un membre d’un de tes groupes. <a href="/#social">Ajouter un ami dans Social</a></p>}
         <ul className="gens">
@@ -102,6 +105,19 @@ export function VueAccueil({ favoris, changerFavoris, gens, nids, nid, erreur, j
             </li>
           ))}
         </ul>
+      </section>
+
+      <section className="carte echecs-carte">
+        <span className="avatar">🌙</span>
+        <p><strong>Ambrelune</strong><small>Jeu de rôle et combats au tour par tour, seul ou à deux</small></p>
+        <button className="btn" onClick={() => seul('ambre')}>Jouer seul</button>
+        <button className="btn doux" onClick={() => choisir('ambre')}>À deux</button>
+      </section>
+
+      <section className="carte echecs-carte">
+        <span className="avatar">🕵️</span>
+        <p><strong>Huis clos</strong><small>Des enquêtes sur un plan : qui était seul avec la victime ?</small></p>
+        <button className="btn" onClick={() => seul('huisclos')}>Enquêter</button>
       </section>
 
       <section className="carte echecs-carte">

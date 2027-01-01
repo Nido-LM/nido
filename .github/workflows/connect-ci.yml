@@ -1,0 +1,27 @@
+name: Nido Connect – tests et compilation
+
+# Vérifie que Nido Connect compile et passe ses tests, seulement si apps/connect change.
+on:
+  push:
+    branches: [main]
+    paths: ['apps/connect/**', '.github/workflows/connect-ci.yml']
+  pull_request:
+    paths: ['apps/connect/**', '.github/workflows/connect-ci.yml']
+
+defaults:
+  run:
+    working-directory: apps/connect
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/connect/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build

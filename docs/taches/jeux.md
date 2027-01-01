@@ -8,14 +8,20 @@ _(rien)_
 
 ## Mise en prod
 
-- **Jeux favoris** : en haut de l'accueil, un « + » vert pour choisir ses jeux ; la liste suit le compte d'un appareil à l'autre.
-- **Tarot, plus lisible et plus vivant** : réglages refaits, 30 secondes pour jouer (l'ordinateur joue à ta place, ou une
-  carte au hasard, ou sans limite), points de chaque camp pendant la donne, adversaires tirés au sort avec un prénom
-  actuel et un portrait inventé.
-- **Tarot, ordinateur plus logique** : ne gâche plus le 21, met le Petit à l'abri, prend avec de meilleures mains.
+- **Huis clos, niveaux progressifs** (retour de Max le 01/01) : la difficulté vient des indices. En débutant, chacun donne sa zone, sa
+  ligne ou sa colonne ; les liens entre suspects arrivent peu à peu, et les indices vagues seulement à partir de « Difficile ». Fiches grisées
+  une fois la personne placée, défilement jusqu'au coup de pouce. 25 dossiers refaits, les 5 « Expert » gardés. Aucune migration.
+
+- **Ambrelune, jeu de rôle tactique original** (PR 103, demande de Max le 31/12) : zone de départ de 16 cartes en 3D au style
+  dessin animé, quatre classes, quêtes avec boussole, butin, métiers, donjon de quatre salles, seul ou à deux, épouvantail
+  d'entraînement, mode tactique en combat, mode admin vérifié par le serveur. Les personnages passent du téléphone au compte
+  dès que la migration `20261231160000_jeux_ambrelune` est appliquée.
 
 ## À faire
 
+- **Huis clos à deux** : la même enquête sur deux écrans, avec des indices partagés entre les joueurs. Et essai réel de Gemini.
+- **Ambrelune, essai réel** sur iPhone (fluidité, son) et à deux par internet.
+- **Ambrelune, la suite** : retouches des graphismes, groupes de 3 et 4, compagnons à recruter, nouvelles classes, zone suivante.
 - **Tarot en ligne avec ses amis** : mis de côté par Max le 25/12 ; début du travail gardé hors du dépôt.
 - **Notre nid, la suite** : voisins et visites, sorties en ville, fêtes et anniversaires à organiser, vacances, étage,
   plus de meubles et de tenues, enfants devenus grands qui reviennent, photos dans l'album.
@@ -25,6 +31,21 @@ _(rien)_
 
 ## Terminé
 
+- **Huis clos, vraies règles et plus joli** (en ligne le 31/12, PR 106) : indices alignés sur son cahier (« avec », diagonale à toute
+  distance, directions doubles comme « au sud-est », « devant une porte », « la seule personne à côté d'une table »), portes entre les
+  zones, lits de deux cases, dix objets dont trois occupables. Dessins refaits, fiches façon photo, règles avec exemple pas à pas et
+  glossaire illustré. Trente nouveaux dossiers ; les enquêtes commencées avec les anciennes règles ne sont pas reprises. Aucune migration.
+- **Huis clos, des enquêtes sur un plan** (en ligne le 31/12, PR 105) : une personne par ligne et par colonne, un indice par suspect,
+  30 dossiers, une enquête du jour, des enquêtes neuves à volonté sur cinq niveaux, histoire écrite par l'IA si une clé existe.
+- **Tarot, trois règles de Max** (en ligne le 29/12, PR 87) : avec le 21 et la main, on chasse le Petit ; en défense, on n'ouvre pas une couleur par
+  son roi (sauf seul ou à deux cartes) et on n'entame pas atout à l'aveugle.
+- **Tarot, un ordinateur qui joue comme une personne** (en ligne le 29/12, PR 84) : jeu de la carte réentraîné, quatre niveaux bien plus forts et
+  mieux étagés, annonces recalées. Rythme ralenti, avec un temps de réflexion qui varie selon la situation.
+- **Jeux favoris** (en ligne le 25/12, PR 81) : en haut de l'accueil, un « + » vert pour choisir ses jeux ; la liste suit le compte d'un appareil à l'autre.
+- **Tarot, plus lisible et plus vivant** (en ligne le 25/12, PR 81) : réglages refaits, 30 secondes pour jouer (l'ordinateur joue à ta place, ou une
+  carte au hasard, ou sans limite), points de chaque camp pendant la donne, adversaires tirés au sort avec un prénom
+  actuel et un portrait inventé.
+- **Tarot, ordinateur plus logique** (en ligne le 25/12, PR 81) : ne gâche plus le 21, met le Petit à l'abri, prend avec de meilleures mains.
 - **Tarot, premiers retours de Max** (en ligne le 25/12, PR 79) : vraies cartes du jeu Grimaud de 1898 (BnF, domaine public),
   une carte se joue d'un seul toucher, chien montré plus longtemps et à revoir, camps en or et en bleu (à cinq, seulement
   quand le roi appelé tombe), roi appelé affiché sur le preneur, niveaux moyen et difficile mieux séparés.
