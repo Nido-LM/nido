@@ -8,10 +8,6 @@ _(rien)_
 
 ## Mise en prod
 
-- **Porte : appareil de confiance** (demande de Max, 01/01) : après Face ID, Nido s'ouvre directement sur cet appareil
-  pendant 7 jours (0 à 30, Réglages › Sécurité), sans la fenêtre « Utiliser la clé d'accès ». Admin, réglages de la porte
-  et ajout d'un appareil redemandent Face ID ; bouton « Verrouiller maintenant ». Migration `20270101100000_porte_confiance`
-  à appliquer avant la fusion.
 - **Onglet Serveur** (demande de Max, 23/12) : état et commandes de la tour, vue complète pour l'admin, vue simple pour Léa,
   alerte si la tour s'allume sans demande (PR 68, migration `20261223214903_serveur` appliquée). Reste : lancer sur la tour la
   commande affichée par l'onglet, donner l'accès simple à Léa, essayer l'alerte. Mode d'emploi : `docs/serveur.md`.
@@ -45,6 +41,10 @@ _(rien)_
 
 ## Terminé
 
+- **Porte : appareil de confiance** (demande de Max, 01/01) : après Face ID, Nido s'ouvre directement sur cet appareil
+  pendant 7 jours (0 à 30, Réglages › Sécurité), sans la fenêtre « Utiliser la clé d'accès ». Admin, réglages de la porte
+  et ajout d'un appareil redemandent Face ID ; bouton « Verrouiller maintenant ». En ligne le 01/01 (migration
+  `20270101173938_porte_confiance`).
 - **Porte blindée, en ligne le 31/12** (demande de Max, PR 76 puis réglage du 31/12) : mot de passe + clé de l'appareil
   (Face ID, Touch ID, Windows Hello) vérifiée par la base, ou code de double auth en secours ; verrou après 5 min sans
   activité et 30 s en arrière-plan ; Face ID lancé tout seul. Chacun crée seul la clé de son premier appareil (acceptée
