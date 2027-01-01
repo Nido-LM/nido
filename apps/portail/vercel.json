@@ -56,6 +56,11 @@
       "permanent": false
     },
     {
+      "source": "/transports",
+      "destination": "/transports/",
+      "permanent": false
+    },
+    {
       "source": "/ia",
       "destination": "/ia/",
       "permanent": false
@@ -133,6 +138,14 @@
     {
       "source": "/remote/:path*",
       "destination": "https://nido-connect.vercel.app/remote/:path*"
+    },
+    {
+      "source": "/transports/",
+      "destination": "https://nido-connect.vercel.app/transports/"
+    },
+    {
+      "source": "/transports/:path*",
+      "destination": "https://nido-connect.vercel.app/transports/:path*"
     },
     {
       "source": "/ia/",

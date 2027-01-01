@@ -27,7 +27,7 @@
 
 - [Les applis](#les-applis)
 - [Le portail](#le-portail) : [accueil](#mes-applis) · [documents](#documents) · [social](#social) · [IA](#ia) · [suggestions](#suggestion-et-messages) · [réglages](#réglages) · [admin](#admin) · [analytics](#analytics)
-- [dIAy](#diay-la-menuiserie) · [Auto dIAg](#auto-diag-lauto-et-la-moto) · [Parley](#parley-langlais) · [Nido Loisirs](#nido-loisirs-les-balades-à-moto) · [Nido Recettes](#nido-recettes-de-tiktok-à-lassiette) · [Nido Courses](#nido-courses-la-liste-du-foyer) · [Nido Jeux](#nido-jeux-dix-jeux-à-deux) · [Nido Connect](#nido-connect-les-appareils-connectés) · [Nido Remote](#nido-remote-la-télécommande) · [Nido Banque](#nido-banque-ses-comptes-dans-un-coffre) · [Nido IA](#nido-ia-discuter-sans-panne-de-quota) · [Nido Drive](#nido-drive-ses-fichiers-sur-la-tour) · [Homy](#homy-la-maison) · [Appli pour ordinateur](#lappli-nido-pour-ordinateur)
+- [dIAy](#diay-la-menuiserie) · [Auto dIAg](#auto-diag-lauto-et-la-moto) · [Parley](#parley-langlais) · [Nido Loisirs](#nido-loisirs-les-balades-à-moto) · [Nido Recettes](#nido-recettes-de-tiktok-à-lassiette) · [Nido Courses](#nido-courses-la-liste-du-foyer) · [Nido Jeux](#nido-jeux-dix-jeux-à-deux) · [Nido Connect](#nido-connect-les-appareils-connectés) · [Nido Remote](#nido-remote-la-télécommande) · [Nido Transports](#nido-transports-ma-ligne-marche-t-elle-) · [Nido Banque](#nido-banque-ses-comptes-dans-un-coffre) · [Nido IA](#nido-ia-discuter-sans-panne-de-quota) · [Nido Drive](#nido-drive-ses-fichiers-sur-la-tour) · [Homy](#homy-la-maison) · [Appli pour ordinateur](#lappli-nido-pour-ordinateur)
 - [Le socle commun, Nido Core](#le-socle-commun-nido-core) · [Sécurité et vie privée](#sécurité-et-vie-privée) · [Sauvegardes](#sauvegardes)
 - [**Tâches en cours et à venir**](#tâches-en-cours-et-à-venir)
 - [Où est rangé quoi](#où-est-rangé-quoi) · [Mise en ligne](#mise-en-ligne) · [Travailler sur Nido](#travailler-sur-nido)
@@ -45,6 +45,7 @@
 | 🛒 | **Nido Courses** | Maison | La liste de courses du foyer, en tuiles | [`/courses/`](https://diay-ten.vercel.app/courses/) | [`apps/courses`](apps/courses) |
 | 💡 | **Nido Connect** | Maison | Lampes, clims et machines à laver au même endroit | [`/connect/`](https://diay-ten.vercel.app/connect/) | [`apps/connect`](apps/connect) |
 | 📺 | **Nido Remote** | Maison | La télécommande de la box TV et de la télé | [`/remote/`](https://diay-ten.vercel.app/remote/) | [`apps/remote`](apps/remote) |
+| 🚆 | **Nido Transports** | Maison | Ses lignes marchent ou pas, et le prochain train | [à venir](docs/taches/transports.md) | [`apps/transports`](apps/transports) |
 | 🎮 | **Nido Jeux** | Loisirs | Dix petits jeux coopératifs à deux, les échecs, le tarot, un jeu de vie à deux et un jeu de rôle tactique | [`/jeux/`](https://diay-ten.vercel.app/jeux/) | [`apps/jeux`](apps/jeux) |
 | 🏡 | **Homy** | Maison | Le budget de la maison (appli de Léa) | [`/homy/`](https://diay-ten.vercel.app/homy/) | [`apps/homy`](apps/homy) |
 | 🏦 | **Nido Banque** | — | Ses opérations bancaires, chiffrées (version de test) | [nido-banque.vercel.app](https://nido-banque.vercel.app) | [`apps/banque`](apps/banque) |
@@ -299,6 +300,15 @@ Détail : [Nido Remote](apps/remote/README.md).
 
 Détail : [Nido Jeux](apps/jeux/README.md).
 
+## Nido Transports, ma ligne marche-t-elle ?
+
+- **Ses lignes, demandées une seule fois** : train, RER, métro, tram d’Île-de-France.
+- **À l’ouverture, une phrase** : « La ligne H marche normalement », « est perturbée » ou « est en vrac », avec la raison, puis les autres lignes et les travaux à venir.
+- **Le prochain train** de sa gare : heure réelle, minutes restantes, retard, voie, trains supprimés. Aller le matin, retour l’après-midi.
+- **Encart pour la tablette** (`/transports/?encart`) : « Prochain train pour Paris à 7 h 32 (12 min) », en grand.
+
+Pas encore en ligne. Détail : [Nido Transports](apps/transports/README.md).
+
 ## Nido Banque, ses comptes dans un coffre
 
 Version de test, séparée des autres applis, à sa propre adresse : <https://nido-banque.vercel.app>.
@@ -413,7 +423,8 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Nido IA (discuter avec des agents qui se relaient)](docs/taches/ia.md) | · | 3 | 5 | · |
 | [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 2 | 8 | 19 |
 | [Nido Remote](docs/taches/remote.md) | · | 2 | 5 | 9 |
-| **Total** | **0** | **10** | **87** | **138** |
+| [Nido Transports](docs/taches/transports.md) | · | 1 | 4 | · |
+| **Total** | **0** | **11** | **91** | **138** |
 
 ### 🔨 En cours
 
@@ -464,6 +475,11 @@ _Rien pour l’instant._
 - **Télécommande transparente sur la vidéo** : flèches, OK, pause, retour, accueil, qui s’effacent seules. Aussi en plein écran sur iPhone.
 - **Nido Box 5** : version installée, dernière version et bouton de mise à jour sur son écran. Nouvelle façon d’installer, et Android
   demande l’accord sur la télé si elle échoue. Le fichier est supprimé ensuite.
+
+**Nido Transports**
+
+- **Première version** (demande de Max, 01/01/2027) : lignes choisies une fois, état des lignes à l’ouverture, prochain train, encart.
+  Étapes dans `apps/transports/README.md`. Écrite sans clé PRIM : à vérifier avec les vraies réponses avant d’activer la vignette.
 
 ### 📋 À faire
 
@@ -676,6 +692,16 @@ _Rien pour l’instant._
 
 </details>
 
+<details>
+<summary><b>Nido Transports</b> · 4</summary>
+
+- **Encart sur la tablette de l’entrée** : le brancher quand la tablette existera (`/transports/?encart`, prêt).
+- **Prévenir le matin si la ligne est en vrac**, avant de partir : notification du téléphone, comme pour les machines de Connect.
+- **Bus** : chercher sa ligne par son numéro (plus de mille lignes, donc pas en tuiles).
+- **Le métro après le train** : temps de trajet total jusqu’à la destination finale.
+
+</details>
+
 <!-- taches:fin -->
 
 ## Où est rangé quoi
@@ -684,7 +710,7 @@ _Rien pour l’instant._
 | --- | --- |
 | [`apps/portail`](apps/portail) | portail (`src/hub`), dIAy (`src/core`, `src/ui`), kit commun (`public/ateliers`) · React |
 | [`apps/auto-diag`](apps/auto-diag) | Auto dIAg · Flutter |
-| [`apps/parley`](apps/parley), [`apps/loisirs`](apps/loisirs), [`apps/recettes`](apps/recettes), [`apps/courses`](apps/courses), [`apps/connect`](apps/connect), [`apps/remote`](apps/remote), [`apps/jeux`](apps/jeux), [`apps/banque`](apps/banque), [`apps/homy`](apps/homy) | une appli par dossier · React |
+| [`apps/parley`](apps/parley), [`apps/loisirs`](apps/loisirs), [`apps/recettes`](apps/recettes), [`apps/courses`](apps/courses), [`apps/connect`](apps/connect), [`apps/remote`](apps/remote), [`apps/transports`](apps/transports), [`apps/jeux`](apps/jeux), [`apps/banque`](apps/banque), [`apps/homy`](apps/homy) | une appli par dossier · React |
 | [`apps/appli-mere`](apps/appli-mere) | appli pour ordinateur · Tauri |
 | [`apps/_modele`](apps/_modele) | point de départ d’une nouvelle appli |
 | [`supabase/migrations`](supabase/migrations) | tout le schéma de la base, une migration par changement |
@@ -709,7 +735,7 @@ sert toutes sous la même adresse ([`vercel.json`](apps/portail/vercel.json)).
 | projet servi par `recettes-mx-m6.vercel.app` | `apps/recettes` |
 | `jeux` | `apps/jeux` |
 | `nido-courses` | `apps/courses` |
-| `nido-connect` | `apps/connect` et `apps/remote` |
+| `nido-connect` | `apps/connect`, `apps/remote` et `apps/transports` |
 
 Les migrations de base et les Edge Functions se mettent en ligne à part, dans Supabase (projet `xekskwmyyafnjuumunqc`).
 
