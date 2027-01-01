@@ -8,7 +8,7 @@ import { AdminPanel } from './admin/AdminPanel';
 import { AnalyticsPage } from './admin/Analytics';
 import { ReglageDoubleAuth } from './DoubleAuth';
 import { DemandesConnexion, EcranPorte, ReglagesPorte } from './Porte';
-import { EVT_FERMEE, etatPorte, surveillerActivite, type EtatPorte } from './porte';
+import { EVT_FERMEE, etatPorte, ouvrirAvecCle, surveillerActivite, type EtatPorte } from './porte';
 import { Confidentialite } from './Groupes';
 import { BandeauJeux } from './Jeux';
 import { Bulles, notifActive, prefsNotifs, ReglagesNotifications, useNotifications } from './Notifications';
@@ -157,7 +157,7 @@ export function Hub() {
 
   return (
     <>
-      <Shell session={session} page={pageFromHash()} />
+      <Shell session={session} page={pageFromHash()} forte={porte.forte ?? true} onPorte={porteOuverte} />
       <Annonces userId={session.user.id} />
       <DemandesConnexion methode={porte.methode} />
     </>
@@ -204,8 +204,8 @@ function usePorte(sessionId: string | null): [Porte | null, () => void, () => vo
   const delai = etat?.delai ?? 5;
   useEffect(() => {
     if (!ouverte) return;
-    return surveillerActivite(delai, () => setEtat((e) => e && { ...e, ouverte: false }));
-  }, [ouverte, delai]);
+    return surveillerActivite(delai, relire);
+  }, [ouverte, delai, relire]);
   return [etat, relire, relire];
 }
 
@@ -213,7 +213,7 @@ function usePorte(sessionId: string | null): [Porte | null, () => void, () => vo
    Coquille : menu adaptatif (latéral sur grand écran, menu burger sur mobile)
    ========================================================================= */
 
-function Shell({ session, page }: { session: Session; page: Page }) {
+function Shell({ session, page, forte, onPorte }: { session: Session; page: Page; forte: boolean; onPorte: () => void }) {
   const userId = session.user.id;
   const [apps, setApps] = useState<App[]>([]);
   const [appPrefs, setAppPrefs] = useState<AppPref[]>([]);
@@ -270,7 +270,7 @@ function Shell({ session, page }: { session: Session; page: Page }) {
       stop = watchAdmin((w) => w === 'messages' && void count());
     });
     return () => stop();
-  }, [userId]);
+  }, [userId, forte]);
 
   useEffect(() => {
     document.title = page === 'reglages' ? 'Réglages · Nido' : page === 'suggestion' ? 'Suggestion · Nido' : page === 'social' || page === 'groupes' ? 'Social · Nido' : page === 'documents' ? 'Documents · Nido' : page === 'ia' ? 'IA · Nido' : page === 'serveur' ? 'Serveur · Nido' : 'Nido';
@@ -443,10 +443,10 @@ function Shell({ session, page }: { session: Session; page: Page }) {
         )}
         {page === 'documents' && <DocumentsPage userId={userId} />}
         {(page === 'social' || page === 'groupes') && <SocialPage userId={userId} email={session.user.email ?? ''} onglet={socialOngletFromHash()} notifs={notifsSocial} jeux={jeux} />}
-        {page === 'messages' && (isAdmin ? <MessagesPage onUnread={setUnread} /> : <NotAllowed sansCode={adminSansCode} />)}
-        {page === 'admin' && (isAdmin ? <AdminPanel apps={apps} meId={userId} alertesIp={nbAlertesIp} onAlertesVues={alertesVues} /> : <NotAllowed sansCode={adminSansCode} />)}
-        {page === 'serveur' && (adminSansCode && !serveur.donnees ? <NotAllowed sansCode /> : <ServeurPage vue={serveur} />)}
-        {page === 'analytics' && (isAdmin ? <AnalyticsPage apps={apps} /> : <NotAllowed sansCode={adminSansCode} />)}
+        {page === 'messages' && (isAdmin ? <MessagesPage onUnread={setUnread} /> : <NotAllowed sansCode={adminSansCode} onPorte={onPorte} />)}
+        {page === 'admin' && (isAdmin ? <AdminPanel apps={apps} meId={userId} alertesIp={nbAlertesIp} onAlertesVues={alertesVues} /> : <NotAllowed sansCode={adminSansCode} onPorte={onPorte} />)}
+        {page === 'serveur' && (adminSansCode && !serveur.donnees ? <NotAllowed sansCode onPorte={onPorte} /> : <ServeurPage vue={serveur} />)}
+        {page === 'analytics' && (isAdmin ? <AnalyticsPage apps={apps} /> : <NotAllowed sansCode={adminSansCode} onPorte={onPorte} />)}
       </main>
       <IaInvite
         userId={userId}
@@ -1346,13 +1346,29 @@ function SuggestionPage() {
    ========================================================================= */
 
 
-function NotAllowed({ sansCode }: { sansCode?: boolean }) {
+function NotAllowed({ sansCode, onPorte }: { sansCode?: boolean; onPorte?: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
   if (sansCode)
     return (
       <div className="p-page p-narrow">
         <div className="p-empty">
-          L’administration demande la double authentification. Active-la dans <a href="#reglages">Réglages › Compte</a>, puis
-          déconnecte-toi et reconnecte-toi avec ton code.
+          <p>Pour l’administration, Nido redemande Face ID (ou Windows Hello) à chaque fois.</p>
+          <button
+            className="p-btn big"
+            disabled={busy}
+            onClick={() => {
+              setBusy(true);
+              setErr(null);
+              ouvrirAvecCle().then(
+                () => onPorte?.(),
+                (e: Error) => (setErr(e.message), setBusy(false)),
+              );
+            }}
+          >
+            {busy ? 'Vérification…' : 'Confirmer avec Face ID'}
+          </button>
+          {err && <p className="p-error">{err}</p>}
         </div>
       </div>
     );

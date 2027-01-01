@@ -530,7 +530,7 @@
   /* ---------- Porte blindée (voir la migration porte_blindee) ---------- */
   // La porte de Nido s'ouvre avec la clé de l'appareil (Face ID…) sur le portail. Dans une sous-appli,
   // le kit la garde ouverte tant qu'on s'en sert, et renvoie au portail (verrou, puis retour ici)
-  // après le délai sans activité ou 30 s en arrière-plan.
+  // après le délai sans activité ou 30 s en arrière-plan, sauf si l'appareil est de confiance.
   var porte = { delai: 5, derniere: Date.now(), prolongee: 0, cacheeLe: null, finie: false };
 
   function porteRpc(nom) {
@@ -551,8 +551,18 @@
     if (porte.finie) return;
     porte.finie = true;
     var aller = function () { api.login(); };
-    if (fermer) porteRpc('nido_porte_fermer').then(aller, aller);
-    else aller();
+    if (!fermer) return aller();
+    // Verrou d'inactivité : referme la porte « forte ». Un appareil de confiance (7 jours après Face ID)
+    // reste ouvert : on continue ici sans rien demander ; sinon retour au portail.
+    var apres = function () {
+      porteRpc('nido_porte_prolonger').then(function (jusqua) {
+        if (jusqua) {
+          porte.finie = false;
+          porte.derniere = porte.prolongee = Date.now();
+        } else aller();
+      }, aller);
+    };
+    porteRpc('nido_porte_fermer').then(apres, aller);
   }
 
   function prolonger() {

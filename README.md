@@ -67,6 +67,11 @@ ordinateur, bouton ☰ sur téléphone, pastilles rouges quand il y a du nouveau
 **Social**, **Outils** (Documents, IA, Suggestion), **Réglages** et, pour l’admin, **Admin** (Console, Messages, Analytics),
 avec des onglets en haut de page. **Serveur** s’ajoute pour ceux qui y ont accès.
 
+**Porte blindée** : chaque appareil a sa clé (Face ID, Windows Hello), un nouvel appareil se fait accepter depuis le
+téléphone déjà relié, et Nido se verrouille après quelques minutes sans activité. Un appareil de confiance reste ouvert
+7 jours après un Face ID (réglable de 0 à 30 jours dans Réglages › Sécurité) ; l’administration et l’ajout d’un appareil
+redemandent toujours Face ID.
+
 ### Accueil (Mes applis)
 - Applis rangées par **catégorie** (Bricolage, Maison, Loisirs…). Une catégorie vide ne s’affiche pas.
 - Vignettes de **regroupement** : **Atelier** (dIAy + Auto dIAg), **Détente** (Jeux, Parley, Loisirs) et **Cuisine**
@@ -383,7 +388,7 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 
 | Liste | 🔨 En cours | 🚀 Mise en prod | 📋 À faire | ✅ Terminé |
 | --- | :-: | :-: | :-: | :-: |
-| [Portail et Nido Core](docs/taches/portail.md) | · | 1 | 10 | 29 |
+| [Portail et Nido Core](docs/taches/portail.md) | · | 2 | 10 | 29 |
 | [dIAy (menuiserie)](docs/taches/diay.md) | · | 1 | 13 | 20 |
 | [Auto dIAg (auto et moto)](docs/taches/auto-diag.md) | · | · | 2 | 11 |
 | [Parley (anglais)](docs/taches/parley.md) | · | · | 4 | 8 |
@@ -397,7 +402,7 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Nido Drive (les fichiers sur la tour)](docs/taches/drive.md) | · | 1 | 6 | · |
 | [Nido IA (discuter avec des agents qui se relaient)](docs/taches/ia.md) | · | 3 | 5 | · |
 | [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 2 | 8 | 19 |
-| **Total** | **0** | **9** | **85** | **128** |
+| **Total** | **0** | **10** | **85** | **128** |
 
 ### 🔨 En cours
 
@@ -407,6 +412,10 @@ _Rien pour l’instant._
 
 **Portail et Nido Core**
 
+- **Porte : appareil de confiance** (demande de Max, 01/01) : après Face ID, Nido s'ouvre directement sur cet appareil
+  pendant 7 jours (0 à 30, Réglages › Sécurité), sans la fenêtre « Utiliser la clé d'accès ». Admin, réglages de la porte
+  et ajout d'un appareil redemandent Face ID ; bouton « Verrouiller maintenant ». Migration `20270101100000_porte_confiance`
+  à appliquer avant la fusion.
 - **Onglet Serveur** (demande de Max, 23/12) : état et commandes de la tour, vue complète pour l'admin, vue simple pour Léa,
   alerte si la tour s'allume sans demande (PR 68, migration `20261223214903_serveur` appliquée). Reste : lancer sur la tour la
   commande affichée par l'onglet, donner l'accès simple à Léa, essayer l'alerte. Mode d'emploi : `docs/serveur.md`.

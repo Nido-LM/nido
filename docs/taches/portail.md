@@ -8,6 +8,10 @@ _(rien)_
 
 ## Mise en prod
 
+- **Porte : appareil de confiance** (demande de Max, 01/01) : après Face ID, Nido s'ouvre directement sur cet appareil
+  pendant 7 jours (0 à 30, Réglages › Sécurité), sans la fenêtre « Utiliser la clé d'accès ». Admin, réglages de la porte
+  et ajout d'un appareil redemandent Face ID ; bouton « Verrouiller maintenant ». Migration `20270101100000_porte_confiance`
+  à appliquer avant la fusion.
 - **Onglet Serveur** (demande de Max, 23/12) : état et commandes de la tour, vue complète pour l'admin, vue simple pour Léa,
   alerte si la tour s'allume sans demande (PR 68, migration `20261223214903_serveur` appliquée). Reste : lancer sur la tour la
   commande affichée par l'onglet, donner l'accès simple à Léa, essayer l'alerte. Mode d'emploi : `docs/serveur.md`.
