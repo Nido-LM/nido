@@ -1,4 +1,4 @@
-// deno test --allow-env supabase/functions/nido-alertes/
+// deno test supabase/functions/nido-alertes/
 import { type Appareil, b64url } from "../connect-relais/logique.ts";
 import { repondre } from "./alertes.ts";
 import { chiffrer, creerCle, signer } from "./push.ts";
@@ -80,8 +80,9 @@ Deno.test("rythme : calme au repos, et sans insister sur une machine bloquée", 
 });
 
 Deno.test("de bout en bout : la base appelle, hOn répond, les deux téléphones reçoivent, l'ancien est oublié", async () => {
-  Deno.env.set("SUPABASE_URL", "https://base.test");
-  Deno.env.set("SUPABASE_SERVICE_ROLE_KEY", "service");
+  // Sans droit sur les variables du système (comme dans la CI) : on simule celles de Supabase.
+  const env: Record<string, string> = { SUPABASE_URL: "https://base.test", SUPABASE_SERVICE_ROLE_KEY: "service" };
+  Object.defineProperty(Deno, "env", { value: { get: (n: string) => env[n] }, configurable: true });
   const vrai = globalThis.fetch;
   const tel = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]) as CryptoKeyPair;
   const abonne = (user_id: string, n: string) => ({ user_id, endpoint: `https://web.push.apple.com/${n}`, auth: "BTBZMqHH6r4Tts7J_aSIgg", p256dh: "" });
