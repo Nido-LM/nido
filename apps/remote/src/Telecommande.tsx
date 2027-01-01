@@ -239,11 +239,20 @@ function Pad({ envoyer }: { envoyer: Envoyer }) {
 
 /** Nido Box sait se remplacer toute seule : Android vérifie que le fichier vient bien de nous. */
 function MiseAJour({ envoyer }: { envoyer: Envoyer }) {
-  const [partie, setPartie] = useState(false)
+  const [etat, setEtat] = useState<'' | 'partie' | 'ratee'>('')
+  // Ce bouton disparaît dès que la box annonce sa nouvelle version : encore là après deux minutes, ça a coincé.
+  useEffect(() => {
+    if (etat !== 'partie') return
+    const t = setTimeout(() => setEtat('ratee'), 120_000)
+    return () => clearTimeout(t)
+  }, [etat])
   return (
-    <button className="r-doux" disabled={partie} onClick={() => { envoyer({ q: 'majour' }); setPartie(true) }}>
-      {partie ? 'Mise à jour de la box en cours…' : 'Mettre à jour la box'}
-    </button>
+    <>
+      <button className="r-doux" disabled={etat === 'partie'} onClick={() => { envoyer({ q: 'majour' }); setEtat('partie') }}>
+        {etat === 'partie' ? 'Mise à jour de la box en cours…' : 'Mettre à jour la box'}
+      </button>
+      {etat === 'ratee' && <p className="r-erreur" role="alert">La mise à jour n’a pas abouti. Regarde si la télé pose une question, ouvre « Nido Box » sur la Formuler, puis réessaie. Sinon, installe-la par-dessus l’ancienne depuis son navigateur : diay-ten.vercel.app/box</p>}
+    </>
   )
 }
 
