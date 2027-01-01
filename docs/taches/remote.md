@@ -8,7 +8,7 @@ _(rien)_
 
 ## Mise en prod
 
-_(rien)_
+- **Mise à jour de la box qui coince** : après deux minutes, le bouton dit qu’elle n’a pas abouti et quoi faire.
 
 ## À faire
 

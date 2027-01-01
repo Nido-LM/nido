@@ -405,8 +405,8 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Nido Drive (les fichiers sur la tour)](docs/taches/drive.md) | · | 1 | 6 | · |
 | [Nido IA (discuter avec des agents qui se relaient)](docs/taches/ia.md) | · | 3 | 5 | · |
 | [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 2 | 8 | 19 |
-| [Nido Remote](docs/taches/remote.md) | · | · | 4 | 7 |
-| **Total** | **0** | **8** | **87** | **134** |
+| [Nido Remote](docs/taches/remote.md) | · | 1 | 4 | 7 |
+| **Total** | **0** | **9** | **87** | **134** |
 
 ### 🔨 En cours
 
@@ -451,6 +451,10 @@ _Rien pour l’instant._
   dessin animé, quatre classes, quêtes avec boussole, butin, métiers, donjon de quatre salles, seul ou à deux, épouvantail
   d'entraînement, mode tactique en combat, mode admin vérifié par le serveur. Les personnages passent du téléphone au compte
   dès que la migration `20261231160000_jeux_ambrelune` est appliquée.
+
+**Nido Remote**
+
+- **Mise à jour de la box qui coince** : après deux minutes, le bouton dit qu’elle n’a pas abouti et quoi faire.
 
 ### 📋 À faire
 
