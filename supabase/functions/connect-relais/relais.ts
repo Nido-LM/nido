@@ -269,7 +269,7 @@ async function commander(u: string, marque: Marque, id: unknown, brut: unknown) 
     } else if (marque === "daikin") {
       const c = commandeDaikin(a, ordre);
       await avecDaikin(u, JSON.parse(l.secret), c.chemin, c.corps);
-    } else throw new Refus(400, "demande", marque === "box" ? "La box se commande avec sa télécommande." : "Les machines se lancent depuis hOn.");
+    } else if (marque !== "box" || ordre.quoi !== "sources") throw new Refus(400, "demande", marque === "box" ? "La box se commande avec sa télécommande." : "Les machines se lancent depuis hOn.");
   });
   // On n'interroge pas la marque à nouveau (quota) : on note l'effet attendu, la prochaine lecture dira le vrai.
   const appareils = l.appareils.map((x) => (x.id === a.id ? appliquer(x, ordre) : x));
@@ -315,7 +315,9 @@ async function relier(u: string, marque: Marque, d: Record<string, unknown>) {
     } else if (marque === "box") {
       if (!estSecretBox(d.secret)) throw new Refus(400, "demande", "Ce code ne vient pas de l'appli Nido Box. Scanne-le à nouveau.");
       const a: AccesBox = { secret: d.secret };
-      appareils = [await box(a.secret)];
+      // La même box reliée à nouveau garde ses boutons.
+      const neuve = await box(a.secret), avant = (await ligne(u, marque))?.appareils.find((x) => x.id === neuve.id);
+      appareils = [{ ...neuve, sources: avant?.sources }];
       await ranger(u, marque, "ok", a);
     } else {
       // Mot de passe pris tel quel : une espace peut en faire partie.

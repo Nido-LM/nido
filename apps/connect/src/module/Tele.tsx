@@ -2,7 +2,9 @@ import { useEffect, useRef, useState, type KeyboardEvent as Clavier, type Pointe
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { type EtatBox, type EtatTele, type Fiche, type Message, ouvrirBox, pourLaTele, TOUCHES as T, chiffre, ecart, VERSION_BOX } from './box'
 import { type Cote, coteAu, sensDe } from './pad'
-import type { Relais } from './connect'
+import type { Relais, Source } from './connect'
+import { Sources } from './Sources'
+import type { Manette } from './sources'
 
 type Envoyer = (m: Message) => void
 const ETATS: Record<EtatBox, string> = {
@@ -55,7 +57,9 @@ function useEcriture(envoyer: Envoyer, prete: boolean) {
 }
 
 /** La télécommande de la box, en plein écran sur téléphone : l'essentiel d'abord, le reste derrière « Plus d'options ». */
-export function Tele({ nom, client, relais, proprietaire, fermer }: { nom: string; client: SupabaseClient; relais: Relais; proprietaire: string; fermer: () => void }) {
+export function Tele({ nom, client, relais, proprietaire, sources, garder, fermer }: {
+  nom: string; client: SupabaseClient; relais: Relais; proprietaire: string; sources: Source[]; garder: (s: Source[]) => Promise<boolean>; fermer: () => void
+}) {
   const boite = useRef<HTMLDialogElement>(null)
   const lien = useRef<ReturnType<typeof ouvrirBox>>(undefined)
   const [etat, setEtat] = useState<EtatBox>('attente')
@@ -87,6 +91,16 @@ export function Tele({ nom, client, relais, proprietaire, fermer }: { nom: strin
   const direct: Envoyer = (m) => lien.current?.envoyer(m)
   const ecriture = useEcriture(direct, etat === 'prete')
   const tele = mode === 'tele'
+  const etatTele = useRef<EtatTele>(undefined)
+  etatTele.current = fiche?.tele
+  const ouverte = useRef(true)
+  useEffect(() => { ouverte.current = true; return () => { ouverte.current = false } }, [])
+  const manette: Manette = {
+    appuyer: (v) => { const t = pourLaTele({ q: 'touche', v }); if (t) direct(t) },
+    etat: () => etatTele.current,
+    regarder: () => direct({ q: 'salut' }),
+    dormir: (ms) => new Promise((oui, non) => setTimeout(() => (ouverte.current ? oui() : non(new Error(''))), ms)),
+  }
   // La télé ne passe pas par les touches d'Android : il suffit que la box réponde.
   const teleReliee = fiche?.tele === 'ALLUMEE' || fiche?.tele === 'ETEINTE'
   const jointe = etat === 'prete' || etat === 'touches'
@@ -99,6 +113,15 @@ export function Tele({ nom, client, relais, proprietaire, fermer }: { nom: strin
     if (m.q === 'clic' || (m.q === 'touche' && !SANS_BOUGER.includes(m.v))) ecriture.finir()
     direct(m)
   }
+
+  const base = (
+    <div className="nc-quatre">
+      <Touche code={T.retour} nom="Retour" envoyer={envoyer}>Retour</Touche>
+      <Touche code={T.accueil} nom="Accueil" envoyer={envoyer}>Accueil</Touche>
+      <Touche code={T.moinsFort} nom="Moins fort" envoyer={envoyer} repete>Vol −</Touche>
+      <Touche code={T.plusFort} nom="Plus fort" envoyer={envoyer} repete>Vol +</Touche>
+    </div>
+  )
 
   return (
     <dialog ref={boite} className="nc-feuille nc-tele" aria-label={nom} onClose={fermer}
@@ -119,13 +142,9 @@ export function Tele({ nom, client, relais, proprietaire, fermer }: { nom: strin
         </div>
         {fiche && fiche.version >= 2 && fiche.version < VERSION_BOX && <MiseAJour envoyer={direct} />}
         {tele && !teleReliee ? <RelierTele fiche={fiche} jointe={jointe} envoyer={direct} /> : <>
-        {mode === 'souris' ? <Souris envoyer={envoyer} /> : <Pad envoyer={envoyer} />}
-        <div className="nc-quatre">
-          <Touche code={T.retour} nom="Retour" envoyer={envoyer}>Retour</Touche>
-          <Touche code={T.accueil} nom="Accueil" envoyer={envoyer}>Accueil</Touche>
-          <Touche code={T.moinsFort} nom="Moins fort" envoyer={envoyer} repete>Vol −</Touche>
-          <Touche code={T.plusFort} nom="Plus fort" envoyer={envoyer} repete>Vol +</Touche>
-        </div>
+        {tele ? <Sources sources={sources} garder={garder} manette={manette} pad={(appuyer) => <Pad envoyer={(m) => { if (m.q === 'touche') appuyer(m.v) }} />}>
+          <Pad envoyer={envoyer} />{base}
+        </Sources> : <>{mode === 'souris' ? <Souris envoyer={envoyer} /> : <Pad envoyer={envoyer} />}{base}</>}
         <label className="nc-plus">Plus d’options
           <button className="nc-marche" role="switch" aria-checked={options} onClick={() => setOptions(!options)}><i /></button>
         </label>

@@ -40,7 +40,11 @@ export type Appareil = {
   phase?: string | null;
   /** Fin prévue (ISO) : l'appli fait le compte à rebours elle-même. */
   fin?: string | null;
+  /** Box : les sources de la télé qui ont un bouton. */
+  sources?: Source[];
 };
+/** `chemin` : les flèches (h, b, g, d) depuis le coin en haut à gauche du menu Source jusqu'à elle. */
+export type Source = { nom: string; chemin: string };
 
 export type Ordre =
   | { quoi: "allumer"; valeur: boolean }
@@ -48,7 +52,8 @@ export type Ordre =
   | { quoi: "couleur"; teinte: number; saturation: number }
   | { quoi: "blanc"; kelvin: number }
   | { quoi: "mode"; valeur: string }
-  | { quoi: "consigne"; valeur: number };
+  | { quoi: "consigne"; valeur: number }
+  | { quoi: "sources"; sources: Source[] };
 
 /** Erreur montrée à la personne. `code` permet à l'appli de réagir. */
 export class Refus extends Error {
@@ -92,6 +97,10 @@ export function lireOrdre(o: unknown): Ordre {
       if (typeof r.valeur === "string" && /^[a-zA-Z]{1,30}$/.test(r.valeur)) return { quoi: "mode", valeur: r.valeur };
       break;
     case "consigne": return { quoi: "consigne", valeur: nombre(r.valeur, 5, 40) };
+    case "sources": {
+      const s = liste(r.sources).map((x) => ({ nom: texte(x?.nom, 20), chemin: x?.chemin }));
+      if (Array.isArray(r.sources) && s.length <= 12 && s.every((x) => x.nom && typeof x.chemin === "string" && /^[hbgd]{0,40}$/.test(x.chemin))) return { quoi: "sources", sources: s };
+    }
   }
   throw new Refus(400, "demande", "Commande non reconnue.");
 }
@@ -270,6 +279,7 @@ export function appliquer(a: Appareil, o: Ordre): Appareil {
     case "couleur": return { ...a, allume: true, couleur: { kelvin: a.couleur?.kelvin ?? 2700, teinte: o.teinte, saturation: o.saturation } };
     case "blanc": return { ...a, allume: true, couleur: { teinte: 0, saturation: 0, kelvin: o.kelvin } };
     case "mode": return { ...a, mode: o.valeur };
+    case "sources": return { ...a, sources: o.sources };
     case "consigne": {
       const c = a.mode ? a.consignes?.[a.mode] : undefined;
       return c ? { ...a, consignes: { ...a.consignes, [a.mode!]: { ...c, valeur: arrondir(o.valeur, c) } } } : a;

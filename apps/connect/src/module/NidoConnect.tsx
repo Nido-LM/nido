@@ -142,6 +142,7 @@ export function NidoConnect({ client, uid, retour, titre = 'Connect', affichage 
   const appareils = assembler(vues, uid)
   const actifs = appareils.filter(({ a }) => a.allume || a.cycle === 'en_cours').length
   const reliees = vues.some((l) => l.etat === 'ok' || (l.etat === 'a_refaire' && l.proprietaire === uid))
+  const maBox = tele ? appareils.find(({ l, a }) => a.marque === 'box' && l.proprietaire === tele.proprietaire) : undefined
   const prenom = (id: string) => groupes.flatMap((g) => g.membres).find((m) => m.id === id)?.nom ?? 'La personne qui partage'
   const comptesProps = { relais, retour, uid, recevoir, groupes, relireGroupes: lireGroupes, liaisons: miennes }
 
@@ -179,7 +180,8 @@ export function NidoConnect({ client, uid, retour, titre = 'Connect', affichage 
         <div className="nc-cartes">{appareils.map(({ l, a }) => <Carte key={`${a.marque}:${a.id}`} a={a} ordonner={(o) => ordonner(l, a, o)} ouvrir={() => setTele({ nom: a.nom, proprietaire: l.proprietaire })} />)}</div>
       ) : <p className="nc-discret">Aucun appareil trouvé sur tes comptes.</p>}
 
-      {tele && <Tele {...tele} client={client} relais={relais} fermer={() => setTele(null)} />}
+      {tele && <Tele {...tele} client={client} relais={relais} sources={maBox?.a.sources ?? []} fermer={() => setTele(null)}
+        garder={async (s) => !!maBox && ordonner(maBox.l, maBox.a, { quoi: 'sources', sources: s })} />}
       {comptes && <Comptes feuille {...comptesProps} fermer={() => setComptes(false)} retirer={(m) => setVues((v) => v?.filter((x) => x.marque !== m || x.proprietaire !== uid) ?? v)} />}
     </div>
   )

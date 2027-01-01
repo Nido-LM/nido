@@ -92,5 +92,8 @@ Tizen de 2016 et après). Ni compte Samsung, ni passage par internet.
   jeton. Il reste sur la box, et ne part qu’au certificat vu ce jour-là.
 - **Allumer** : `KEY_POWER` allume et éteint, donc on regarde d’abord l’état. En veille légère, la touche suffit. En veille profonde, il
   faut le paquet de réveil (Wake-on-LAN), et que « Allumer avec un mobile » soit activé sur la télé.
+- **Boutons de source** (« PS5 »…, `sources.ts`) : la personne montre une fois la source dans le menu de la télé. Nido retient les flèches depuis
+  le coin en haut à gauche, et les refait. Si l’ordre du menu change (appareil débranché), il faut la montrer à nouveau. Gardés avec
+  la box dans `connect_liaisons.appareils`, donc partagés.
 - **Limites** : depuis 2021, les touches HDMI directes sont ignorées ; « Source » ouvre le menu et le pad y choisit. Écrire sur la télé n’est pas fait.
 - **Essayer sans télé** : `Essais tele <adresse>`, avec une fausse télé qui écoute sur 8001 et 8002.
