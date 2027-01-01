@@ -447,8 +447,8 @@ _Rien pour l’instant._
 **Nido Banque (version de test)**
 
 - **Comptes, soldes et dépenses classées, prêts pour Homy** (demande de Max, 01/01) : catégories corrigeables, soldes, partage chiffré
-  choisi compte par compte, retrait complet, fonction de lecture avec Face ID et guide pour Léa. Avant la fusion : migration
-  `20270101230000_banque_partages`, puis fonction `banque-relais`. Après : renouveler l’autorisation des banques pour les soldes.
+  choisi compte par compte, retrait complet, fonction de lecture avec Face ID et guide pour Léa. Migration appliquée le 01/01 :
+  `20270101221514_banque_partages`. Avant la fusion : fonction `banque-relais`. Après : renouveler l’autorisation des banques pour les soldes.
 
 **Nido Drive (les fichiers sur la tour)**
 
