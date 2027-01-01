@@ -20,7 +20,10 @@ export type Appareil = {
   cycle?: 'pret' | 'en_cours' | 'pause' | 'programme' | 'termine' | 'erreur'
   phase?: string | null
   fin?: string | null
+  sources?: Source[]
 }
+/** Une source de la télé avec son bouton. `chemin` : les flèches (h, b, g, d) depuis le coin en haut à gauche du menu Source. */
+export type Source = { nom: string; chemin: string }
 export type Ordre =
   | { quoi: 'allumer'; valeur: boolean }
   | { quoi: 'luminosite'; valeur: number }
@@ -28,6 +31,7 @@ export type Ordre =
   | { quoi: 'blanc'; kelvin: number }
   | { quoi: 'mode'; valeur: string }
   | { quoi: 'consigne'; valeur: number }
+  | { quoi: 'sources'; sources: Source[] }
 /** `proprietaire` : la personne qui a relié ce compte (soi, ou quelqu'un qui partage ses appareils). */
 export type Liaison = { proprietaire: string; marque: Marque; etat: 'attente' | 'ok' | 'a_refaire'; appareils: Appareil[]; lu_le: string | null }
 
@@ -131,6 +135,7 @@ export function appliquer(a: Appareil, o: Ordre): Appareil {
     case 'couleur': return { ...a, allume: true, couleur: { kelvin: a.couleur?.kelvin ?? 2700, teinte: o.teinte, saturation: o.saturation } }
     case 'blanc': return { ...a, allume: true, couleur: { teinte: 0, saturation: 0, kelvin: o.kelvin } }
     case 'mode': return { ...a, mode: o.valeur }
+    case 'sources': return { ...a, sources: o.sources }
     case 'consigne': {
       const c = a.mode ? a.consignes?.[a.mode] : undefined
       return c ? { ...a, consignes: { ...a.consignes, [a.mode!]: { ...c, valeur: o.valeur } } } : a

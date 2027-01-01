@@ -1,8 +1,9 @@
 // @ts-expect-error : les types de Node ne sont pas installés, seul le test s'en sert.
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { chiffre, chiffrer, dechiffrer, ecart, ouvrirCle, pourLaTele, TOUCHES, VERSION_BOX } from './box'
+import { chiffre, chiffrer, dechiffrer, ecart, type EtatTele, ouvrirCle, pourLaTele, TOUCHES, VERSION_BOX } from './box'
 import { coteAu, sensDe } from './pad'
+import { allerA } from './sources'
 import { direct, placeDe, teinteAu } from './direct'
 import { appliquer, assembler, duree, motsMachine } from './connect'
 
@@ -116,4 +117,19 @@ it('les touches de la télé sont celles que Nido Box accepte, et les versions v
   }
   expect(readFileSync('box/src/fr/nido/box/Veilleur.java', 'utf8')).toContain(`VERSION = ${VERSION_BOX};`)
   expect(readFileSync('box/AndroidManifest.xml', 'utf8')).toContain(`versionCode="${VERSION_BOX}"`)
+})
+
+it('aller à une source : allume la télé si besoin, se cale dans le coin, puis refait le chemin montré', async () => {
+  const essai = async (etat: EtatTele, vraiment = etat) => {
+    const touches: number[] = []
+    let e = etat
+    await allerA({ appuyer: (c) => { touches.push(c); if (c === TOUCHES.marche) e = 'ALLUMEE' }, etat: () => e, regarder: () => { e = vraiment }, dormir: async () => {} }, 'bd')
+    return touches
+  }
+  const { source, haut, gauche, bas, droite, ok, marche } = TOUCHES
+  const chemin = [source, haut, haut, haut, haut, ...Array(6).fill(gauche), bas, droite, ok]
+  expect(await essai('ALLUMEE')).toEqual(chemin)
+  expect(await essai('ETEINTE')).toEqual([marche, ...chemin])
+  // L'écran la croyait éteinte : surtout ne pas l'éteindre.
+  expect(await essai('ETEINTE', 'ALLUMEE')).toEqual(chemin)
 })

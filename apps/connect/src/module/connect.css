@@ -120,6 +120,16 @@
 .nc-pave .nc-discret { pointer-events: none; }
 .nc-relier { display: flex; flex-direction: column; justify-content: center; gap: 14px; min-height: 216px; padding-bottom: 20px; text-align: center; }
 .nc-pied { height: 6px; }
+.nc-sources { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.nc-sources .nc-touche { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+.nc-sources .nc-ajout { background: none; font-weight: 500; color: var(--nc-gris); }
+.nc-modifier { align-self: center; }
+.nc-montrer { text-align: center; line-height: 1.4; }
+.nc-fin button { flex: 1; } .nc-fin { padding-bottom: 20px; }
+.nc-feuille-corps:has(.nc-regler, .nc-fin) :is(.nc-plus, .nc-trio) { display: none; }
+.nc-regler { display: flex; flex-direction: column; gap: 14px; padding-bottom: 20px; }
+.nc-regler label { display: flex; flex-direction: column; gap: 6px; font-weight: 600; font-size: 15px; }
+.nc-regler input { min-height: 50px; border: none; border-radius: 14px; background: var(--nc-creux); padding: 12px 14px; font-size: 17px; }
 .nc-tele .nc-feuille-corps { padding-bottom: 0; gap: 14px; }
 .nc-ecrire { display: flex; gap: 8px; position: sticky; bottom: 0; margin: 0 -20px; padding: 10px 20px 16px; background: var(--a-bg, #f6f6f9); }
 .nc-ecrire input { flex: 1; min-width: 0; min-height: 50px; border: none; border-radius: 14px; background: var(--nc-creux); padding: 12px 14px; font-size: 16px; }
