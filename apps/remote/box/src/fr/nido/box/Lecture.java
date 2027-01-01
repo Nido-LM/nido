@@ -2,6 +2,7 @@ package fr.nido.box;
 
 import android.content.ComponentName;
 import android.content.Context;
+import android.media.AudioManager;
 import android.media.MediaMetadata;
 import android.media.session.MediaController;
 import android.media.session.MediaSessionManager;
@@ -25,7 +26,8 @@ public final class Lecture extends NotificationListenerService {
         if (e.getState() == PlaybackState.STATE_PLAYING) return m;
         if (premiere == null) premiere = m;
       }
-      return premiere;
+      // Du son joue, mais pas celui-là : c'est une appli mise en pause il y a longtemps, pas ce qu'on regarde.
+      return c.getSystemService(AudioManager.class).isMusicActive() ? null : premiere;
     } catch (SecurityException e) {
       return null;
     }
@@ -52,8 +54,8 @@ public final class Lecture extends NotificationListenerService {
     MediaController.TransportControls t = m.getTransportControls();
     long a = m.getPlaybackState().getActions();
     if (quoi.equals("aller") && (a & PlaybackState.ACTION_SEEK_TO) != 0) t.seekTo(Math.max(0, ms));
-    else if (quoi.equals("pause") && (a & (PlaybackState.ACTION_PAUSE | PlaybackState.ACTION_PLAY_PAUSE)) != 0) t.pause();
-    else if (quoi.equals("jouer") && (a & (PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PLAY_PAUSE)) != 0) t.play();
+    else if (quoi.equals("pause")) t.pause(); // certaines applis obéissent sans l'annoncer
+    else if (quoi.equals("jouer")) t.play();
     else return false;
     return true;
   }

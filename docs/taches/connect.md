@@ -8,10 +8,7 @@ _(rien)_
 
 ## Mise en prod
 
-- **Notification « machine terminée », Nido fermé** (demande de Max, 01/01/2027) : lave-linge et sèche-linge, pour lui et pour
-  les personnes avec qui il partage, avec rond rouge sur l’icône de Nido et petit dessin sur la vignette. Ordre : appliquer la migration
-  `20270101180000_alertes_machines`, déployer l’Edge Function `nido-alertes` **sans** vérification de jeton, fusionner. Puis
-  « Me prévenir » dans Connect, sur chaque téléphone. Jamais essayé sur un vrai iPhone.
+_(rien)_
 
 ## À faire
 
@@ -27,3 +24,4 @@ _(rien)_
 - **Cercle de couleurs des lampes** : un bouton « Couleur » ouvre la roue, et la lampe suit le doigt en direct.
 - **Style iPhone** : Connect prend l’air de l’accueil quand le mode iPhone est coché dans les Réglages de Nido.
 - **Télécommande sortie** : elle est devenue une appli à part, Nido Remote.
+- **Notification « machine terminée », Nido fermé** : lave-linge et sèche-linge, pour soi et son groupe, avec rond rouge sur l’icône et petit dessin sur la vignette. Chacun l’active avec « Me prévenir ».

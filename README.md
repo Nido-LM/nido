@@ -403,12 +403,12 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Appli mère (Windows, Mac, Linux)](docs/taches/appli-mere.md) | · | · | 3 | 10 |
 | [Futures applis](docs/taches/futures-applis.md) | · | · | 6 | 1 |
 | [Nido Banque (version de test)](docs/taches/banque.md) | · | · | 6 | 6 |
-| [Nido Connect](docs/taches/connect.md) | · | 1 | 3 | 6 |
+| [Nido Connect](docs/taches/connect.md) | · | · | 3 | 7 |
 | [Nido Drive (les fichiers sur la tour)](docs/taches/drive.md) | · | 1 | 6 | · |
 | [Nido IA (discuter avec des agents qui se relaient)](docs/taches/ia.md) | · | 3 | 5 | · |
 | [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 2 | 8 | 19 |
-| [Nido Remote](docs/taches/remote.md) | · | · | 5 | 9 |
-| **Total** | **0** | **9** | **87** | **136** |
+| [Nido Remote](docs/taches/remote.md) | · | 2 | 5 | 9 |
+| **Total** | **0** | **10** | **87** | **137** |
 
 ### 🔨 En cours
 
@@ -425,13 +425,6 @@ _Rien pour l’instant._
 **dIAy (menuiserie)**
 
 - Mansarde vers l'arrière (pente du mur du fond), crayon sur la vue de face (glisser les étagères, toucher une cote pour la changer), panneau « Arrondis » (portes, tiroirs, côtés, dessus, étagères, arêtes), sections repliables et écran Conception réordonné : PR 60 prête, à fusionner
-
-**Nido Connect**
-
-- **Notification « machine terminée », Nido fermé** (demande de Max, 01/01/2027) : lave-linge et sèche-linge, pour lui et pour
-  les personnes avec qui il partage, avec rond rouge sur l’icône de Nido et petit dessin sur la vignette. Ordre : appliquer la migration
-  `20270101180000_alertes_machines`, déployer l’Edge Function `nido-alertes` **sans** vérification de jeton, fusionner. Puis
-  « Me prévenir » dans Connect, sur chaque téléphone. Jamais essayé sur un vrai iPhone.
 
 **Nido Drive (les fichiers sur la tour)**
 
@@ -460,6 +453,12 @@ _Rien pour l’instant._
   dessin animé, quatre classes, quêtes avec boussole, butin, métiers, donjon de quatre salles, seul ou à deux, épouvantail
   d'entraînement, mode tactique en combat, mode admin vérifié par le serveur. Les personnages passent du téléphone au compte
   dès que la migration `20261231160000_jeux_ambrelune` est appliquée.
+
+**Nido Remote**
+
+- **Télécommande transparente sur la vidéo** : flèches, OK, pause, retour, accueil, qui s’effacent seules. Aussi en plein écran sur iPhone.
+- **Nido Box 5** : version installée, dernière version et bouton de mise à jour sur son écran. Nouvelle façon d’installer, et Android
+  demande l’accord sur la télé si elle échoue. Le fichier est supprimé ensuite.
 
 ### 📋 À faire
 
@@ -660,7 +659,7 @@ _Rien pour l’instant._
 <details>
 <summary><b>Nido Remote</b> · 5</summary>
 
-- **Essais du direct sur la vraie box** : fluidité, son, télé éteinte, iPhone verrouillé, barre de progression avec l’appli de Léa.
+- **Essais du direct sur la vraie box** : télé éteinte, iPhone verrouillé. Image et son confirmés par Max. L’appli de Léa n’obéit pas à la pause d’Android.
 - **Direct hors de la maison** (demande de Max) : trouver l’adresse publique de la box (STUN), et un relais quand la 4G bloque (Cloudflare
   TURN, compte à créer). Aucun port à ouvrir.
 - **Essais sur la vraie télé** : liaison, allumage depuis la veille, boutons de source.

@@ -19,7 +19,7 @@ export type Message =
 export type EtatBox = 'attente' | 'absente' | 'touches' | 'prete'
 
 /** La version de Nido Box livrée avec ce site (Veilleur.VERSION). La première à connaître la télé, et à se mettre à jour seule, est la 2 ; à montrer son écran en direct et à se mettre à jour sans qu’on le lui demande, la 4. */
-export const VERSION_BOX = 4
+export const VERSION_BOX = 5
 export type EtatTele = 'AUCUNE' | 'CHERCHE' | 'INTROUVABLE' | 'ACCORD' | 'REFUSEE' | 'ALLUMEE' | 'ETEINTE'
 /** Ce que la box dit d'elle : sa version, la télé du salon s'il y en a une, et pourquoi sa dernière mise à jour a raté. */
 export type Fiche = { version: number; tele?: EtatTele; maj?: string }

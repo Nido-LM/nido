@@ -22,7 +22,7 @@ import java.util.Base64;
  * contre une seconde environ pour la commande « input » lancée à chaque fois. Il survit à un plantage de l'appli, qui le
  * retrouve sans repasser par le débogage. Il n'écoute que la box elle-même, et seulement qui connaît le jeton de l'appli.
  *
- * Une ligne par ordre : « t 23 » touche · « c 100 200 » clic · « l 100 200 » clic long · « d 100 200 -1 » défiler · « e base64 » écrire · « i fichier » installer · « fin » s'arrêter.
+ * Une ligne par ordre : « t 23 » touche · « c 100 200 » clic · « l 100 200 » clic long · « d 100 200 -1 » défiler · « e base64 » écrire · « i base64 » installer · « fin » s'arrêter.
  */
 public final class Injecteur {
   static final int PORT = 47625;
@@ -65,9 +65,9 @@ public final class Injecteur {
             if (!ecrire(t)) sortie.println("coller " + m[1]);
             break;
           case "i":
-            java.io.File f = new java.io.File(l.trim().substring(2));
+            byte[] apk = Base64.getDecoder().decode(m[1]);
             // À part : pendant qu'Android installe, l'injecteur doit encore pouvoir répondre et s'arrêter.
-            new Thread(() -> { try { installer(f); } catch (Exception e) { sortie.println("installer " + e); } }, "installer").start();
+            new Thread(() -> { try { installer(apk); } catch (Exception e) { sortie.println("installer " + e); } }, "installer").start();
             break;
           case "fin": System.exit(0);
           default:
@@ -78,9 +78,14 @@ public final class Injecteur {
     }
   }
 
-  /** Installe par-dessus l'appli. Le fichier passe par l'entrée : le système n'a pas le droit de le lire lui-même. */
-  private static void installer(java.io.File f) throws Exception {
-    Process p = new ProcessBuilder("pm", "install", "-r", "-S", String.valueOf(f.length())).redirectErrorStream(true).redirectInput(f).start();
+  /**
+   * Installe par-dessus l'appli, comme le fait un ordinateur : d'abord dans le dossier de passage du débogage. Le dossier de l'appli ne
+   * convient pas, toutes les box ne laissent pas le débogage ou le système y lire.
+   */
+  private static void installer(byte[] apk) throws Exception {
+    java.io.File f = new java.io.File("/data/local/tmp/nido-box.apk");
+    java.nio.file.Files.write(f.toPath(), apk);
+    Process p = new ProcessBuilder("pm", "install", "-r", f.getPath()).redirectErrorStream(true).redirectInput(new java.io.File("/dev/null")).start();
     Thread garde = new Thread(() -> { try { if (!p.waitFor(2, java.util.concurrent.TimeUnit.MINUTES)) p.destroyForcibly(); } catch (InterruptedException e) { /* fini */ } });
     garde.setDaemon(true);
     garde.start();

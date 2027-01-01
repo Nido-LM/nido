@@ -13,7 +13,7 @@ La télécommande de la box TV et de la télé est une appli à part : [Nido Rem
 | `supabase/functions/connect-relais` | la seule partie qui parle aux marques |
 | `supabase/migrations/20261229210000_connect.sql` | `connect_liaisons` : quelle marque est reliée, et la dernière lecture |
 | `supabase/migrations/20261229213000_connect_partage.sql` | le partage avec un groupe Nido |
-| `supabase/functions/nido-alertes`, `supabase/migrations/20270101180000_alertes_machines.sql` | « Me prévenir » : la veille des machines et les notifications |
+| `supabase/functions/nido-alertes`, `supabase/migrations/20270101173809_alertes_machines.sql` | « Me prévenir » : la veille des machines et les notifications |
 
 ## Les accès
 
