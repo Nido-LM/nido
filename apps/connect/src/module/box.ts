@@ -9,15 +9,35 @@ export type Message =
   | { q: 'clic'; long?: boolean }
   | { q: 'defiler'; y: number }
   | { q: 'texte'; v: string }
+  | { q: 'tele'; v: string }
+  | { q: 'majour' }
 /** « attente » : pas encore de réponse. « touches » : la box répond, mais Android ne laisse pas encore appuyer. */
 export type EtatBox = 'attente' | 'absente' | 'touches' | 'prete'
+
+/** La version de Nido Box livrée avec ce site (Veilleur.VERSION). La première à connaître la télé, et à se mettre à jour seule, est la 2. */
+export const VERSION_BOX = 2
+export type EtatTele = 'AUCUNE' | 'CHERCHE' | 'INTROUVABLE' | 'ACCORD' | 'REFUSEE' | 'ALLUMEE' | 'ETEINTE'
+/** Ce que la box dit d'elle : sa version, et la télé du salon s'il y en a une. */
+export type Fiche = { version: number; tele?: EtatTele }
 
 /** Touches d'Android. Nido Box refuse celles qui ne sont pas dans sa liste. */
 export const TOUCHES = {
   marche: 26, accueil: 3, retour: 4, menu: 82, haut: 19, bas: 20, gauche: 21, droite: 22, ok: 66, effacer: 67, muet: 164,
-  plusFort: 24, moinsFort: 25, chainePlus: 166, chaineMoins: 167, lecture: 85, reculer: 89, avancer: 90, guide: 172,
+  plusFort: 24, moinsFort: 25, chainePlus: 166, chaineMoins: 167, lecture: 85, reculer: 89, avancer: 90, guide: 172, source: 178,
 } as const
 export const chiffre = (n: number) => 7 + n
+
+const SAMSUNG: Record<number, string> = {
+  [TOUCHES.marche]: 'marche', [TOUCHES.accueil]: 'KEY_HOME', [TOUCHES.retour]: 'KEY_RETURN', [TOUCHES.menu]: 'KEY_MENU', [TOUCHES.source]: 'KEY_SOURCE',
+  [TOUCHES.haut]: 'KEY_UP', [TOUCHES.bas]: 'KEY_DOWN', [TOUCHES.gauche]: 'KEY_LEFT', [TOUCHES.droite]: 'KEY_RIGHT', [TOUCHES.ok]: 'KEY_ENTER',
+  [TOUCHES.muet]: 'KEY_MUTE', [TOUCHES.plusFort]: 'KEY_VOLUP', [TOUCHES.moinsFort]: 'KEY_VOLDOWN', [TOUCHES.chainePlus]: 'KEY_CHUP', [TOUCHES.chaineMoins]: 'KEY_CHDOWN',
+}
+/** La même touche, pour la télé Samsung. Rien si elle n'existe pas chez elle. */
+export function pourLaTele(m: Message): Message | null {
+  if (m.q !== 'touche') return null
+  const v = m.v >= 7 && m.v <= 16 ? `KEY_${m.v - 7}` : SAMSUNG[m.v]
+  return v ? { q: 'tele', v } : null
+}
 
 const lettres = (t: string) => Array.from(new Intl.Segmenter('fr').segment(t.normalize('NFC')), (l) => l.segment)
 /** Ce qu'il faut effacer puis taper pour passer d'un texte à l'autre : la correction automatique remplace un mot entier. */
@@ -49,7 +69,7 @@ export async function dechiffrer({ seance, cle }: Cle, d: string): Promise<Recor
 }
 
 /** Une télécommande ouverte. Se reconnecte et renouvelle sa séance toute seule, jusqu'à `fermer`. */
-export function ouvrirBox(client: SupabaseClient, demander: () => Promise<Seance>, dire: (e: EtatBox, souci?: string) => void) {
+export function ouvrirBox(client: SupabaseClient, demander: () => Promise<Seance>, dire: (e: EtatBox, souci?: string, fiche?: Fiche) => void) {
   let canal: RealtimeChannel | null = null
   let cle: Cle | null = null
   let fin = 0
@@ -91,7 +111,7 @@ export function ouvrirBox(client: SupabaseClient, demander: () => Promise<Seance
             const r = await dechiffrer(cle, String(payload.d)).catch(() => null)
             if (!r || fini) return
             muets = 0
-            dire(r.touches === 'PRET' ? 'prete' : 'touches')
+            dire(r.touches === 'PRET' ? 'prete' : 'touches', undefined, { version: Number(r.version) || 1, tele: (r.tele as { etat?: EtatTele } | undefined)?.etat })
           })
           .subscribe((etat) => {
             joint = etat === 'SUBSCRIBED'

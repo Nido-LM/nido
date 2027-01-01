@@ -255,6 +255,7 @@ Détail : [Nido Courses](apps/courses/README.md).
 - **Une carte par appareil**, sans serveur à la maison : lampes LIFX (marche, intensité, couleur), clims Daikin
   (marche, mode, température), lave-linge et sèche-linge Candy (phase et temps restant).
 - **Télécommande de la box TV** (Formuler) : touches, souris et texte écrit en direct, depuis n’importe où. Une mini-appli s’installe sur la box.
+- **Télé Samsung** : allumer, éteindre, volume, source et menus, depuis la même télécommande. La box lui parle par le Wi-Fi.
 - **Chaque compte se relie une fois.** Les accès restent dans le coffre-fort du serveur.
 - **À deux** : un interrupteur partage ses appareils avec son groupe Nido, qui les voit et les commande sans avoir les codes.
 - **Fait pour rejoindre Homy** un jour, si Léa le veut : tout tient dans un dossier autonome.
@@ -393,11 +394,11 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Appli mère (Windows, Mac, Linux)](docs/taches/appli-mere.md) | · | · | 3 | 10 |
 | [Futures applis](docs/taches/futures-applis.md) | · | · | 6 | 1 |
 | [Nido Banque (version de test)](docs/taches/banque.md) | · | · | 6 | 6 |
-| [Nido Connect](docs/taches/connect.md) | · | 1 | 6 | 7 |
+| [Nido Connect](docs/taches/connect.md) | · | 1 | 6 | 8 |
 | [Nido Drive (les fichiers sur la tour)](docs/taches/drive.md) | · | 1 | 6 | · |
 | [Nido IA (discuter avec des agents qui se relaient)](docs/taches/ia.md) | · | 3 | 5 | · |
 | [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 2 | 8 | 19 |
-| **Total** | **0** | **9** | **85** | **128** |
+| **Total** | **0** | **9** | **85** | **129** |
 
 ### 🔨 En cours
 
@@ -417,7 +418,7 @@ _Rien pour l’instant._
 
 **Nido Connect**
 
-- **Pad de la télécommande** : les bords font les flèches, le milieu valide, un balayage déplace. La page derrière reste figée.
+- **Télé Samsung** : un onglet « Télé » dans la télécommande, par l’appli de la box. Et un bouton pour mettre la box à jour à distance.
 
 **Nido Drive (les fichiers sur la tour)**
 

@@ -56,6 +56,8 @@ Supabase Realtime, et le téléphone y envoie ses ordres. Aucun port n’est ouv
   `module/box.ts`) ; la box n’accepte qu’une liste fermée de touches. « Changer le code », sur la box, coupe tous les accès.
 - **Toujours active** : service permanent, relancé au démarrage de la box, après un plantage (quelques secondes) et vérifié toutes
   les dix minutes. Environ 10 Mo de mémoire.
+- **Se mettre à jour** : quand le site livre une version plus récente (`VERSION_BOX`, `Veilleur.VERSION`, `versionCode`), la télécommande montre
+  un bouton. La box prend alors le fichier sur le site et l’installe ; Android refuse ce qui n’est pas signé avec la même clé.
 - **Limites** : le débogage de la box doit rester activé, donc un autre appareil du Wi-Fi peut demander à s’y connecter ; il
   faut alors refuser à l’écran. Si la box coupe le réseau en veille, Nido ne peut pas la réveiller. Certains Android 11 oublient
   l’autorisation à chaque redémarrage : la box la redemande alors une fois.
@@ -80,3 +82,15 @@ La table, le relais et Vault ne bougent pas : les comptes déjà reliés restent
 
 `npm install` puis `npm run dev`. Tests : `npm test` ici, `deno test --no-check supabase/functions/connect-relais/` à la racine.
 Le relais n’accepte que `https://diay-ten.vercel.app` : en local, la page s’affiche mais ne commande rien.
+
+## La télé Samsung
+
+L’onglet « Télé » de la télécommande passe par Nido Box, qui parle à la télé sur le Wi-Fi de la maison (`box/…/Tele.java`, modèles
+Tizen de 2016 et après). Ni compte Samsung, ni passage par internet.
+
+- **Relier** : la box essaie les adresses de son réseau (port 8001), puis la télé demande à l’écran d’autoriser « Nido » et donne un
+  jeton. Il reste sur la box, et ne part qu’au certificat vu ce jour-là.
+- **Allumer** : `KEY_POWER` allume et éteint, donc on regarde d’abord l’état. En veille légère, la touche suffit. En veille profonde, il
+  faut le paquet de réveil (Wake-on-LAN), et que « Allumer avec un mobile » soit activé sur la télé.
+- **Limites** : depuis 2021, les touches HDMI directes sont ignorées ; « Source » ouvre le menu et le pad y choisit. Écrire sur la télé n’est pas fait.
+- **Essayer sans télé** : `Essais tele <adresse>`, avec une fausse télé qui écoute sur 8001 et 8002.
