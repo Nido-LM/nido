@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { IconCheck, IconChevronLeft, IconChevronRight, IconSettings } from '@tabler/icons-react'
+import { CaretLeftIcon, CaretRightIcon, CheckIcon, GearSixIcon } from '@phosphor-icons/react'
 import { Icone } from '../icones'
 import { budgetMensuel, dansPortee, depenseCategorie, depensesParTheme, euros, mois as moisCourant, moisDe, partsDuMois, prelevee, resume, type Depense, type Reel } from '../lib/budget'
 import { ajouterCategories, CATEGORIES_PERSO } from '../lib/donnees'
@@ -44,7 +44,7 @@ export function Accueil({ annuel, vue = 'mois', an, ...ctx }: Ctx & { vue?: 'moi
             <button key={m.user_id} className="pill" aria-pressed={portee === m.user_id} onClick={() => setPortee(m.user_id)}>{m.nom}</button>
           ))}
         </div>
-        <button className="retour" aria-label="Réglages du budget" onClick={() => aller({ nom: 'reglages' })}><IconSettings size={18} /></button>
+        <button className="retour" aria-label="Réglages du budget" onClick={() => aller({ nom: 'reglages' })}><GearSixIcon weight="fill" size={18} /></button>
       </div>
 
       <div className="ligne vues">
@@ -79,8 +79,8 @@ export function Accueil({ annuel, vue = 'mois', an, ...ctx }: Ctx & { vue?: 'moi
           <div className="ligne">
             <span className="etiquette-vedette">{r.reste < 0 ? 'Dépassé de' : 'Il reste'}, {nomMois(mois).toLowerCase()}</span>
             <span style={{ display: 'flex', gap: 4 }}>
-              <button className="retour" aria-label="Mois précédent" onClick={() => setMois(mois - 1)}><IconChevronLeft size={18} /></button>
-              {mois < courant && <button className="retour" aria-label="Mois suivant" onClick={() => setMois(mois + 1)}><IconChevronRight size={18} /></button>}
+              <button className="retour" aria-label="Mois précédent" onClick={() => setMois(mois - 1)}><CaretLeftIcon weight="bold" size={18} /></button>
+              {mois < courant && <button className="retour" aria-label="Mois suivant" onClick={() => setMois(mois + 1)}><CaretRightIcon weight="bold" size={18} /></button>}
             </span>
           </div>
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
@@ -106,12 +106,12 @@ export function Accueil({ annuel, vue = 'mois', an, ...ctx }: Ctx & { vue?: 'moi
                     return (
                       <button key={c.id} className="item suivi" onClick={() => aller({ nom: 'categorie', id: c.id })}>
                         <span className="ligne">
-                          <span className={`av c-${c.couleur}`}><Icone nom={c.icone} size={15} /></span>
+                          <span className={`av c-${c.couleur}`}><Icone nom={c.icone} size={20} /></span>
                           <span className="nom">{c.nom}</span>
                           <span className="droite muted">
                             <span style={{ color: 'var(--h-ink)' }}>{euros(d)}</span>{c.montant > 0 && ` / ${euros(c.montant)}`}
                           </span>
-                          <IconChevronRight size={16} className="chevron" aria-hidden />
+                          <CaretRightIcon weight="bold" size={16} className="chevron" aria-hidden />
                         </span>
                         {c.montant > 0 && <span className={`barre c-${c.couleur}${reste < 0 ? ' depasse' : ''}`}><i style={{ width: `${Math.min(100, (d / c.montant) * 100)}%` }} /></span>}
                         <small className="muted" style={reste < 0 ? { color: 'var(--h-danger)' } : undefined}>
@@ -126,25 +126,25 @@ export function Accueil({ annuel, vue = 'mois', an, ...ctx }: Ctx & { vue?: 'moi
 
             {fixes.length > 0 && (
               <Repli className="repli">
-                <TitreRepli className="h2"><span>Charges fixes</span><span className="total">{euros(fixes.reduce((t, c) => t + budgetMensuel(c), 0))}{!ordi && <IconChevronRight size={18} className="chevron" aria-hidden />}</span></TitreRepli>
+                <TitreRepli className="h2"><span>Charges fixes</span><span className="total">{euros(fixes.reduce((t, c) => t + budgetMensuel(c), 0))}{!ordi && <CaretRightIcon weight="bold" size={18} className="chevron" aria-hidden />}</span></TitreRepli>
                 <div className="liste groupe">
                   {fixes.map((c) => {
                     const ok = prelevee(c, mois, auj)
                     const vrai = etat.reels.find((x) => x.categorie_id === c.id && moisDe(x.mois) === mois)
                     return (
                       <button key={c.id} className="item" onClick={() => aller({ nom: 'reels', id: c.id, an: Math.floor(mois / 12) })}>
-                        <span className={`av c-${c.couleur}`}><Icone nom={c.icone} size={15} /></span>
+                        <span className={`av c-${c.couleur}`}><Icone nom={c.icone} size={20} /></span>
                         <span className="nom">{c.nom}<br />
                           <span className="sous">
                             {c.periodicite === 'annuel' ? 'Un douzième de la somme annuelle'
                               : c.periodicite === 'trimestriel' ? 'Un tiers de la somme des 3 mois'
                               : c.jour ? `${ok && c.montant > 0 ? 'Prélevé' : 'Prélèvement'} le ${c.jour}` : 'Chaque mois'}
-                            {ok && c.montant > 0 && c.periodicite === 'mensuel' && <IconCheck size={13} aria-hidden style={{ verticalAlign: -2, marginLeft: 4 }} />}
+                            {ok && c.montant > 0 && c.periodicite === 'mensuel' && <CheckIcon weight="bold" size={13} aria-hidden style={{ verticalAlign: -2, marginLeft: 4 }} />}
                             {c.parts && <><br />{quiPaye(etat, c.parts)}</>}
                           </span>
                         </span>
                         <span className={c.montant || vrai ? 'droite' : 'droite muted'}>{vrai ? euros(vrai.montant) : c.montant ? euros(budgetMensuel(c)) : 'À définir'}</span>
-                        <IconChevronRight size={16} className="chevron" aria-hidden />
+                        <CaretRightIcon weight="bold" size={16} className="chevron" aria-hidden />
                       </button>
                     )
                   })}

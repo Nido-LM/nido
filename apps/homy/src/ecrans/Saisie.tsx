@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { IconX } from '@tabler/icons-react'
+import { XIcon } from '@phosphor-icons/react'
 import { dansPortee, lireMontant, type Depense, type Portee } from '../lib/budget'
 import { enregistrerDepense, supprimerDepense } from '../lib/donnees'
 import { type Ctx } from '../contexte'
@@ -54,7 +54,7 @@ export function Saisie({ etat, moi, portee: porteeAccueil, aller, recharger, cat
     <main className="page etroite">
       <div className="ligne">
         <span className="muted">{depense ? 'Modifier la dépense' : 'Nouvelle dépense'}</span>
-        <button className="retour" aria-label="Fermer" onClick={retour}><IconX size={18} /></button>
+        <button className="retour" aria-label="Fermer" onClick={retour}><XIcon weight="bold" size={18} /></button>
       </div>
 
       <label>

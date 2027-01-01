@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { IconArrowLeft, IconChevronRight, IconCalendarCheck, IconPlus } from '@tabler/icons-react'
+import { ArrowLeftIcon, CalendarCheckIcon, CaretRightIcon, PlusIcon } from '@phosphor-icons/react'
 import { anneeAPreparer, budgetMensuel, dansPortee, debut, euros, lireMontant, pourAnnee, reelMoyen, type Budget, type Categorie, type Depense, type Genre, type Periodicite, type Portee, type Reel } from '../lib/budget'
 import { ajouterCategories, chargerAnnee, enregistrerBudgets, enregistrerCategorie, supprimerCategorie, type Etat, type NouvelleCategorie } from '../lib/donnees'
 import { Icone } from '../icones'
@@ -20,9 +20,9 @@ export function RappelRevision({ etat, aller }: { etat: Etat; aller(e: Ecran): v
   return (
     <div className="liste groupe">
       <button className="item" onClick={() => aller({ nom: 'revision', an })}>
-        <span className="rond"><IconCalendarCheck size={16} /></span>
+        <span className="rond"><CalendarCheckIcon weight="fill" size={16} /></span>
         <span className="nom">Préparer les budgets de {an}<br /><span className="sous">Une estimation, à partir de {an - 1}</span></span>
-        <IconChevronRight size={18} className="chevron" aria-hidden />
+        <CaretRightIcon weight="bold" size={18} className="chevron" aria-hidden />
       </button>
     </div>
   )
@@ -93,7 +93,7 @@ export function Revision({ etat, aller, recharger, an, donnees }: Ctx & { an: nu
   return (
     <main className="page etroite">
       <div className="ligne">
-        <button className="retour" aria-label="Retour au budget" onClick={() => aller({ nom: 'budget' })}><IconArrowLeft size={18} /></button>
+        <button className="retour" aria-label="Retour au budget" onClick={() => aller({ nom: 'budget' })}><ArrowLeftIcon weight="bold" size={18} /></button>
         <span className="muted">Budget</span>
         <span style={{ width: 40 }} />
       </div>
@@ -115,14 +115,14 @@ export function Revision({ etat, aller, recharger, an, donnees }: Ctx & { an: nu
                 const nouveau = debut(c) === an
                 if (retires.has(c.id)) return (
                   <div key={c.id} className="item retire">
-                    <span className="av"><Icone nom={c.icone} size={15} /></span>
+                    <span className="av"><Icone nom={c.icone} size={20} /></span>
                     <span className="nom"><s>{c.nom}</s><br /><span className="sous">Supprimé en {an}{!nouveau && `, gardé dans ${an - 1}`}</span></span>
                     <button className="lien" aria-label={`Remettre ${c.nom}`} onClick={() => basculer(c.id)}>Remettre</button>
                   </div>
                 )
                 return (
                   <div key={c.id} className="item">
-                    <span className="av"><Icone nom={c.icone} size={15} /></span>
+                    <span className="av"><Icone nom={c.icone} size={20} /></span>
                     <span className="nom">{c.nom}<br />
                       <span className="sous">{nouveau ? `Nouveau en ${an}, ${unite(c)}` : c.montant ? `${an - 1} : ${euros(c.montant)} ${unite(c)}` : 'Pas de montant'}</span>
                       <span className="actions-ligne">
@@ -158,7 +158,7 @@ export function Revision({ etat, aller, recharger, an, donnees }: Ctx & { an: nu
                 </div>
               ))}
               <button className="item" onClick={() => setAjouts([...ajouts, { cle: crypto.randomUUID(), portee: s.portee, nom: '', montant: '', type: 'fixe-mensuel', theme: 'autres' }])}>
-                <span className="rond"><IconPlus size={16} /></span><span className="nom">Ajouter un frais</span>
+                <span className="rond"><PlusIcon weight="bold" size={16} /></span><span className="nom">Ajouter un frais</span>
               </button>
             </div>
             <div className="ligne" style={{ padding: '0 4px' }}>

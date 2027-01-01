@@ -1,4 +1,4 @@
-import { IconArrowLeft, IconPencil, IconPlus } from '@tabler/icons-react'
+import { ArrowLeftIcon, PencilSimpleIcon, PlusIcon } from '@phosphor-icons/react'
 import { depenseCategorie, euros, moisDe } from '../lib/budget'
 import { dateCourte, nomMembre, nomMois, teinteMembre, type Ctx } from '../contexte'
 
@@ -16,9 +16,9 @@ export function Categorie({ etat, mois, aller, id }: Ctx & { id: string }) {
     <div className={`plein c-${c.couleur}`}>
       <main className="page etroite">
         <div className="ligne">
-          <button className="retour" aria-label="Retour" onClick={() => aller({ nom: 'budget' })}><IconArrowLeft size={18} /></button>
+          <button className="retour" aria-label="Retour" onClick={() => aller({ nom: 'budget' })}><ArrowLeftIcon weight="bold" size={18} /></button>
           <span className="muted">{quoi} en {nomMois(mois).toLowerCase()}</span>
-          <button className="retour" aria-label="Modifier la catégorie" onClick={() => aller({ nom: 'editer', id: c.id, portee: c.personne ?? 'commun' })}><IconPencil size={18} /></button>
+          <button className="retour" aria-label="Modifier la catégorie" onClick={() => aller({ nom: 'editer', id: c.id, portee: c.personne ?? 'commun' })}><PencilSimpleIcon weight="fill" size={18} /></button>
         </div>
         <h1 className="titre" style={{ marginTop: 10 }}>{c.nom}</h1>
         <div className="gros" style={{ fontSize: 'clamp(52px, 15vw, 72px)' }}>{euros(d)}</div>
@@ -40,7 +40,7 @@ export function Categorie({ etat, mois, aller, id }: Ctx & { id: string }) {
             ))}
             {lignes.length === 0 && <p className="muted">Aucune dépense ce mois-ci.</p>}
             <button className="item" onClick={() => aller({ nom: 'saisie', categorie: c.id })}>
-              <span className="rond"><IconPlus size={16} /></span><span>Ajouter une dépense</span>
+              <span className="rond"><PlusIcon weight="bold" size={16} /></span><span>Ajouter une dépense</span>
             </button>
           </div>
           <p className="muted" style={{ textAlign: 'center' }}>

@@ -1,14 +1,11 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { IconChevronRight } from '@tabler/icons-react'
+import { CaretRightIcon } from '@phosphor-icons/react'
 import { annee, anneeAPreparer, anneesConnues, arrondi, dansPortee, euros, mois as moisDe, moisDe as moisLe, partsAnnee, prevuAnnuel, vueAnnee, type Categorie, type Depense, type ParTheme, type Portee, type Reel } from '../lib/budget'
 import { chargerAnnee, type Etat } from '../lib/donnees'
-import { theme } from '../themes'
+import { couleurTheme, parOrdre, theme } from '../themes'
 import { NOMS_MOIS, nomMembre, quiPaye, unite, type Ecran } from '../contexte'
 import { Icone } from '../icones'
 import { Montant } from '../Montant'
-
-// Nuances de vert, de la plus foncée (plus grosse part) à la plus claire.
-export const vert = (i: number) => `var(--vert-${(i % 7) + 1})`
 
 export type Annuel = { depenses: Depense[]; reels: Reel[] }
 
@@ -39,13 +36,13 @@ export function Camembert({ parts, total, centre, choisi = null, survoler = () =
   const p = parts.find((x) => x.theme === choisi)
   return (
     <svg viewBox="0 0 42 42" className="camembert" onMouseLeave={() => survoler(null)} role="img" aria-label={`Répartition de ${euros(total)} par thème`}>
-      {parts.map((p, i) => {
+      {parts.map((p) => {
         const part = (p.valeur / total) * 100
         // Un petit espace entre les parts ; circonférence de 100 grâce au rayon 15,915.
         const trait = Math.max(part - 0.6, 0.1)
         const el = (
           <circle key={p.theme} cx="21" cy="21" r="15.915" fill="none" className={`part${p.theme === choisi ? ' choisie' : ''}`}
-            stroke={vert(i)} strokeWidth="7" strokeDasharray={`${trait} ${100 - trait}`} strokeDashoffset={25 - debut}
+            stroke={couleurTheme(p.theme)} strokeWidth="7" strokeDasharray={`${trait} ${100 - trait}`} strokeDashoffset={25 - debut}
             onMouseEnter={() => survoler(p.theme)} onClick={() => survoler(p.theme === choisi ? null : p.theme)} />
         )
         debut += part
@@ -75,13 +72,13 @@ function Depliable({ pastille, nom, sous, valeur, note, detail, ...survol }: {
           {sous && <><br /><span className="sous">{sous}</span></>}
         </span>
         <span className="droite">{euros(valeur)}<br /><span className="sous">{note}</span></span>
-        <IconChevronRight size={16} className="chevron" aria-hidden />
+        <CaretRightIcon weight="bold" size={16} className="chevron" aria-hidden />
       </button>
       {ouvert && (
         <div className="detail">
           {detail.map((d) => (
             <div key={d.c.id}>
-              <Icone nom={d.c.icone} size={15} />
+              <Icone nom={d.c.icone} size={18} />
               <span className="nom">{d.c.nom}{d.sous && <><br /><span className="sous">{d.sous}</span></>}</span>
               <b>{euros(d.valeur)}</b>
             </div>
@@ -104,9 +101,9 @@ export function Repartition({ titre, parts, total, centre }: { titre: string; to
         <Camembert parts={parts} total={total} centre={centre} choisi={choisi} survoler={setChoisi} />
       </div>
       <div className="liste groupe">
-        {parts.map((t, i) => (
+        {parts.map((t) => (
           <Depliable key={t.theme} className={choisi === t.theme ? 'survol' : ''} onMouseEnter={() => setChoisi(t.theme)} onMouseLeave={() => setChoisi(null)}
-            pastille={<span className="av pastille" style={{ background: vert(i) }} />} nom={theme(t.theme).nom} sous={t.sous}
+            pastille={<span className="av pastille" style={{ background: couleurTheme(t.theme) }} />} nom={theme(t.theme).nom} sous={t.sous}
             valeur={t.valeur} note={`${Math.round((t.valeur / total) * 100)} %`} detail={t.detail} />
         ))}
       </div>
@@ -117,7 +114,7 @@ export function Repartition({ titre, parts, total, centre }: { titre: string; to
 export const RepartitionMois = ({ themes, titre }: { themes: ParTheme[]; titre: string }) => {
   const total = arrondi(themes.reduce((s, t) => s + t.reel, 0))
   return <Repartition titre={titre} total={total} centre={{ valeur: total, texte: 'au total' }}
-    parts={themes.map((t) => ({ theme: t.theme, valeur: t.reel, detail: t.lignes.map((l) => ({ c: l.c, valeur: l.reel })).sort((a, b) => b.valeur - a.valeur) }))} />
+    parts={parOrdre(themes).map((t) => ({ theme: t.theme, valeur: t.reel, detail: t.lignes.map((l) => ({ c: l.c, valeur: l.reel })).sort((a, b) => b.valeur - a.valeur) }))} />
 }
 
 const ecartAvec = (n: number, an: number) => (n === 0 ? `Comme en ${an}` : `${euros(Math.abs(n))} de ${n > 0 ? 'plus' : 'moins'} qu'en ${an}`)
@@ -151,7 +148,7 @@ export function SectionAnnee({ etat, portee, an, donnees }: { etat: Etat; portee
   const aVenir = an > auj.getFullYear()
   const a = calculAnnee(etat, annuel, portee, an)
   const avant = calculAnnee(etat, { depenses: [], reels: [] }, portee, an - 1)
-  const themes = a.themes.filter((t) => t.prevu > 0)
+  const themes = parOrdre(a.themes.filter((t) => t.prevu > 0))
   const max = Math.max(a.lisse, ...a.mensuel.map((x) => x.reel), 1)
   const ecart = a.reelADate - a.prevuADate
   const membres = portee === 'commun' && etat.membres.length > 1 ? partsAnnee(themes, etat.membres.map((m) => m.user_id)) : []
@@ -222,7 +219,7 @@ export function SectionAnnee({ etat, portee, an, donnees }: { etat: Etat; portee
           <div className="liste groupe">
             {cagnottes.map((c) => (
               <div key={c.id} className="item">
-                <span className="av"><Icone nom={c.icone} size={15} /></span>
+                <span className="av"><Icone nom={c.icone} size={20} /></span>
                 <span className="nom">{c.nom}{c.montant > 0 && <><br /><span className="sous">Objectif {euros(c.montant)}</span></>}</span>
                 <span className="droite">{euros(annuel.depenses.filter((d) => d.categorie_id === c.id && Math.floor(moisLe(d.le) / 12) === an).reduce((s, d) => s + d.montant, 0))}</span>
               </div>

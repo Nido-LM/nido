@@ -7,7 +7,9 @@
   --barre: linear-gradient(90deg, #657b27, #abc365); --hachure: #d3d7c6; --hachure-fond: #f3f4ec;
   --verre-voile: rgba(18, 22, 13, 0.06); --verre-danger: #ffc2b8;
   --feuillage: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 340 190%22 preserveAspectRatio=%22none%22%3E%3Cfilter id=%22b%22 x=%22-60%25%22 y=%22-60%25%22 width=%22220%25%22 height=%22220%25%22%3E%3CfeGaussianBlur stdDeviation=%2220%22/%3E%3C/filter%3E%3Crect width=%22340%22 height=%22190%22 fill=%22%234d6232%22/%3E%3Cg filter=%22url(%23b)%22%3E%3Cellipse cx=%22290%22 cy=%2220%22 rx=%2280%22 ry=%2240%22 fill=%22%23a9b78c%22/%3E%3Cellipse cx=%22225%22 cy=%2290%22 rx=%2250%22 ry=%2246%22 fill=%22%2375803a%22/%3E%3Cellipse cx=%22320%22 cy=%22150%22 rx=%2250%22 ry=%2240%22 fill=%22%236b8550%22/%3E%3Cellipse cx=%2220%22 cy=%2295%22 rx=%2240%22 ry=%2230%22 fill=%22%2362773f%22/%3E%3Cellipse cx=%2260%22 cy=%22180%22 rx=%22130%22 ry=%2234%22 fill=%22%232d3f1c%22/%3E%3C/g%3E%3C/svg%3E");
-  --vert-1: #1c3306; --vert-2: #657b27; --vert-3: #9cb45a; --vert-4: #c3d99a; --vert-5: #94699f; --vert-6: #c995d6; --vert-7: #efcbdc;
+  --baton: #657b27;
+  --t-logement: #1c3306; --t-alimentation: #657b27; --t-animaux: #9cb45a; --t-energie: #c3d99a; --t-banque: #56264f;
+  --t-abonnements: #94699f; --t-loisirs: #c995d6; --t-transport: #efcbdc; --t-epargne: #c9ab7c; --t-autres: #cfd0c8;
   --peche: #f3d9b8; --peche-ink: #4a2808; --menthe: #c0e2dc; --menthe-ink: #08332f;
   --glacier: #c8dfee; --glacier-ink: #0f2f45; --lilas: #ead0f0; --lilas-ink: #4a2a52;
   --rose: #efcbd6; --rose-ink: #4a1228; --sable: #ddd0c4; --sable-ink: #33261a;
@@ -21,7 +23,9 @@
   --menu-fond: #1b2a0c;
   --barre: linear-gradient(90deg, #8ca34c, #c3d99a); --hachure: #4a5240; --hachure-fond: #2a3122;
   --verre-voile: rgba(18, 22, 13, 0.3);
-  --vert-1: #e3eecb; --vert-2: #b9cd84; --vert-3: #8ca34c; --vert-4: #657b27; --vert-5: #efcbdc; --vert-6: #d3a0e0; --vert-7: #a474b2;
+  --baton: #b9cd84;
+  --t-logement: #e3eecb; --t-alimentation: #b9cd84; --t-animaux: #8ca34c; --t-energie: #657b27; --t-banque: #efcbdc;
+  --t-abonnements: #d3a0e0; --t-loisirs: #a474b2; --t-transport: #94547f; --t-epargne: #c9ab7c; --t-autres: #80857a;
   --peche: #5e3610; --peche-ink: #f3d9b8; --menthe: #154a44; --menthe-ink: #c0e2dc;
   --glacier: #1b435f; --glacier-ink: #c8dfee; --lilas: #4a2a52; --lilas-ink: #ead0f0;
   --rose: #632038; --rose-ink: #efcbd6; --sable: #4b3a2c; --sable-ink: #ddd0c4;
@@ -228,7 +232,7 @@ button { cursor: pointer; }
 .sous { font-weight: 400; }
 
 .bilan { background: var(--h-surface); border-radius: 24px; }
-.graphe .baton { background: var(--vert-2); border-radius: 10px; }
+.graphe .baton { background: var(--baton); border-radius: 10px; }
 .graphe .baton.depasse { background: var(--h-danger); }
 
 .camembert { width: min(240px, 66vw); }

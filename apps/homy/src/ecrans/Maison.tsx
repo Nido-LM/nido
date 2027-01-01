@@ -1,11 +1,11 @@
-import { IconArrowRight, IconChevronRight, IconWallet } from '@tabler/icons-react'
+import { ArrowRightIcon, CaretRightIcon, WalletIcon } from '@phosphor-icons/react'
 import { budgetMensuel, dansPortee, depenseCategorie, euros, mois as moisDe, partsDuMois, prochainsPrelevements, resume, type Categorie } from '../lib/budget'
 import { nomMembre, nomMois, type Ctx } from '../contexte'
 import { BIENTOT, BoutonAjouter, useOrdi } from '../cadre'
 import { Icone } from '../icones'
 import { Montant } from '../Montant'
-import { theme } from '../themes'
-import { calculAnnee, Camembert, useAnnuel, vert, type Annuel } from './Annee'
+import { couleurTheme, parOrdre, theme } from '../themes'
+import { calculAnnee, Camembert, useAnnuel, type Annuel } from './Annee'
 import { RappelRevision } from './Revision'
 
 type Props = Ctx & { annuel?: Annuel }
@@ -53,9 +53,9 @@ function AccueilTelephone(ctx: Props) {
       <section className="pile">
         <h2 className="h2">La maison</h2>
         <div className="raccourcis">
-          <button onClick={() => aller({ nom: 'budget' })}><span className="vert"><IconWallet size={24} stroke={1.6} aria-hidden /></span>Budget</button>
+          <button onClick={() => aller({ nom: 'budget' })}><span className="vert"><WalletIcon weight="fill" size={24} aria-hidden /></span>Budget</button>
           {BIENTOT.map(({ nom, Icone }) => (
-            <div key={nom} aria-label={`${nom}, bientôt`}><span><Icone size={24} stroke={1.6} aria-hidden /></span>{nom}</div>
+            <div key={nom} aria-label={`${nom}, bientôt`}><span><Icone weight="fill" size={24} aria-hidden /></span>{nom}</div>
           ))}
         </div>
         <p className="sous" style={{ margin: 0 }}>Les rubriques grisées arrivent bientôt.</p>
@@ -67,7 +67,7 @@ function AccueilTelephone(ctx: Props) {
 function Prelevement({ c, le, aller }: { c: Categorie; le: Date; aller: Ctx['aller'] }) {
   return (
     <button className="item" onClick={() => aller({ nom: 'reels', id: c.id, an: le.getFullYear() })}>
-      <span className="av"><Icone nom={c.icone} size={15} /></span>
+      <span className="av"><Icone nom={c.icone} size={20} /></span>
       <span className="nom">{c.nom}<br /><span className="sous">{jourMois(le)}</span></span>
       <span className="droite">{euros(budgetMensuel(c))}</span>
     </button>
@@ -86,7 +86,7 @@ function TableauDeBord({ annuel, ...ctx }: Props) {
   const suite = prochainsPrelevements(etat.brutes, etat.budgets, auj).slice(0, 4)
   const parts = etat.membres.length > 1 ? partsDuMois(etat.categories, etat.depenses, etat.membres.map((x) => x.user_id), m, auj, etat.reels) : []
   const a = donnees && calculAnnee(etat, donnees, 'commun', auj.getFullYear())
-  const themes = a ? a.themes.filter((t) => t.prevu > 0) : []
+  const themes = a ? parOrdre(a.themes.filter((t) => t.prevu > 0)) : []
 
   return (
     <main className="page">
@@ -134,15 +134,14 @@ function TableauDeBord({ annuel, ...ctx }: Props) {
 
         <section className="tuile large">
           <div className="ligne"><h2>L'année {auj.getFullYear()}</h2>
-            <button className="voir" onClick={() => { setPortee('commun'); aller({ nom: 'budget', vue: 'annee' }) }}>Voir le détail <IconArrowRight size={16} aria-hidden /></button></div>
+            <button className="voir" onClick={() => { setPortee('commun'); aller({ nom: 'budget', vue: 'annee' }) }}>Voir le détail <ArrowRightIcon weight="bold" size={16} aria-hidden /></button></div>
           {!a ? <p className="muted">Chargement de l'année…</p> : a.prevu === 0 ? <p className="muted">Fixe les montants de tes catégories pour voir la répartition.</p> : (
             <div className="repartition-annee">
               <Camembert parts={themes.map((t) => ({ theme: t.theme, valeur: t.prevu }))} total={a.prevu} centre={{ valeur: a.lisse, texte: 'par mois' }} />
               <div className="lignes">
-                {themes.slice(0, 5).map((t, i) => (
-                  <div key={t.theme}><span><i className="point" style={{ background: vert(i) }} />{theme(t.theme).nom}</span><b>{euros(t.prevu)}</b></div>
+                {themes.map((t) => (
+                  <div key={t.theme}><span><i className="point" style={{ background: couleurTheme(t.theme) }} />{theme(t.theme).nom}</span><b>{euros(t.prevu)}</b></div>
                 ))}
-                {themes.length > 5 && <div className="sous">et {themes.length - 5} autre{themes.length > 6 ? 's' : ''}</div>}
               </div>
             </div>
           )}
@@ -156,7 +155,7 @@ function TableauDeBord({ annuel, ...ctx }: Props) {
                 const v = etat.cagnottes[c.id] ?? 0
                 return (
                   <button key={c.id} onClick={() => aller({ nom: 'saisie', categorie: c.id })} aria-label={`${c.nom} : ${euros(v)}, ajouter un versement`}>
-                    <span className="ligne"><span>{c.nom}</span><IconChevronRight size={16} className="chevron" aria-hidden /></span>
+                    <span className="ligne"><span>{c.nom}</span><CaretRightIcon weight="bold" size={16} className="chevron" aria-hidden /></span>
                     <span className="chiffres"><b>{euros(v)}</b>{c.montant > 0 && ` / ${euros(c.montant)}`}</span>
                     <span className="barre"><i style={{ width: `${c.montant ? Math.min(100, (v / c.montant) * 100) : 0}%` }} /></span>
                   </button>

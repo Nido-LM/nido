@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { IconArrowLeft } from '@tabler/icons-react'
+import { ArrowLeftIcon } from '@phosphor-icons/react'
 import { budgetMensuel, debutMois, euros, lireMontant, moisDe, type Reel } from '../lib/budget'
 import { chargerAnnee, enregistrerReel } from '../lib/donnees'
 import { NOMS_MOIS, unite, type Ctx } from '../contexte'
@@ -34,7 +34,7 @@ export function Reels({ etat, aller, recharger, id, an, donnees }: Ctx & { id: s
   return (
     <main className="page etroite">
       <div className="ligne">
-        <button className="retour" aria-label="Retour" onClick={() => aller({ nom: 'budget' })}><IconArrowLeft size={18} /></button>
+        <button className="retour" aria-label="Retour" onClick={() => aller({ nom: 'budget' })}><ArrowLeftIcon weight="bold" size={18} /></button>
         <span className="muted">Vrais montants de {an}</span>
         <span style={{ width: 40 }} />
       </div>

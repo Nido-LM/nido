@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { annee, anneeAPreparer, anneesConnues, budgetMensuel, convertir, depensesParTheme, euros, lignesModifiees, lireMontant, mois, partsAnnee, partsDuMois, pourAnnee, prochainsPrelevements, prevuAnnuel, reelMoyen, resume, vueAnnee, type Categorie, type Depense, type Reel } from './budget.ts'
+import { couleurTheme, parOrdre } from '../themes.ts'
 
 const cat = (o: Partial<Categorie>): Categorie => ({
   id: 'x', foyer_id: 'f', nom: 'x', portee: 'commun', personne: null, genre: 'variable', montant: 0,
@@ -173,4 +174,10 @@ test('qui paye quoi sur l’année', () => {
   const l = [cat({ id: 'courses', montant: 400 }), cat({ id: 'internet', genre: 'fixe', montant: 30, parts: { lea: 100 } })]
   const p = partsAnnee(annee(l, [], [], 'commun', 2026, le18dec).themes, ['lea', 'max'])
   assert.deepEqual(p.map((x) => [x.id, x.prevu, x.lignes.map((y) => y.c.id)]), [['lea', 2760, ['courses', 'internet']], ['max', 2400, ['courses']]])
+})
+
+test('camembert : ordre fixe (verts, violets, neutres) et couleur fixe, quel que soit le montant', () => {
+  const l = ['autres', 'inconnu', 'transport', 'banque', 'energie', 'logement'].map((theme) => ({ theme }))
+  assert.deepEqual(parOrdre(l).map((t) => t.theme), ['logement', 'energie', 'banque', 'transport', 'autres', 'inconnu'])
+  assert.deepEqual([couleurTheme('animaux'), couleurTheme('inconnu')], ['var(--t-animaux)', 'var(--t-autres)'])
 })

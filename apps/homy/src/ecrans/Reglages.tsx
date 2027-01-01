@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { IconArrowLeft, IconCalendarCheck, IconChevronRight, IconPlus, IconUsers } from '@tabler/icons-react'
+import { ArrowLeftIcon, CalendarCheckIcon, CaretRightIcon, PlusIcon, UsersIcon } from '@phosphor-icons/react'
 import { anneeAPreparer, arrondi, debut, euros, lignesModifiees, lireMontant, pourAnnee, type Categorie, type Genre, type Periodicite, type Portee } from '../lib/budget'
 import { enregistrerBudgets, enregistrerCategorie, mesGroupes, partager, renommerFoyer, type Groupe } from '../lib/donnees'
 import { COULEURS, ICONES, Icone } from '../icones'
@@ -33,7 +33,7 @@ export function Reglages({ etat, moi, aller, recharger }: Ctx) {
   return (
     <main className="page etroite">
       <div className="ligne">
-        <button className="retour" aria-label="Retour au budget" onClick={() => aller({ nom: 'budget' })}><IconArrowLeft size={18} /></button>
+        <button className="retour" aria-label="Retour au budget" onClick={() => aller({ nom: 'budget' })}><ArrowLeftIcon weight="bold" size={18} /></button>
         <span className="muted">Budget</span>
         <span style={{ width: 40 }} />
       </div>
@@ -65,14 +65,14 @@ export function Reglages({ etat, moi, aller, recharger }: Ctx) {
       {message && <p className="muted" role="status">{message}</p>}
       <div className="liste groupe">
         <button className="item" onClick={() => aller({ nom: 'groupe' })}>
-          <span className="rond"><IconUsers size={16} /></span>
+          <span className="rond"><UsersIcon weight="fill" size={16} /></span>
           <span className="nom">Mon groupe<br /><span className="muted" style={{ fontSize: 13 }}>Membres, invitations, quitter le groupe</span></span>
-          <IconChevronRight size={18} className="chevron" />
+          <CaretRightIcon weight="bold" size={18} className="chevron" />
         </button>
         <button className="item" onClick={() => aller({ nom: 'revision', an })}>
-          <span className="rond"><IconCalendarCheck size={16} /></span>
+          <span className="rond"><CalendarCheckIcon weight="fill" size={16} /></span>
           <span className="nom">Budgets de {an}<br /><span className="muted" style={{ fontSize: 13 }}>Mettre à jour tous les montants d'un coup</span></span>
-          <IconChevronRight size={18} className="chevron" />
+          <CaretRightIcon weight="bold" size={18} className="chevron" />
         </button>
       </div>
 
@@ -84,14 +84,14 @@ export function Reglages({ etat, moi, aller, recharger }: Ctx) {
             <div className="liste">
               {l.map((c) => (
                 <button key={c.id} className="item" style={{ opacity: c.archivee ? 0.5 : 1 }} onClick={() => aller({ nom: 'editer', id: c.id, portee: s.portee })}>
-                  <span className={`av c-${c.couleur}`}><Icone nom={c.icone} size={14} /></span>
+                  <span className={`av c-${c.couleur}`}><Icone nom={c.icone} size={16} /></span>
                   <span>{c.nom}{c.archivee && ' (archivée)'}<br /><span className="muted" style={{ fontSize: 13 }}>{GENRES[c.genre]}{c.parts && `, ${quiPaye(etat, c.parts)}`}{dates(c)}</span></span>
                   <span className="droite muted">{c.montant ? euros(c.montant) : 'à définir'}
                     {c.genre === 'fixe' && c.periodicite !== 'mensuel' && <><br /><span className="sous">{unite(c)}</span></>}</span>
                 </button>
               ))}
               <button className="item" onClick={() => aller({ nom: 'editer', portee: s.portee })}>
-                <span className="rond"><IconPlus size={16} /></span><span>Ajouter une catégorie</span>
+                <span className="rond"><PlusIcon weight="bold" size={16} /></span><span>Ajouter une catégorie</span>
               </button>
             </div>
           </section>
@@ -150,7 +150,7 @@ export function EditerCategorie({ etat, aller, recharger, id, pour }: Ctx & { id
   return (
     <main className="page etroite">
       <div className="ligne">
-        <button className="retour" aria-label="Retour" onClick={() => aller({ nom: 'reglages' })}><IconArrowLeft size={18} /></button>
+        <button className="retour" aria-label="Retour" onClick={() => aller({ nom: 'reglages' })}><ArrowLeftIcon weight="bold" size={18} /></button>
         <span className="muted">{c ? 'Modifier' : 'Nouvelle catégorie'}</span>
         <span style={{ width: 40 }} />
       </div>

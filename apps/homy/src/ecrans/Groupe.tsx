@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { IconArrowLeft, IconMail, IconUsers } from '@tabler/icons-react'
+import { ArrowLeftIcon, EnvelopeSimpleIcon, UsersIcon } from '@phosphor-icons/react'
 import {
   annulerInvitation, creerGroupe, invitationsDuGroupe, invitationsRecues, inviter, membres as lireMembres, mesGroupesNido,
   renommerGroupe, repondre, retirer, ROLES, useGroupesEnDirect, type GroupeNido, type Invitation, type MembreGroupe,
@@ -30,7 +30,7 @@ export function MonGroupe({ etat, moi, aller, recharger }: Ctx) {
   return (
     <main className="page etroite">
       <div className="ligne">
-        <button className="retour" aria-label="Retour aux réglages" onClick={() => aller({ nom: 'reglages' })}><IconArrowLeft size={18} /></button>
+        <button className="retour" aria-label="Retour aux réglages" onClick={() => aller({ nom: 'reglages' })}><ArrowLeftIcon weight="bold" size={18} /></button>
         <span className="muted">Réglages</span>
         <span style={{ width: 40 }} />
       </div>
@@ -137,7 +137,7 @@ function FicheGroupe({ groupe, etat, moi, version, renomme, quitte }: {
         })}
         {invitations.map((i) => (
           <div key={i.id} className="item">
-            <span className="av c-sable"><IconMail size={14} /></span>
+            <span className="av c-sable"><EnvelopeSimpleIcon weight="fill" size={14} /></span>
             <span className="nom">{i.email}<br /><span className="muted" style={{ fontSize: 13 }}>Invitation en attente</span></span>
             <button className="pill droite" onClick={() => agir(() => annulerInvitation(i.id), 'Invitation annulée')}>Annuler</button>
           </div>
@@ -212,7 +212,7 @@ export function InvitationsRecues({ apres, version }: { apres(): Promise<void>; 
       {liste.map((i) => (
         <div key={i.id} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           <span style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
-            <span className="rond"><IconUsers size={16} /></span>
+            <span className="rond"><UsersIcon weight="fill" size={16} /></span>
             <span>On t'invite à rejoindre un groupe Nido ({ROLES[i.role].toLowerCase()}). Si ce groupe partage déjà son foyer, tu le retrouveras ici.</span>
           </span>
           <button className="bouton" onClick={() => choisir(i, true)}>Rejoindre le groupe</button>
