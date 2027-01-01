@@ -3,7 +3,7 @@ import { CaretRightIcon } from '@phosphor-icons/react'
 import { annee, anneeAPreparer, anneesConnues, arrondi, dansPortee, euros, mois as moisDe, moisDe as moisLe, partsAnnee, prevuAnnuel, vueAnnee, type Categorie, type Depense, type ParTheme, type Portee, type Reel } from '../lib/budget'
 import { chargerAnnee, type Etat } from '../lib/donnees'
 import { couleurTheme, parOrdre, theme } from '../themes'
-import { NOMS_MOIS, nomMembre, quiPaye, unite, type Ecran } from '../contexte'
+import { NOMS_MOIS, nomMembre, quiPaye, teinteMembre, unite, type Ecran } from '../contexte'
 import { Icone } from '../icones'
 import { Montant } from '../Montant'
 
@@ -181,7 +181,7 @@ export function SectionAnnee({ etat, portee, an, donnees }: { etat: Etat; portee
           <h2 className="h2 espace">Qui paye quoi en {an}</h2>
           <div className="liste groupe">
             {membres.map((p) => (
-              <Depliable key={p.id} pastille={<span className="av">{nomMembre(etat, p.id).slice(0, 1).toUpperCase()}</span>} nom={nomMembre(etat, p.id)}
+              <Depliable key={p.id} pastille={<span className={`av personne c-${teinteMembre(etat, p.id)}`}>{nomMembre(etat, p.id).slice(0, 1).toUpperCase()}</span>} nom={nomMembre(etat, p.id)}
                 sous={depenses(p.reel)} valeur={p.prevu} note={`${euros(p.prevu / 12)} / mois`}
                 detail={p.lignes.map((l) => ({ c: l.c, valeur: l.prevu, sous: l.part === 1 ? 'Paye tout' : `${String(arrondi(l.part * 100)).replace('.', ',')} % de la dépense` }))} />
             ))}

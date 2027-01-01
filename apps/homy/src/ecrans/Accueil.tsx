@@ -3,7 +3,7 @@ import { CaretLeftIcon, CaretRightIcon, CheckIcon, GearSixIcon } from '@phosphor
 import { Icone } from '../icones'
 import { budgetMensuel, dansPortee, depenseCategorie, depensesParTheme, euros, mois as moisCourant, moisDe, partsDuMois, prelevee, resume, type Depense, type Reel } from '../lib/budget'
 import { ajouterCategories, CATEGORIES_PERSO } from '../lib/donnees'
-import { nomMembre, nomMois, quiPaye, type Ctx } from '../contexte'
+import { nomMembre, nomMois, quiPaye, teinteMembre, type Ctx } from '../contexte'
 import { Annees, RepartitionMois, SectionAnnee } from './Annee'
 import { Montant } from '../Montant'
 import { SectionCagnottes } from './Cagnottes'
@@ -162,7 +162,7 @@ export function Accueil({ annuel, vue = 'mois', an, ...ctx }: Ctx & { vue?: 'moi
               <div className="liste groupe">
                 {partsDuMois(etat.categories, etat.depenses, etat.membres.map((m) => m.user_id), mois, auj, etat.reels).map((p) => (
                   <div key={p.id} className="item">
-                    <span className="av">{nomMembre(etat, p.id).slice(0, 1).toUpperCase()}</span>
+                    <span className={`av personne c-${teinteMembre(etat, p.id)}`}>{nomMembre(etat, p.id).slice(0, 1).toUpperCase()}</span>
                     <span className="nom">{nomMembre(etat, p.id)}<br /><span className="sous">{euros(p.depense)} déjà dépensés</span></span>
                     <span className="droite">{euros(p.budget)}<br /><span className="sous">sur le mois</span></span>
                   </div>

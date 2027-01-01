@@ -18,5 +18,3 @@ export function Icone({ nom, size = 16 }: { nom: string; size?: number }) {
   const I = ICONES[nom as keyof typeof ICONES] ?? CircleIcon
   return <I size={size} weight={nom === 'wifi' ? 'bold' : 'fill'} aria-hidden />
 }
-
-export const COULEURS = ['peche', 'menthe', 'glacier', 'lilas', 'rose', 'sable', 'citron', 'sauge'] as const

@@ -123,7 +123,7 @@ function FicheGroupe({ groupe, etat, moi, version, renomme, quitte }: {
           const peutRetirer = m.user_id !== moi && responsable && m.role !== 'proprietaire' && !(m.role === 'admin' && role !== 'proprietaire')
           return (
             <div key={m.user_id} className="item">
-              <span className={`av c-${teinteMembre(etat, m.user_id)}`}>{m.nom.slice(0, 1).toUpperCase()}</span>
+              <span className={`av personne c-${teinteMembre(etat, m.user_id)}`}>{m.nom.slice(0, 1).toUpperCase()}</span>
               <span className="nom">{m.nom}{m.user_id === moi && ' (toi)'}<br /><span className="muted" style={{ fontSize: 13 }}>{ROLES[m.role]}</span></span>
               {peutRetirer && (confirmer === m.user_id ? (
                 <span className="droite" style={{ display: 'flex', gap: 6 }}>
