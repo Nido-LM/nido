@@ -24,7 +24,7 @@ export type Ctx = {
   recharger(): Promise<void>
 }
 
-const TEINTES = ['lilas', 'menthe', 'peche', 'glacier', 'rose']
+const TEINTES = ['sauge', 'lilas', 'peche', 'glacier', 'rose']
 export const teinteMembre = (etat: Etat, id: string | null) => {
   const i = etat.membres.findIndex((m) => m.user_id === id)
   return TEINTES[(i < 0 ? 4 : i) % TEINTES.length]
