@@ -1,0 +1,119 @@
+/* Nido Connect, le module. Tout est sous .nc et préfixé nc- : rien ne déborde sur l'appli qui l'accueille, ni l'inverse.
+   Couleurs : variables --a-* du kit Nido, avec valeurs de secours. Police, fond et marges de page viennent de l'appli. */
+.nc {
+  --nc-carte: var(--a-surface, #fff); --nc-creux: var(--a-fill, rgba(17, 17, 24, 0.06)); --nc-gris: var(--a-muted, #6b6b7b); --nc-trait: var(--a-line, rgba(17, 17, 24, 0.1));
+  --nc-vif: var(--a-ink, #111118); --nc-vif-encre: var(--a-bg, #fff);
+  color: var(--a-ink, #111118); font-size: 16px; line-height: normal; -webkit-tap-highlight-color: transparent;
+}
+.nc, .nc *, .nc *::before, .nc *::after { box-sizing: border-box; }
+:where(.nc) button, :where(.nc) input { font: inherit; color: inherit; }
+:where(.nc) button { border: none; background: none; border-radius: 14px; padding: 10px 16px; min-height: 44px; cursor: pointer; font-weight: 600; transition: transform 0.12s; }
+:where(.nc) button:active:not(:disabled) { transform: scale(0.97); }
+:where(.nc) button:disabled { opacity: 0.45; cursor: default; }
+:where(.nc) :is(button, a, input):focus-visible { outline: 3px solid var(--a-accent, #6d5efc); outline-offset: 2px; }
+.nc-principal { background: var(--nc-vif); color: var(--nc-vif-encre); }
+.nc-doux { background: var(--nc-creux); }
+.nc-danger { background: var(--a-error, #dc2626); color: #fff; }
+[data-theme='sombre'] .nc-danger { color: #111118; }
+.nc-lien { padding: 4px 8px; text-decoration: underline; }
+.nc-rond { width: 44px; padding: 0; border-radius: 50%; background: var(--nc-creux); font-size: 19px; line-height: 1; flex: none; }
+:where(.nc) h1, :where(.nc) h2, :where(.nc) p { margin: 0; }
+:where(.nc) h1 { font-size: 32px; letter-spacing: -0.02em; }
+:where(.nc) h2 { font-size: 18px; overflow-wrap: anywhere; }
+:where(.nc) a { color: inherit; font-weight: 600; }
+.nc-discret { color: var(--nc-gris); font-size: 15px; line-height: 1.4; }
+.nc-point { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; background: var(--a-warn, #b45309); }
+.nc-point-ok { background: var(--a-ok, #15803d); }
+.nc-erreur { color: var(--a-error, #dc2626); font-size: 15px; }
+.nc-accueil { font-size: 18px; line-height: 1.45; max-width: 34ch; }
+
+.nc-appli { display: flex; flex-direction: column; gap: 18px; }
+.nc-titre, .nc-haut { display: flex; align-items: center; gap: 12px; }
+.nc-titre { justify-content: space-between; }
+.nc-gestes { display: flex; gap: 10px; }
+.nc-tourne { display: inline-block; animation: nc-tourne 0.9s linear infinite; }
+@keyframes nc-tourne { to { transform: rotate(1turn); } }
+.nc-info { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--nc-creux); border-radius: 16px; padding: 8px 12px 8px 16px; min-height: 52px; font-size: 15px; line-height: 1.4; }
+.nc-info.nc-alerte { background: color-mix(in srgb, var(--a-warn, #b45309) 14%, transparent); }
+
+.nc-cartes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 14px; align-items: start; }
+.nc-carte, .nc-compte { background: var(--nc-carte); border-radius: 24px; padding: 18px; display: flex; flex-direction: column; gap: 18px; }
+.nc-carte { transition: background 0.25s; }
+.nc-carte.nc-active { background: color-mix(in srgb, var(--nc-c) 20%, var(--nc-carte)); }
+.nc-carte.nc-active .nc-discret { color: var(--a-ink-2, #3a3a48); }
+.nc-mots { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.nc-emoji { font-size: 30px; line-height: 1; width: 36px; text-align: center; flex: none; }
+.nc-etat { font-size: 22px; text-align: right; font-variant-numeric: tabular-nums; }
+.nc-remue { animation: nc-remue 2.4s ease-in-out infinite; }
+@keyframes nc-remue { 0%, 100% { transform: rotate(-7deg); } 50% { transform: rotate(7deg); } }
+
+.nc-marche { position: relative; width: 72px; height: 44px; padding: 0; border-radius: 99px; background: var(--nc-creux); box-shadow: inset 0 0 0 1px var(--nc-trait); flex: none; }
+.nc-marche i { position: absolute; top: 4px; left: 4px; width: 36px; height: 36px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25); transition: left 0.18s; }
+.nc-marche[aria-checked='true'] { background: var(--nc-c); }
+.nc-marche[aria-checked='true'] i { left: 32px; }
+
+:where(.nc) input[type='range'] { appearance: none; -webkit-appearance: none; width: 100%; height: 44px; margin: 0; border-radius: 16px; overflow: hidden; cursor: pointer; touch-action: pan-y;
+  background: linear-gradient(to right, var(--nc-c) var(--nc-p), var(--nc-creux) var(--nc-p)); }
+:where(.nc) input[type='range']::-webkit-slider-thumb { -webkit-appearance: none; width: 8px; height: 26px; border-radius: 9px; background: #fff; box-shadow: 0 0 4px rgba(0, 0, 0, 0.4); }
+:where(.nc) input[type='range']::-moz-range-thumb { width: 8px; height: 26px; border: none; border-radius: 9px; background: #fff; box-shadow: 0 0 4px rgba(0, 0, 0, 0.4); }
+.nc-pastilles { display: flex; align-items: center; gap: 10px; }
+.nc-pastilles button { padding: 0; width: 44px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12); flex: none; }
+/* Bouton « Couleur » : une pilule cerclée d'arc-en-ciel, avec la couleur du moment au milieu de sa pastille. */
+.nc-pastilles .nc-arc { --nc-roue: conic-gradient(from 90deg, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00); position: relative; display: flex; align-items: center; justify-content: center; gap: 10px; width: auto; flex: 1; border: 2px solid transparent; border-radius: 99px;
+  background: linear-gradient(var(--nc-carte), var(--nc-carte)) padding-box, conic-gradient(from 210deg, #ff5f6d, #ffb347, #ffe66d, #5fe08a, #4fc3f7, #7c6cff, #ff6ec7, #ff5f6d) border-box; box-shadow: none; }
+.nc-arc i { width: 24px; height: 24px; border-radius: 50%; background: radial-gradient(closest-side, #fff, transparent), var(--nc-roue); box-shadow: 0 0 0 2px var(--nc-carte), 0 1px 5px 2px rgba(0, 0, 0, 0.22); }
+.nc-pastilles [aria-pressed='true'] { box-shadow: 0 0 0 3px var(--nc-carte), 0 0 0 5px var(--nc-vif); }
+
+.nc-temperature { display: flex; align-items: center; justify-content: space-between; }
+.nc-temperature button { width: 60px; height: 60px; padding: 0; border-radius: 50%; background: var(--nc-carte); box-shadow: inset 0 0 0 1px var(--nc-trait); font-size: 28px; font-weight: 400; }
+.nc-temperature output { font-size: 46px; font-weight: 600; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.nc-modes { display: flex; gap: 4px; padding: 4px; border-radius: 16px; background: var(--nc-creux); }
+.nc-modes button { flex: 1; min-width: 0; padding: 8px 2px; border-radius: 12px; font-size: 15px; }
+.nc-modes [aria-checked='true'] { background: var(--nc-carte); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.14); }
+
+.nc-partage { --nc-c: #2f9e5b; }
+.nc-alertes { --nc-c: #2f9e5b; }
+.nc-comptes { display: flex; flex-direction: column; gap: 12px; }
+.nc-compte form { display: flex; flex-direction: column; gap: 14px; }
+.nc-compte label { display: flex; flex-direction: column; gap: 6px; font-weight: 600; font-size: 15px; }
+.nc-compte input { width: 100%; min-height: 48px; border: none; border-radius: 14px; background: var(--nc-creux); padding: 12px 14px; font-size: 16px; }
+.nc-compte ol { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; line-height: 1.45; }
+.nc-compte .nc-gestes button { flex: 1; }
+.nc-copier { background: var(--nc-creux); min-height: 0; padding: 6px 10px; font-size: 14px; text-align: left; overflow-wrap: anywhere; }
+.nc-feuille { border: none; padding: 0; width: min(520px, calc(100vw - 24px)); max-height: 88dvh; border-radius: 28px; background: var(--a-bg, #f6f6f9); color: inherit; overscroll-behavior: contain; }
+.nc-feuille::backdrop { background: rgba(0, 0, 0, 0.45); }
+.nc-feuille-corps { padding: 20px; display: flex; flex-direction: column; gap: 16px; }
+.nc-feuille .nc-titre h2 { font-size: 24px; }
+
+.nc-couleur { width: min(400px, 100vw - 24px); }
+.nc-couleur .nc-feuille-corps { position: relative; overflow: hidden; gap: 22px; }
+.nc-couleur .nc-titre { position: relative; }
+.nc-halo { position: absolute; inset: 30px 0 60px; border-radius: 50%; opacity: 0.35; filter: blur(60px); pointer-events: none; }
+.nc-roue { position: relative; width: min(100% - 28px, 300px, 48dvh); aspect-ratio: 1; margin: 6px auto; border-radius: 50%; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: crosshair;
+  background: radial-gradient(closest-side, #fff, transparent), conic-gradient(from 90deg, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00); box-shadow: 0 0 0 6px var(--nc-carte), 0 12px 34px -6px rgba(0, 0, 0, 0.35); }
+.nc-roue:focus-visible { outline: 3px solid var(--a-accent, #6d5efc); outline-offset: 9px; }
+.nc-roue i { position: absolute; width: 38px; height: 38px; margin: -19px; border-radius: 50%; border: 4px solid #fff; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.4); pointer-events: none; transition: transform 0.15s; }
+.nc-roue .nc-tenu { transform: scale(1.45); }
+
+/* Affichage iPhone : mêmes formes que l'accueil Nido (grand titre, cartes de verre, icônes arrondies). */
+.nc-ios { --nc-verre: color-mix(in srgb, var(--nc-carte) 82%, transparent); gap: 20px; }
+.nc-date { color: var(--nc-gris); font-size: 13px; font-weight: 600; letter-spacing: 0.02em; text-transform: uppercase; }
+.nc-ios h1 { font-size: clamp(32px, 5vw, 40px); font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; }
+.nc-ios .nc-titre h1 + .nc-discret { margin-top: 4px; }
+.nc-ios > .nc-titre .nc-rond { color: var(--a-accent, #6d5efc); background: color-mix(in srgb, var(--a-accent, #6d5efc) 14%, transparent); }
+.nc-ios :is(.nc-carte, .nc-compte) { background: var(--nc-verre); border: 1px solid var(--nc-trait); box-shadow: var(--a-shadow, 0 8px 24px -8px rgba(17, 17, 24, 0.1)); backdrop-filter: blur(24px) saturate(1.6); -webkit-backdrop-filter: blur(24px) saturate(1.6); }
+.nc-ios .nc-carte { animation: nc-entree 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
+@keyframes nc-entree { from { opacity: 0; transform: scale(0.95) translateY(8px); } }
+.nc-ios .nc-carte.nc-active { background: linear-gradient(160deg, color-mix(in srgb, var(--nc-c) 26%, var(--nc-verre)), var(--nc-verre) 75%); }
+.nc-ios h2 { letter-spacing: -0.01em; }
+.nc-ios .nc-haut > .nc-emoji { position: relative; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 22.5%; font-size: 27px; background: var(--nc-creux); box-shadow: inset 0 0 0 0.5px var(--nc-trait); }
+.nc-ios .nc-active > .nc-haut > .nc-emoji { background: linear-gradient(160deg, color-mix(in srgb, var(--nc-c) 45%, #fff), var(--nc-c)); box-shadow: 0 8px 18px -8px var(--nc-c), inset 0 0 0 0.5px rgba(255, 255, 255, 0.25); }
+.nc-ios .nc-active > .nc-haut > .nc-emoji::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(180deg, rgba(255, 255, 255, 0.28), transparent 46%); }
+.nc-ios .nc-principal { border-radius: 99px; background: var(--a-accent, #6d5efc); color: var(--a-accent-ink, #fff); }
+.nc-ios .nc-doux { border-radius: 99px; }
+.nc-ios .nc-feuille { border-radius: 34px; }
+/* En sombre, le fond est noir : on détache le bouton choisi. */
+.nc-ios .nc-modes [aria-checked='true'] { box-shadow: inset 0 0 0 1px var(--nc-trait), 0 1px 4px rgba(0, 0, 0, 0.14); }
+.nc-ios .nc-feuille[open] { animation: nc-pop 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.2); }
+@keyframes nc-pop { from { opacity: 0; transform: scale(0.9); } }
+@media (prefers-reduced-motion: reduce) { .nc * { animation: none !important; transition: none !important; } }

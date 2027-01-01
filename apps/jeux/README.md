@@ -20,6 +20,7 @@ de ses groupes. S'y ajoutent les **échecs**, l'un contre l'autre ou seul contre
 | 💞 Quiz de couple | deviner la réponse de l'autre | 12 thèmes et un grand mélange (370 questions), et les questions du duo |
 | ♟️ Échecs | un duel, avec ou sans pendule | 3 cadences, 4 ordinateurs |
 | 🏡 Notre nid | un foyer à faire vivre, seul ou à deux | sans fin |
+| 🕵️ Huis clos | des enquêtes de déduction sur un plan, seul | 30 dossiers, une par jour, et à volonté |
 | 🃏 Tarot | contre l'ordinateur, à 3, 4 ou 5 joueurs | 4 forces |
 
 ## Comment ça marche
@@ -48,9 +49,22 @@ de ses groupes. S'y ajoutent les **échecs**, l'un contre l'autre ou seul contre
   BnF : garder la mention « Source gallica.bnf.fr / BnF » de l'écran de réglages (réutilisation gratuite si non
   commerciale). `Carte.tsx` dessine les cartes de 1 à 10 et les indices des coins. La table est toujours en paysage : écran tenu debout, elle est affichée
   couchée, ce qui marche même si la rotation du téléphone est verrouillée. Partie et réglages restent sur l'appareil.
-  `ordi.ts` écarte d'abord les coups absurdes (`sensees`), puis choisit : à vue pour les deux premières forces, en
-  imaginant les mains cachées pour les deux autres. `personnages.ts` tire les adversaires au sort ; leurs portraits
+  `ordi.ts` écarte d'abord les coups absurdes (`sensees`), puis choisit une carte « naturelle » d'après des goûts
+  (`POIDS`) réglés sur des centaines de milliers de donnes. Sauf l'Oisillon, tous vérifient ensuite ce choix en imaginant
+  les mains cachées, et n'en changent que si une autre carte est nettement meilleure. `reflexion` (`table.ts`) règle le
+  temps d'attente. `personnages.ts` tire les adversaires au sort ; leurs portraits
   (`portraits/`) sont créés par une IA et libres (CC0, `faker-js/assets-person-portrait`).
+- **Huis clos** (`src/jeux/enquetes`, `#huisclos`, en solo) : `plan.ts` = grille, zones, portes, meubles ; `indices.ts` = les
+  indices, leur sens et leur phrase ; `logique.ts` = résolution pas à pas comme une personne (`raisonner`, qui sert aussi aux
+  coups de pouce et à la note de difficulté) et recherche d'une autre solution (`autreSolution`) ; `generateur.ts` tire un
+  plan et ajoute des indices jusqu'à ce qu'il ne reste qu'une solution, dans un worker. Même graine = même enquête, d'où
+  l'enquête du jour identique pour tous : **changer le générateur, les lieux ou les personnages change celle du jour en cours**.
+  Les trente dossiers sont figés dans `dossiers.json`. Si le sens d'un indice change, augmenter `VERSION` (`partie.ts`) et refaire les
+  dossiers avec d'autres numéros. `Regles.tsx` = exemple pas à pas et glossaire. `niveaux.ts` dit quels
+  indices chaque niveau permet ; `direct` (`logique.ts`) vérifie que les deux premiers se résolvent une personne à la fois. Une IA (clé de la personne, par `ia-relais`) n'écrit que le titre,
+  l'accroche, les métiers et l'aveu ; `lireReponse` écarte ce qui vend la mèche et garde sinon les textes de `recit.ts`. Les noms
+  des personnages et du lieu sont les seules données envoyées. Étoiles : `portail_profiles.preferences.jeux_huisclos` ;
+  enquêtes en cours : sur l'appareil. Lieux, personnages, dessins et textes sont originaux.
 - **Jeux favoris** (`lib/favoris.ts`, `ecrans/Favoris.tsx`) : gardés dans `portail_profiles.preferences.jeux_favoris`.
 
 | Dossier | Contenu |
@@ -117,3 +131,23 @@ Base de données : `supabase/tests/isolation_jeux.sql` (lancé par `supabase/tes
 - Projet Vercel `jeux` (Root Directory `apps/jeux`, « Vercel Authentication » désactivée), servi par le portail depuis
   `jeux-phi.vercel.app`.
 - Ligne `jeux` dans `portail_apps` : c'est elle qui fait apparaître l'appli, le bouton « Jouer » et les invitations.
+
+## Ambrelune
+
+Jeu de rôle tactique original (`src/ambrelune`), chargé seulement quand on l'ouvre : `#ambre` seul, `#ambre=<salon>` à deux.
+
+- **Règles** sans affichage : `combat.ts`, `ia.ts`, `sorts.ts`, `monstres.ts`, `objets.ts`, `quetes.ts`, `monde.ts`, `heros.ts`.
+  Un combat est un objet simple, rejouable, tiré d'une graine.
+- **`jeu.ts`** relie les règles, la scène et l'interface. **`allure.ts`** décrit à quoi ressemble quelqu'un : c'est le seul
+  lien avec le dessin, donc `rendu3d/` (modèles, matières, lumières) se retouche sans toucher aux règles.
+- **Qualité** : légère, moyenne (par défaut au doigt) ou haute, dans les réglages du jeu.
+- **Sauvegarde** (`coffre.ts`) : copie sur l'appareil, et sur le compte par `ambre_garder`, qui n'accepte qu'une suite directe.
+  Sans la migration, le jeu marche avec la copie de l'appareil seule.
+- **Mode admin** (`ui/Admin.tsx`) : niveau, caractéristiques, sorts, objets, quêtes, métiers, voyage. `ambre_garder` refuse les
+  bonus de caractéristiques à qui n'est pas admin de Nido ; le personnage reste marqué.
+- **Boussole** (`guide.ts`) : prochaine étape d'une quête et route entre les cartes, sans affichage.
+- **Mode tactique** (`Scene.epurer`) : le décor s'efface, il reste les cases, les obstacles et les camps.
+- **Entraînement** : l'épouvantail du village (`Jeu.entrainer`), sans butin ni défaite, jamais envoyé à l'autre joueur.
+- **À deux** : l'appareil qui lance le combat le mène, l'autre envoie ses actions.
+- Essai local : `/jeux/?demo=hote&ambre&seul`, ou `?demo=hote&ambre` et `?demo=invite&ambre` dans deux onglets.
+- `VITE_VOIR=1 npx vitest run src/ambrelune/equilibre` affiche le tableau d'équilibrage.

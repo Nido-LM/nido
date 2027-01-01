@@ -21,6 +21,10 @@ export type Preferences = {
   notifications?: Partial<{ actives: boolean; messages: boolean; amis: boolean; groupes: boolean; jeux: boolean; trophees: boolean; serveur: boolean }>;
   /** Fenêtres de rappel « Ne plus demander » (ex. 'ia-invite', 'parley-niveau'), sur tous les appareils. */
   rappels_masques?: string[];
+  /** Applis (ou regroupements « groupe:<id> ») mises dans le menu et le dock de l'accueil, dans l'ordre. */
+  menu_applis?: string[];
+  /** Mode iPhone dans tout Nido (sauf Homy) : accueil à icônes, dossiers, dock, et allure d'iOS partout ; désactivé par défaut. */
+  accueil_iphone?: boolean;
 };
 
 /** Libellés des rappels qu'on peut masquer (Réglages › Notifications › Rappels masqués). */
@@ -80,6 +84,9 @@ export function applyPrefs(p: Preferences) {
   root.dataset.theme = dark ? 'sombre' : 'clair';
   root.dataset.densite = p.densite;
   root.dataset.animations = p.animations ? 'oui' : 'non';
+  // Mode iPhone : tout le portail (et les sous-applis par le kit, sauf Homy) prend l'allure d'iOS.
+  if (p.accueil_iphone) root.dataset.style = 'iphone';
+  else delete root.dataset.style;
   root.style.setProperty('--accent-portail', p.accent);
   root.style.colorScheme = dark ? 'dark' : 'light';
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#0b0b10' : '#f6f6f9');

@@ -2,6 +2,7 @@ import { alea, nouvelleGraine } from '../../noyau/alea'
 import type { Action, Etat, Vue } from './partie'
 import { agir, creer, passage, passer, vuePour } from './partie'
 import { tirer, type Siege } from './personnages'
+import { valeur } from './cartes'
 import { appelables, ecartables, type Nombre } from './regles'
 
 export type Reglages = { n: Nombre; total: number; force: number }
@@ -20,12 +21,23 @@ export type VueTable = { /** Fin de mon temps, si un délai court. */ limite: { 
 /** Fait réfléchir un ordinateur. */
 export type Penseur = (v: Vue, force: number) => Promise<Action>
 
-export const VITESSES = [{ nom: 'Tranquille', k: 1.5 }, { nom: 'Normale', k: 1 }, { nom: 'Rapide', k: 0.45 }]
+export const VITESSES = [{ nom: 'Tranquille', k: 1.5 }, { nom: 'Normale', k: 1 }, { nom: 'Rapide', k: 0.5 }]
 /** Le chien reste lisible même en vitesse rapide. */
 export const lenteurChien = (k: number) => Math.max(k, 0.75)
 const MOI = 0
 
 export const nouveauMonde = (reglages: Reglages, moi = '', graine = nouvelleGraine()): Monde => ({ reglages, jeu: creer(reglages.n, reglages.total, graine), joueurs: tirer(reglages.n - 1, moi) })
+
+/** Temps que prendrait une personne, en ms : court quand elle n'a pas le choix, plus long pour entamer ou quand le pli vaut cher. */
+export function reflexion(v: Vue, hasard = Math.random): number {
+  const entre = (a: number, b: number) => a + hasard() * (b - a)
+  if (v.phase === 'encheres') return entre(1500, 3000)
+  if (v.phase === 'appel') return entre(2000, 3200)
+  if (v.phase === 'ecart') return entre(3000, 4800)
+  if (v.ok.length === 1) return entre(750, 1150)
+  const enjeu = v.pli.reduce((s, p) => s + valeur(p.c), 0)
+  return entre(950, 1700) + (v.pli.length ? 0 : 450) + (enjeu >= 10 ? 450 : 0)
+}
 
 type Options = { monde: Monde; moi: Siege; penser: Penseur; sauver: (m: Monde) => void; vitesse: () => number; delai?: () => Delai }
 
@@ -128,8 +140,7 @@ export class Table {
     } else if (jeu.tour > MOI) {
       const j = jeu.tour
       const debut = Date.now()
-      // Un petit temps de réflexion : une réponse instantanée serait illisible.
-      const pause = (jeu.phase === 'jeu' ? 620 : 950) * k
+      const pause = reflexion(vuePour(jeu, j)) * k
       const essayer = (n: number) => void this.o.penser(vuePour(jeu, j), reglages.force).then((a) => {
         if (valable()) this.etape = setTimeout(() => suite(agir(jeu, a, j)), Math.max(0, pause - (Date.now() - debut)))
       }, () => { if (valable() && n < 5) this.etape = setTimeout(() => essayer(n + 1), 1000) })

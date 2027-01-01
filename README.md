@@ -27,7 +27,7 @@
 
 - [Les applis](#les-applis)
 - [Le portail](#le-portail) : [accueil](#mes-applis) · [documents](#documents) · [social](#social) · [IA](#ia) · [suggestions](#suggestion-et-messages) · [réglages](#réglages) · [admin](#admin) · [analytics](#analytics)
-- [dIAy](#diay-la-menuiserie) · [Auto dIAg](#auto-diag-lauto-et-la-moto) · [Parley](#parley-langlais) · [Nido Loisirs](#nido-loisirs-les-balades-à-moto) · [Nido Recettes](#nido-recettes-de-tiktok-à-lassiette) · [Nido Courses](#nido-courses-la-liste-du-foyer) · [Nido Jeux](#nido-jeux-dix-jeux-à-deux) · [Nido Banque](#nido-banque-ses-comptes-dans-un-coffre) · [Nido IA](#nido-ia-discuter-sans-panne-de-quota) · [Nido Drive](#nido-drive-ses-fichiers-sur-la-tour) · [Homy](#homy-la-maison) · [Appli pour ordinateur](#lappli-nido-pour-ordinateur)
+- [dIAy](#diay-la-menuiserie) · [Auto dIAg](#auto-diag-lauto-et-la-moto) · [Parley](#parley-langlais) · [Nido Loisirs](#nido-loisirs-les-balades-à-moto) · [Nido Recettes](#nido-recettes-de-tiktok-à-lassiette) · [Nido Courses](#nido-courses-la-liste-du-foyer) · [Nido Jeux](#nido-jeux-dix-jeux-à-deux) · [Nido Connect](#nido-connect-les-appareils-connectés) · [Nido Remote](#nido-remote-la-télécommande) · [Nido Transports](#nido-transports-ma-ligne-marche-t-elle-) · [Nido Banque](#nido-banque-ses-comptes-dans-un-coffre) · [Nido IA](#nido-ia-discuter-sans-panne-de-quota) · [Nido Drive](#nido-drive-ses-fichiers-sur-la-tour) · [Homy](#homy-la-maison) · [Appli pour ordinateur](#lappli-nido-pour-ordinateur)
 - [Le socle commun, Nido Core](#le-socle-commun-nido-core) · [Sécurité et vie privée](#sécurité-et-vie-privée) · [Sauvegardes](#sauvegardes)
 - [**Tâches en cours et à venir**](#tâches-en-cours-et-à-venir)
 - [Où est rangé quoi](#où-est-rangé-quoi) · [Mise en ligne](#mise-en-ligne) · [Travailler sur Nido](#travailler-sur-nido)
@@ -43,7 +43,10 @@
 | 🏍️ | **Nido Loisirs** | Loisirs | Balades à moto et lieux à découvrir | [`/loisirs/`](https://diay-ten.vercel.app/loisirs/) | [`apps/loisirs`](apps/loisirs) |
 | 🍳 | **Nido Recettes** | Maison | Un TikTok, un Short ou une page devient une recette en PDF | [`/recettes/`](https://diay-ten.vercel.app/recettes/) | [`apps/recettes`](apps/recettes) |
 | 🛒 | **Nido Courses** | Maison | La liste de courses du foyer, en tuiles | [`/courses/`](https://diay-ten.vercel.app/courses/) | [`apps/courses`](apps/courses) |
-| 🎮 | **Nido Jeux** | Loisirs | Dix petits jeux coopératifs à deux, les échecs, le tarot, et un jeu de vie à deux | [`/jeux/`](https://diay-ten.vercel.app/jeux/) | [`apps/jeux`](apps/jeux) |
+| 💡 | **Nido Connect** | Maison | Lampes, clims et machines à laver au même endroit | [`/connect/`](https://diay-ten.vercel.app/connect/) | [`apps/connect`](apps/connect) |
+| 📺 | **Nido Remote** | Maison | La télécommande de la box TV et de la télé | [`/remote/`](https://diay-ten.vercel.app/remote/) | [`apps/remote`](apps/remote) |
+| 🚆 | **Nido Transports** | Maison | Ses lignes marchent ou pas, et le prochain train | [`/transports/`](https://diay-ten.vercel.app/transports/) | [`apps/transports`](apps/transports) |
+| 🎮 | **Nido Jeux** | Loisirs | Dix petits jeux coopératifs à deux, les échecs, le tarot, un jeu de vie à deux et un jeu de rôle tactique | [`/jeux/`](https://diay-ten.vercel.app/jeux/) | [`apps/jeux`](apps/jeux) |
 | 🏡 | **Homy** | Maison | Le budget de la maison (appli de Léa) | [`/homy/`](https://diay-ten.vercel.app/homy/) | [`apps/homy`](apps/homy) |
 | 🏦 | **Nido Banque** | — | Ses opérations bancaires, chiffrées (version de test) | [nido-banque.vercel.app](https://nido-banque.vercel.app) | [`apps/banque`](apps/banque) |
 | 💬 | **Nido IA** | Maison | Discuter avec une IA ou lui faire coder Nido ; un autre agent prend le relais quand le quota est épuisé | [à venir](docs/taches/ia.md) | [`apps/ia`](apps/ia) |
@@ -66,11 +69,22 @@ ordinateur, bouton ☰ sur téléphone, pastilles rouges quand il y a du nouveau
 **Social**, **Outils** (Documents, IA, Suggestion), **Réglages** et, pour l’admin, **Admin** (Console, Messages, Analytics),
 avec des onglets en haut de page. **Serveur** s’ajoute pour ceux qui y ont accès.
 
+**Porte blindée** : chaque appareil a sa clé (Face ID, Windows Hello), un nouvel appareil se fait accepter depuis le
+téléphone déjà relié, et Nido se verrouille après quelques minutes sans activité. Un appareil de confiance reste ouvert
+7 jours après un Face ID (réglable de 0 à 30 jours dans Réglages › Sécurité) ; l’administration et l’ajout d’un appareil
+redemandent toujours Face ID.
+
 ### Accueil (Mes applis)
 - Applis rangées par **catégorie** (Bricolage, Maison, Loisirs…). Une catégorie vide ne s’affiche pas.
 - Vignettes de **regroupement** : **Atelier** (dIAy + Auto dIAg), **Détente** (Jeux, Parley, Loisirs) et **Cuisine**
   (Recettes et Courses). Un bouton par appli l’ouvre directement ; la vignette ouvre l’espace du regroupement. Homy et Banque restent seules.
-- Recherche, ordre au choix, applis à **masquer** ou réafficher, pour chacun.
+- Bouton **Ranger** : des flèches pour déplacer applis et regroupements ; les catégories suivent l’ordre choisi.
+- Recherche, applis à **masquer** ou réafficher, applis à mettre **dans mon menu** (rubrique « Mes applis » du menu).
+  Tout se règle aussi dans **Réglages › Mes applis** et suit le compte sur tous les appareils.
+- Option **Mode iPhone** (Réglages › Apparence), pour tout Nido sauf Homy : couleurs et formes d’iOS dans le portail et les
+  applis (cartes arrondies, boutons en pilule, barres de verre, grands titres) et, sur l’accueil, grandes icônes arrondies, dossiers, widgets, dock des applis
+  de mon menu, appui long pour les actions rapides et mode Modifier pour ranger en faisant glisser. Un dossier s’ouvre
+  par-dessus l’accueil, comme sur iPhone.
 - Téléchargement du logiciel complet de dIAy et d’Auto dIAg, pour Windows ou Mac.
 
 ### Documents
@@ -118,6 +132,8 @@ Réservé aux administrateurs, avec un code de double authentification.
   authentification, droits d’admin, suspension, bannissement (compte ou adresse IP), suppression, accès appli par appli.
 - **Inscriptions** : qui peut créer un compte. **Ouvert** (tout le monde), **sur validation** (le compte reste bloqué tant que
   l’admin ne l’a pas validé) ou **fermé** (personne). Des adresses autorisées passent dans tous les modes. Appliqué par la base. Une pastille rouge sur Admin compte les demandes en attente.
+- **Alertes IP** : toute connexion et toute visite de l’accueil (avec ou sans compte) depuis une adresse inconnue, avec
+  pastille rouge. Adresses connues à gérer (dont « ton adresse actuelle » en un clic), bannissement de 7 jours depuis une alerte.
 - **Applis** : catalogue (nom, icône, catégorie, petit message, activation).
 - **Annonces** : pop-up immédiat pour ceux qui sont en ligne, à la prochaine connexion pour les autres ; à tous ou à quelques personnes.
 - **Signalements**, **sécurité** (sanctions, durées de conservation) et **journal** de toutes les actions d’admin.
@@ -241,6 +257,26 @@ Détail : [Nido Recettes](apps/recettes/README.md).
 
 Détail : [Nido Courses](apps/courses/README.md).
 
+## Nido Connect, les appareils connectés
+
+- **Une carte par appareil**, sans serveur à la maison : lampes LIFX (marche, intensité, couleur), clims Daikin
+  (marche, mode, température), lave-linge et sèche-linge Candy (phase et temps restant).
+- **Me prévenir** : une notification sur le téléphone quand le lave-linge ou le sèche-linge a fini, même Nido fermé.
+- **Chaque compte se relie une fois.** Les accès restent dans le coffre-fort du serveur.
+- **À deux** : un interrupteur partage ses appareils avec son groupe Nido, qui les voit et les commande sans avoir les codes.
+- **Fait pour rejoindre Homy** un jour, si Léa le veut : tout tient dans un dossier autonome.
+
+Détail et limites des marques : [Nido Connect](apps/connect/README.md).
+
+## Nido Remote, la télécommande
+
+- **Télécommande de la box TV** (Formuler) : touches, souris et texte écrit en direct, depuis n’importe où. Une mini-appli s’installe sur la box.
+- **La box en direct** : regarder son écran, avec le son, sur un téléphone ou un ordinateur du Wi-Fi de la maison. La télé peut servir à autre chose.
+- **Télé Samsung** : allumer, éteindre, volume, source et menus, depuis la même télécommande, avec des boutons à son nom (« PS5 ») pour changer de source. La box lui parle par le Wi-Fi.
+- **À deux** : partagée avec son groupe Nido en même temps que les appareils de Nido Connect.
+
+Détail : [Nido Remote](apps/remote/README.md).
+
 ## Nido Jeux, dix jeux à deux
 
 - **Dix jeux coopératifs**, chacun sur son écran, avec un ami du Social ou un membre d’un groupe : désamorcer une bombe,
@@ -248,6 +284,12 @@ Détail : [Nido Courses](apps/courses/README.md).
 - **Échecs**, seul contre l’ordinateur (quatre forces) ou contre un ami, avec ou sans pendule.
 - **Tarot** contre l’ordinateur, à 3, 4 ou 5 joueurs : règles adaptées, quatre forces, table en paysage, points de
   chaque camp, 30 secondes pour jouer (réglable), adversaires inventés tirés au sort.
+- **Huis clos**, des enquêtes à résoudre seul sur un plan : placer chaque suspect grâce à son indice, puis accuser. Trente
+  dossiers, une enquête du jour, et des enquêtes neuves à volonté en cinq difficultés, toujours à solution unique. Avec une
+  clé Gemini, l’IA écrit l’histoire.
+- **Ambrelune**, un jeu de rôle original en 3D : combats au tour par tour sur une grille, quatre classes, quêtes, butin, métiers
+  et un donjon, seul ou à deux. Une boussole montre la route des quêtes, un épouvantail sert à essayer ses attaques, un mode
+  tactique épure la carte en combat. Le personnage suit le compte.
 - **Jeux favoris** en haut de l’accueil, choisis avec le « + » vert.
 - **Notre nid** : un jeu de vie à deux. Chacun crée son personnage, puis on s’occupe de ses besoins, de son métier, de la
   maison à construire et à meubler, de la famille. Un seul foyer, sauvegardé, qui vieillit et garde ses souvenirs. On peut
@@ -257,6 +299,15 @@ Détail : [Nido Courses](apps/courses/README.md).
 - **Étoiles par niveau et trophées** dans le Social. Les réponses du quiz ne sont jamais enregistrées.
 
 Détail : [Nido Jeux](apps/jeux/README.md).
+
+## Nido Transports, ma ligne marche-t-elle ?
+
+- **Ses lignes, demandées une seule fois** : train, RER, métro, tram d’Île-de-France.
+- **À l’ouverture, une phrase** : « La ligne H marche normalement », « est perturbée » ou « est en vrac », avec la raison, puis les autres lignes et les travaux à venir.
+- **Le prochain train** de sa gare : heure réelle, minutes restantes, retard, voie, trains supprimés. Aller le matin, retour l’après-midi.
+- **Encart pour la tablette** (`/transports/?encart`) : « Prochain train pour Paris à 7 h 32 (12 min) », en grand.
+
+Détail : [Nido Transports](apps/transports/README.md).
 
 ## Nido Banque, ses comptes dans un coffre
 
@@ -357,21 +408,24 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 
 | Liste | 🔨 En cours | 🚀 Mise en prod | 📋 À faire | ✅ Terminé |
 | --- | :-: | :-: | :-: | :-: |
-| [Portail et Nido Core](docs/taches/portail.md) | · | 2 | 10 | 23 |
+| [Portail et Nido Core](docs/taches/portail.md) | · | 1 | 10 | 30 |
 | [dIAy (menuiserie)](docs/taches/diay.md) | · | 1 | 13 | 20 |
-| [Auto dIAg (auto et moto)](docs/taches/auto-diag.md) | · | · | 2 | 10 |
-| [Parley (anglais)](docs/taches/parley.md) | · | 1 | 4 | 7 |
+| [Auto dIAg (auto et moto)](docs/taches/auto-diag.md) | · | · | 2 | 11 |
+| [Parley (anglais)](docs/taches/parley.md) | · | · | 4 | 8 |
 | [Nido Loisirs (balades moto)](docs/taches/loisirs.md) | · | · | 6 | 7 |
-| [Nido Recettes](docs/taches/recettes.md) | · | · | 5 | 5 |
+| [Nido Recettes](docs/taches/recettes.md) | · | · | 5 | 6 |
 | [Nido Courses](docs/taches/courses.md) | · | · | 5 | 4 |
 | [Appli mère (Windows, Mac, Linux)](docs/taches/appli-mere.md) | · | · | 3 | 10 |
 | [Futures applis](docs/taches/futures-applis.md) | · | · | 6 | 1 |
 | [Nido Banque (version de test)](docs/taches/banque.md) | · | · | 6 | 6 |
+| [Nido Connect](docs/taches/connect.md) | · | · | 3 | 7 |
 | [Nido Drive (les fichiers sur la tour)](docs/taches/drive.md) | · | 1 | 6 | · |
 | [Homy](docs/taches/homy.md) | · | 2 | 2 | 2 |
 | [Nido IA (discuter avec des agents qui se relaient)](docs/taches/ia.md) | · | 3 | 5 | · |
-| [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 3 | 5 | 12 |
-| **Total** | **0** | **13** | **78** | **107** |
+| [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 2 | 8 | 19 |
+| [Nido Remote](docs/taches/remote.md) | · | 2 | 5 | 9 |
+| [Nido Transports](docs/taches/transports.md) | · | · | 4 | 2 |
+| **Total** | **0** | **12** | **93** | **142** |
 
 ### 🔨 En cours
 
@@ -381,9 +435,6 @@ _Rien pour l’instant._
 
 **Portail et Nido Core**
 
-- **« Ne plus demander » sur les rappels** (demande de Max, 25/12) : la fenêtre « Donne une IA à tes applis » et, dans
-  Parley, les cartes « Ajoute ta clé Gemini » et « Changer de niveau » ont un bouton « Ne plus demander ». Le choix suit
-  le compte sur tous les appareils et se réaffiche dans Réglages › Notifications › Rappels masqués. Pas de migration.
 - **Onglet Serveur** (demande de Max, 23/12) : état et commandes de la tour, vue complète pour l'admin, vue simple pour Léa,
   alerte si la tour s'allume sans demande (PR 68, migration `20261223214903_serveur` appliquée). Reste : lancer sur la tour la
   commande affichée par l'onglet, donner l'accès simple à Léa, essayer l'alerte. Mode d'emploi : `docs/serveur.md`.
@@ -391,11 +442,6 @@ _Rien pour l’instant._
 **dIAy (menuiserie)**
 
 - Mansarde vers l'arrière (pente du mur du fond), crayon sur la vue de face (glisser les étagères, toucher une cote pour la changer), panneau « Arrondis » (portes, tiroirs, côtés, dessus, étagères, arêtes), sections repliables et écran Conception réordonné : PR 60 prête, à fusionner
-
-**Parley (anglais)**
-
-- **« Ne plus demander »** (demande de Max, 25/12) : sur les cartes « Ajoute ta clé Gemini » et « Changer de niveau ».
-  Choix gardé dans les réglages du compte Nido, réversible dans Nido › Réglages › Notifications.
 
 **Nido Drive (les fichiers sur la tour)**
 
@@ -424,11 +470,19 @@ _Rien pour l’instant._
 
 **Nido Jeux (jeux à deux)**
 
-- **Jeux favoris** : en haut de l'accueil, un « + » vert pour choisir ses jeux ; la liste suit le compte d'un appareil à l'autre.
-- **Tarot, plus lisible et plus vivant** : réglages refaits, 30 secondes pour jouer (l'ordinateur joue à ta place, ou une
-  carte au hasard, ou sans limite), points de chaque camp pendant la donne, adversaires tirés au sort avec un prénom
-  actuel et un portrait inventé.
-- **Tarot, ordinateur plus logique** : ne gâche plus le 21, met le Petit à l'abri, prend avec de meilleures mains.
+- **Huis clos, niveaux progressifs** (retour de Max le 01/01) : la difficulté vient des indices. En débutant, chacun donne sa zone, sa
+  ligne ou sa colonne ; les liens entre suspects arrivent peu à peu, et les indices vagues seulement à partir de « Difficile ». Fiches grisées
+  une fois la personne placée, défilement jusqu'au coup de pouce. 25 dossiers refaits, les 5 « Expert » gardés. Aucune migration.
+- **Ambrelune, jeu de rôle tactique original** (PR 103, demande de Max le 31/12) : zone de départ de 16 cartes en 3D au style
+  dessin animé, quatre classes, quêtes avec boussole, butin, métiers, donjon de quatre salles, seul ou à deux, épouvantail
+  d'entraînement, mode tactique en combat, mode admin vérifié par le serveur. Les personnages passent du téléphone au compte
+  dès que la migration `20261231160000_jeux_ambrelune` est appliquée.
+
+**Nido Remote**
+
+- **Télécommande transparente sur la vidéo** : flèches, OK, pause, retour, accueil, qui s’effacent seules. Aussi en plein écran sur iPhone.
+- **Nido Box 5** : version installée, dernière version et bouton de mise à jour sur son écran. Nouvelle façon d’installer, et Android
+  demande l’accord sur la télé si elle échoue. Le fichier est supprimé ensuite.
 
 ### 📋 À faire
 
@@ -442,11 +496,14 @@ _Rien pour l’instant._
 - **Wizz façon MSN** (demande de Max, 23/12, mis de côté par Max le même soir) : bouton dans la discussion, écran de l'ami
   qui tremble, bourdonnement synthétisé ou son choisi sur l'appareil, un wizz toutes les 15 s au plus. Le code est prêt
   et gardé hors du dépôt (`portail/wizz-mis-de-cote.bundle` dans les fichiers du projet, commit `fa0f506`).
-- **Réparer la publication des logiciels PC et Mac** (dIAy et Auto dIAg) : depuis le passage du dépôt dans l'organisation Nido-LM, l'étape « Publication de la version à jour » échoue à chaque fusion. Cause probable : la fonction `publier-logiciel` n'accepte que l'ancien nom `MaxMllrd/nido` ; y mettre `Nido-LM/nido` et la redéployer. Tant que ce n'est pas fait, les téléchargements du portail restent à l'ancienne version, et la branche `sauvegarde` n'est pas créée (elle attend que tous les contrôles soient verts).
-- **Admin : passkey à la place du code de double auth** (empreinte, Face ID, Windows Hello). Vérifier d'abord que c'est gratuit sur Supabase (Authentication › Passkeys, expérimental, supabase-js ≥ 2.105).
-- **Notifications appli fermée (Web Push)** : recevoir les messages et invitations même quand Nido est fermé (PC, Android,
-  iPhone avec Nido sur l'écran d'accueil). Gratuit : clés VAPID, table des abonnements, Edge Function qui envoie, déclenchée
-  par la base. Demande un clic de Max (secret + migration).
+- **Porte blindée, suite** : mettre les données de Homy derrière la porte (accord de Léa nécessaire) ; Banque sans 2e
+  connexion (porte + coffre Face ID) ; la porte dans l'appli Mac (WKWebView sans Face ID : code en attendant) ; codes de
+  secours imprimables pour un compte sans double auth.
+- **Porte : demande sur le téléphone même Nido fermé** (Web Push, voir ligne suivante) et **clé dans l'APK Android**
+  (activer WebAuthn dans la WebView de l'appli et publier le fichier de liaison `assetlinks.json` sur le site).
+- **Notifications appli fermée (Web Push)** : recevoir aussi les messages et invitations quand Nido est fermé (PC, Android,
+  iPhone avec Nido sur l'écran d'accueil). Le socle arrive avec l'alerte des machines de Nido Connect (`nido_push`,
+  `nido_alertes`, Edge Function `nido-alertes`) : il reste à ajouter un sujet et à l'envoyer depuis la base.
 - **Social, suite** : pièces jointes dans le chat, signaler un message de groupe, notifications hors de l'appli.
 - **Le serveur a raison, partout** : relecture régulière + après chaque écriture là où il en manque encore (pages Documents, Admin, Messages à revérifier).
 - **Nido Core, suite** :
@@ -575,6 +632,15 @@ _Rien pour l’instant._
 </details>
 
 <details>
+<summary><b>Nido Connect</b> · 3</summary>
+
+- **Sèche-serviettes Smart Life** (Tuya) : demande un projet développeur Tuya, à prolonger tous les six mois environ.
+- **Rejoindre Homy** : le module est prêt à y être copié (étapes dans `apps/connect/README.md`), avec l’accord de Léa.
+- **Vitesse de ventilation et volets** des clims.
+
+</details>
+
+<details>
 <summary><b>Nido Drive (les fichiers sur la tour)</b> · 6</summary>
 
 - **Vérifier en vrai** : débit de Tailscale Funnel, NextDNS sur l’iPhone, envoi automatique des photos, redémarrage de la tour.
@@ -609,14 +675,42 @@ _Rien pour l’instant._
 </details>
 
 <details>
-<summary><b>Nido Jeux (jeux à deux)</b> · 5</summary>
+<summary><b>Nido Jeux (jeux à deux)</b> · 8</summary>
 
+- **Huis clos à deux** : la même enquête sur deux écrans, avec des indices partagés entre les joueurs. Et essai réel de Gemini.
+- **Ambrelune, essai réel** sur iPhone (fluidité, son) et à deux par internet.
+- **Ambrelune, la suite** : retouches des graphismes, groupes de 3 et 4, compagnons à recruter, nouvelles classes, zone suivante.
 - **Tarot en ligne avec ses amis** : mis de côté par Max le 25/12 ; début du travail gardé hors du dépôt.
 - **Notre nid, la suite** : voisins et visites, sorties en ville, fêtes et anniversaires à organiser, vacances, étage,
   plus de meubles et de tenues, enfants devenus grands qui reviennent, photos dans l'album.
 - **Notre nid, essai réel** à deux par internet et sur un vrai iPhone.
 - **Discuter à la voix** dans la partie (aujourd'hui : petits messages et réactions, ou un appel à côté).
 - **Résultats vérifiés par le serveur** : aujourd'hui, le navigateur de l'hôte annonce la victoire.
+
+</details>
+
+<details>
+<summary><b>Nido Remote</b> · 5</summary>
+
+- **Essais du direct sur la vraie box** : télé éteinte, iPhone verrouillé. Image et son confirmés par Max. L’appli de Léa n’obéit pas à la pause d’Android.
+- **Direct hors de la maison** (demande de Max) : trouver l’adresse publique de la box (STUN), et un relais quand la 4G bloque (Cloudflare
+  TURN, compte à créer). Aucun port à ouvrir.
+- **Essais sur la vraie télé** : liaison, allumage depuis la veille, boutons de source.
+- **Meuble TV motorisé** (vérin qui sort et rentre la télé) : un onglet de plus ici, une fois la carte montée. Piste retenue : une
+  carte Wi-Fi ESP32 en passage entre le boîtier et la commande filaire, qui s’arrête à la hauteur choisie. Garder les boutons
+  et la télécommande d’origine.
+- **Bouton commun « Télé »** : allume ou éteint la télé (Samsung) et la Formuler, et sort ou range le meuble. Après les deux autres ;
+  voir d’abord si la Formuler commande la télé par le câble HDMI (CEC).
+
+</details>
+
+<details>
+<summary><b>Nido Transports</b> · 4</summary>
+
+- **Encart sur la tablette de l’entrée** : le brancher quand la tablette existera (`/transports/?encart`, prêt).
+- **Prévenir le matin si la ligne est en vrac**, avant de partir : notification du téléphone, comme pour les machines de Connect.
+- **Bus** : chercher sa ligne par son numéro (plus de mille lignes, donc pas en tuiles).
+- **Le métro après le train** : temps de trajet total jusqu’à la destination finale.
 
 </details>
 
@@ -628,7 +722,7 @@ _Rien pour l’instant._
 | --- | --- |
 | [`apps/portail`](apps/portail) | portail (`src/hub`), dIAy (`src/core`, `src/ui`), kit commun (`public/ateliers`) · React |
 | [`apps/auto-diag`](apps/auto-diag) | Auto dIAg · Flutter |
-| [`apps/parley`](apps/parley), [`apps/loisirs`](apps/loisirs), [`apps/recettes`](apps/recettes), [`apps/courses`](apps/courses), [`apps/jeux`](apps/jeux), [`apps/banque`](apps/banque), [`apps/homy`](apps/homy) | une appli par dossier · React |
+| [`apps/parley`](apps/parley), [`apps/loisirs`](apps/loisirs), [`apps/recettes`](apps/recettes), [`apps/courses`](apps/courses), [`apps/connect`](apps/connect), [`apps/remote`](apps/remote), [`apps/transports`](apps/transports), [`apps/jeux`](apps/jeux), [`apps/banque`](apps/banque), [`apps/homy`](apps/homy) | une appli par dossier · React |
 | [`apps/appli-mere`](apps/appli-mere) | appli pour ordinateur · Tauri |
 | [`apps/_modele`](apps/_modele) | point de départ d’une nouvelle appli |
 | [`supabase/migrations`](supabase/migrations) | tout le schéma de la base, une migration par changement |
@@ -653,6 +747,7 @@ sert toutes sous la même adresse ([`vercel.json`](apps/portail/vercel.json)).
 | projet servi par `recettes-mx-m6.vercel.app` | `apps/recettes` |
 | `jeux` | `apps/jeux` |
 | `nido-courses` | `apps/courses` |
+| `nido-connect` | `apps/connect`, `apps/remote` et `apps/transports` |
 
 Les migrations de base et les Edge Functions se mettent en ligne à part, dans Supabase (projet `xekskwmyyafnjuumunqc`).
 

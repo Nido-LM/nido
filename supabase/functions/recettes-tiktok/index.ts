@@ -48,6 +48,16 @@ async function utilisateur(auth: string): Promise<string | null> {
   return ((await res.json()) as { id?: string }).id ?? null;
 }
 
+/** Porte de Nido passée pour cette session (clé de l'appareil ou code frais, voir la migration porte_blindee). */
+async function portePassee(auth: string): Promise<boolean> {
+  const res = await fetch(`${Deno.env.get("SUPABASE_URL")}/rest/v1/rpc/nido_porte_passee`, {
+    method: "POST",
+    headers: { authorization: auth, apikey: Deno.env.get("SUPABASE_ANON_KEY") ?? "", "content-type": "application/json" },
+    body: "{}",
+  });
+  return res.ok && (await res.json()) === true;
+}
+
 /** Ouvre une adresse en suivant les redirections à la main (chaque étape vérifiée), sans lire le corps. */
 async function ouvrir(depart: URL, verifier: Verif, entetes: Record<string, string> = {}): Promise<Response> {
   let u = depart;
@@ -94,6 +104,19 @@ async function envoyerVideo(adresse: string, cookies: string): Promise<Response>
   return new Response(res.body.pipeThrough(limite), { headers: h });
 }
 
+/** Échec de lecture : garde la dernière adresse atteinte (après redirections) et le code HTTP, pour le secours. */
+class EchecLecture extends Error {
+  constructor(public url: URL, public status: number, message: string) {
+    super(message);
+  }
+}
+
+/** Trace dans les journaux de la fonction (sans adresse ni utilisateur) : quelle étape a échoué, et pourquoi. */
+function tracer(etape: string, e: unknown) {
+  const status = e instanceof EchecLecture ? e.status : 0;
+  console.warn(`[recettes] ${etape} : échec${status ? ` HTTP ${status}` : ""} (${e instanceof Error ? e.message.slice(0, 120) : "?"})`);
+}
+
 /** Lit un texte limité en taille, en suivant les redirections à la main pour vérifier chaque adresse. */
 async function lire(depart: URL, verifier: Verif, max: number, entetes: Record<string, string> = {}): Promise<{ url: URL; texte: string; cookies: string }> {
   let u = depart;
@@ -114,7 +137,7 @@ async function lire(depart: URL, verifier: Verif, max: number, entetes: Record<s
     }
     if (!res.ok) {
       await res.body?.cancel();
-      throw new Error(`HTTP ${res.status}`);
+      throw new EchecLecture(u, res.status, `HTTP ${res.status}`);
     }
     const lecteur = res.body?.getReader();
     const enCookie = [...cookies].map(([k, v]) => `${k}=${v}`).join("; ");
@@ -196,8 +219,11 @@ async function lireTikTok(depart: URL, avecSousTitres: boolean): Promise<Lu> {
   let page: { url: URL; texte: string; cookies: string };
   try {
     page = await lire(depart, lienTikTok, TAILLE_PAGE_MAX);
-  } catch {
-    throw new Refus(502, "TikTok ne répond pas pour cette vidéo. Vérifie le lien, ou colle le texte de la recette à la main.");
+  } catch (e) {
+    // TikTok refuse souvent sa page aux serveurs (centres de données) : on garde l'adresse atteinte après les
+    // redirections (lien court résolu) et on passe par l'oEmbed public ci-dessous, qui donne la description.
+    tracer("page TikTok", e);
+    page = { url: e instanceof EchecLecture ? e.url : depart, texte: "", cookies: "" };
   }
   const canonique = lienCanonique(page.url) ?? page.url.toString();
   let infos = extraireInfos(page.texte);
@@ -221,9 +247,12 @@ async function lireTikTok(depart: URL, avecSousTitres: boolean): Promise<Lu> {
         video: infos?.video ?? null,
         images: infos?.images ?? [],
       };
-    } catch {
-      // On garde ce qu'on a.
+    } catch (e) {
+      tracer("oEmbed TikTok", e);
     }
+  }
+  if (!infos && !page.texte) {
+    throw new Refus(502, "TikTok refuse de donner cette vidéo à Nido pour l'instant. Réessaie plus tard, ou ouvre « Ajouter du texte » et colle la description de la vidéo.");
   }
   if (!infos) throw new Refus(422, "Impossible de lire cette vidéo (privée, supprimée, ou TikTok a changé sa page). Colle le texte à la main.");
 
@@ -257,8 +286,8 @@ async function lireYouTube(depart: URL, avecSousTitres: boolean): Promise<Lu> {
   try {
     const page = await lire(new URL(`https://www.youtube.com/watch?v=${id}&hl=fr`), lienYouTube, TAILLE_PAGE_MAX, YOUTUBE);
     l = extraireYouTube(page.texte, id);
-  } catch {
-    // Secours ci-dessous.
+  } catch (e) {
+    tracer("page YouTube", e); // secours ci-dessous
   }
   const alertes: string[] = [];
   if (!l) {
@@ -269,8 +298,8 @@ async function lireYouTube(depart: URL, avecSousTitres: boolean): Promise<Lu> {
       o.searchParams.set("format", "json");
       const j = JSON.parse((await lire(o, lienYouTube, 100_000)).texte) as { title?: string; author_name?: string };
       if (j.title) l = { ...baseYouTube(id), titre: j.title, auteur: j.author_name ?? "" };
-    } catch {
-      // rien
+    } catch (e) {
+      tracer("oEmbed YouTube", e);
     }
   }
   if (!l) throw new Refus(502, "YouTube ne donne pas cette vidéo. Vérifie le lien, ou colle le texte de la recette à la main.");
@@ -305,8 +334,8 @@ async function lireInstagram(depart: URL): Promise<Lu> {
     try {
       l = extraireInstagram((await lire(new URL(adresse), lienInstagram, TAILLE_PAGE_MAX)).texte, code);
       if (l?.description) break;
-    } catch {
-      // On essaie l'adresse suivante.
+    } catch (e) {
+      tracer("page Instagram", e); // adresse suivante
     }
   }
   if (!l) throw new Refus(502, "Instagram ne donne pas cette publication (privée, ou Instagram demande de se connecter). Colle la légende à la main.");
@@ -323,7 +352,8 @@ async function lireSite(depart: URL): Promise<Lu> {
   let page;
   try {
     page = await lire(depart, siteSur, TAILLE_PAGE_MAX);
-  } catch {
+  } catch (e) {
+    tracer("site", e);
     throw new Refus(502, "Ce site ne répond pas. Vérifie le lien, ou colle le texte de la recette à la main.");
   }
   const l = extraireSite(page.texte, page.url);
@@ -384,6 +414,7 @@ Deno.serve(async (req) => {
 
   const userId = await utilisateur(req.headers.get("authorization") ?? "");
   if (!userId) return erreur(401, "Session expirée, reconnecte-toi à Nido.");
+  if (!(await portePassee(req.headers.get("authorization") ?? ""))) return erreur(403, "Nido est verrouillé : déverrouille-le puis réessaie.");
   if (!autorise(userId)) return erreur(429, "Trop de demandes d'un coup, réessaie dans une minute.");
 
   let demande: { url?: unknown };

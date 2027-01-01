@@ -98,6 +98,16 @@
     return t === 'sombre' || (t !== 'clair' && !!(mq && mq.matches));
   }
 
+  // Homy est l'appli de Léa : son apparence ne change pas avec le mode iPhone, ni ses entrées et sorties de page.
+  var SANS_STYLE = ['homy'];
+  if (SANS_STYLE.indexOf(appId) >= 0) {
+    var sansTransition = function (e) {
+      if (e.viewTransition) e.viewTransition.skipTransition();
+    };
+    window.addEventListener('pagereveal', sansTransition);
+    window.addEventListener('pageswap', sansTransition);
+  }
+
   function applyTheme() {
     var root = document.documentElement;
     var dark = isDark();
@@ -105,6 +115,14 @@
     root.setAttribute('data-theme', dark ? 'sombre' : 'clair');
     root.setAttribute('data-densite', state.prefs.densite === 'compact' ? 'compact' : 'confort');
     root.setAttribute('data-animations', state.prefs.animations === false ? 'non' : 'oui');
+    // Mode iPhone (Réglages › Apparence du portail) : même allure dans tout Nido, sauf les applis de SANS_STYLE.
+    var iphone = state.prefs.accueil_iphone === true && SANS_STYLE.indexOf(appId) < 0;
+    if (iphone) root.setAttribute('data-style', 'iphone');
+    else root.removeAttribute('data-style');
+    if (host) {
+      if (iphone) host.setAttribute('data-style', 'iphone');
+      else host.removeAttribute('data-style');
+    }
     root.style.setProperty('--a-accent', accent);
     root.style.setProperty('--accent-portail', accent);
     root.style.setProperty('--a-accent-ink', readableOn(accent));
@@ -404,6 +422,14 @@
     '.menu a[aria-current]{background:var(--a-accent-soft,rgba(109,94,252,.14))}' +
     '.menu hr{border:0;border-top:1px solid var(--a-line,rgba(0,0,0,.09));margin:4px 6px}' +
     '@media (max-width:640px){.home .t,.me .n{display:none}.current{font-size:15px}}' +
+    // Mode iPhone : barre de verre plus haute, titre au centre, boutons arrondis comme une barre de navigation iOS.
+    ':host([data-style=iphone]) .bar{min-height:56px;border-bottom:.5px solid var(--a-line,rgba(60,60,67,.14));background:var(--a-glass,rgba(249,249,251,.72));-webkit-backdrop-filter:saturate(180%) blur(24px);backdrop-filter:saturate(180%) blur(24px)}' +
+    ':host([data-style=iphone]) a,:host([data-style=iphone]) button{border-radius:999px;transition:transform .15s ease,background .2s}' +
+    ':host([data-style=iphone]) a:active,:host([data-style=iphone]) button:active{transform:scale(.95)}' +
+    ':host([data-style=iphone]) .home{color:var(--a-accent,#007aff);font-weight:500}' +
+    ':host([data-style=iphone]) .current{font-size:17px;font-weight:600;letter-spacing:-.02em}' +
+    ':host([data-style=iphone]) .tile{border-radius:22.5%}' +
+    ':host([data-style=iphone]) .menu{border-radius:20px;background:var(--a-glass,rgba(249,249,251,.86));-webkit-backdrop-filter:saturate(180%) blur(30px);backdrop-filter:saturate(180%) blur(30px)}' +
     '@media print{:host{display:none}}';
 
   var host = null;
@@ -481,6 +507,7 @@
       e.stopPropagation();
     });
     shadow = host.attachShadow({ mode: 'open' });
+    if (document.documentElement.getAttribute('data-style') === 'iphone') host.setAttribute('data-style', 'iphone');
     parent.insertBefore(host, parent.firstChild);
     document.documentElement.classList.add('a-has-bar');
     renderBar();
@@ -500,6 +527,78 @@
     document.head.appendChild(s);
   }
 
+  /* ---------- Porte blindée (voir la migration porte_blindee) ---------- */
+  // La porte de Nido s'ouvre avec la clé de l'appareil (Face ID…) sur le portail. Dans une sous-appli,
+  // le kit la garde ouverte tant qu'on s'en sert, et renvoie au portail (verrou, puis retour ici)
+  // après le délai sans activité ou 30 s en arrière-plan, sauf si l'appareil est de confiance.
+  var porte = { delai: 5, derniere: Date.now(), prolongee: 0, cacheeLe: null, finie: false };
+
+  function porteRpc(nom) {
+    var s = session();
+    if (!sessionValid(s)) return Promise.resolve(undefined);
+    return fetch(SB_URL + '/rest/v1/rpc/' + nom, {
+      method: 'POST',
+      headers: { apikey: SB_KEY, Authorization: 'Bearer ' + s.access_token, 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: '{}',
+    }).then(function (r) {
+      if (r.status === 404) return undefined; // base pas encore à jour : on ne verrouille rien
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    });
+  }
+
+  function verrouiller(fermer) {
+    if (porte.finie) return;
+    porte.finie = true;
+    var aller = function () { api.login(); };
+    if (!fermer) return aller();
+    // Verrou d'inactivité : referme la porte « forte ». Un appareil de confiance (7 jours après Face ID)
+    // reste ouvert : on continue ici sans rien demander ; sinon retour au portail.
+    var apres = function () {
+      porteRpc('nido_porte_prolonger').then(function (jusqua) {
+        if (jusqua) {
+          porte.finie = false;
+          porte.derniere = porte.prolongee = Date.now();
+        } else aller();
+      }, aller);
+    };
+    porteRpc('nido_porte_fermer').then(apres, aller);
+  }
+
+  function prolonger() {
+    porte.prolongee = Date.now();
+    return porteRpc('nido_porte_prolonger').then(function (jusqua) {
+      if (jusqua === null) verrouiller(false);
+    }, function () {});
+  }
+
+  function surveillerPorte() {
+    // Homy (appli de Léa) reste hors de la porte tant que Léa n'a pas validé ce changement.
+    if (passive || !session() || appId === 'homy') return;
+    porteRpc('nido_porte_delai').then(function (d) {
+      if (typeof d === 'number') porte.delai = d;
+    }, function () {});
+    prolonger();
+    ['pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll'].forEach(function (e) {
+      window.addEventListener(e, function () { porte.derniere = Date.now(); }, { passive: true, capture: true });
+    });
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) porte.cacheeLe = Date.now();
+      else if (porte.cacheeLe !== null) {
+        var absent = Date.now() - porte.cacheeLe;
+        porte.cacheeLe = null;
+        if (absent > 30000) verrouiller(true);
+        else prolonger();
+      }
+    });
+    setInterval(function () {
+      if (porte.finie || document.hidden || !session()) return;
+      var t = Date.now();
+      if (t - porte.derniere >= porte.delai * 60000) return verrouiller(true);
+      if (porte.derniere > porte.prolongee && t - porte.prolongee >= 60000) prolonger();
+    }, 15000);
+  }
+
   /* ---------- Démarrage ---------- */
 
   applyTheme();
@@ -509,6 +608,7 @@
     if (barTarget) startPresence();
     lastRefresh = Date.now();
     if (!passive) refresh();
+    surveillerPorte();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
