@@ -30,7 +30,7 @@ const json = (status: number, corps: unknown) =>
 
 /* ---------- Supabase ---------- */
 
-async function utilisateur(auth: string): Promise<string> {
+export async function utilisateur(auth: string): Promise<string> {
   const res = await fetch(`${Deno.env.get("SUPABASE_URL")}/auth/v1/user`, {
     headers: { authorization: auth, apikey: Deno.env.get("SUPABASE_ANON_KEY") ?? "" },
   });
@@ -39,7 +39,7 @@ async function utilisateur(auth: string): Promise<string> {
   return id;
 }
 
-async function rpc<T>(nom: string, corps: unknown): Promise<T> {
+export async function rpc<T>(nom: string, corps: unknown): Promise<T> {
   const cle = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
   const res = await fetch(`${Deno.env.get("SUPABASE_URL")}/rest/v1/rpc/${nom}`, {
     method: "POST",
@@ -237,7 +237,7 @@ async function garderEtat<T>(u: string, marque: Marque, faire: () => Promise<T>)
   }
 }
 
-async function lire(u: string, marque: Marque, force: boolean, relancer = false) {
+export async function lire(u: string, marque: Marque, force: boolean, relancer = false) {
   const l = await liaison(u, marque, relancer);
   if (l.etat === "ok" && !aRelire(marque, l.lu_le, force)) return { appareils: l.appareils, lu_le: l.lu_le };
   // hOn : on note l'essai avant de le faire. Deux écrans ouverts ensemble n'en font qu'un, et une panne attend autant qu'une lecture réussie.

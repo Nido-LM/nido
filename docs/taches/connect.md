@@ -8,12 +8,14 @@ _(rien)_
 
 ## Mise en prod
 
-_(rien)_
+- **Notification « machine terminée », Nido fermé** (demande de Max, 01/01/2027) : lave-linge et sèche-linge, pour lui et pour
+  les personnes avec qui il partage, avec rond rouge sur l’icône de Nido et petit dessin sur la vignette. Ordre : appliquer la migration
+  `20270101180000_alertes_machines`, déployer l’Edge Function `nido-alertes` **sans** vérification de jeton, fusionner. Puis
+  « Me prévenir » dans Connect, sur chaque téléphone. Jamais essayé sur un vrai iPhone.
 
 ## À faire
 
 - **Sèche-serviettes Smart Life** (Tuya) : demande un projet développeur Tuya, à prolonger tous les six mois environ.
-- **Alerte « lessive terminée »** quand Nido est fermé : dépend des notifications Web Push du portail.
 - **Rejoindre Homy** : le module est prêt à y être copié (étapes dans `apps/connect/README.md`), avec l’accord de Léa.
 - **Vitesse de ventilation et volets** des clims.
 

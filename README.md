@@ -255,6 +255,7 @@ Détail : [Nido Courses](apps/courses/README.md).
 
 - **Une carte par appareil**, sans serveur à la maison : lampes LIFX (marche, intensité, couleur), clims Daikin
   (marche, mode, température), lave-linge et sèche-linge Candy (phase et temps restant).
+- **Me prévenir** : une notification sur le téléphone quand le lave-linge ou le sèche-linge a fini, même Nido fermé.
 - **Chaque compte se relie une fois.** Les accès restent dans le coffre-fort du serveur.
 - **À deux** : un interrupteur partage ses appareils avec son groupe Nido, qui les voit et les commande sans avoir les codes.
 - **Fait pour rejoindre Homy** un jour, si Léa le veut : tout tient dans un dossier autonome.
@@ -402,12 +403,12 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Appli mère (Windows, Mac, Linux)](docs/taches/appli-mere.md) | · | · | 3 | 10 |
 | [Futures applis](docs/taches/futures-applis.md) | · | · | 6 | 1 |
 | [Nido Banque (version de test)](docs/taches/banque.md) | · | · | 6 | 6 |
-| [Nido Connect](docs/taches/connect.md) | · | · | 4 | 6 |
+| [Nido Connect](docs/taches/connect.md) | · | 1 | 3 | 6 |
 | [Nido Drive (les fichiers sur la tour)](docs/taches/drive.md) | · | 1 | 6 | · |
 | [Nido IA (discuter avec des agents qui se relaient)](docs/taches/ia.md) | · | 3 | 5 | · |
 | [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 2 | 8 | 19 |
 | [Nido Remote](docs/taches/remote.md) | · | · | 5 | 9 |
-| **Total** | **0** | **8** | **88** | **136** |
+| **Total** | **0** | **9** | **87** | **136** |
 
 ### 🔨 En cours
 
@@ -424,6 +425,13 @@ _Rien pour l’instant._
 **dIAy (menuiserie)**
 
 - Mansarde vers l'arrière (pente du mur du fond), crayon sur la vue de face (glisser les étagères, toucher une cote pour la changer), panneau « Arrondis » (portes, tiroirs, côtés, dessus, étagères, arêtes), sections repliables et écran Conception réordonné : PR 60 prête, à fusionner
+
+**Nido Connect**
+
+- **Notification « machine terminée », Nido fermé** (demande de Max, 01/01/2027) : lave-linge et sèche-linge, pour lui et pour
+  les personnes avec qui il partage, avec rond rouge sur l’icône de Nido et petit dessin sur la vignette. Ordre : appliquer la migration
+  `20270101180000_alertes_machines`, déployer l’Edge Function `nido-alertes` **sans** vérification de jeton, fusionner. Puis
+  « Me prévenir » dans Connect, sur chaque téléphone. Jamais essayé sur un vrai iPhone.
 
 **Nido Drive (les fichiers sur la tour)**
 
@@ -470,9 +478,9 @@ _Rien pour l’instant._
   secours imprimables pour un compte sans double auth.
 - **Porte : demande sur le téléphone même Nido fermé** (Web Push, voir ligne suivante) et **clé dans l'APK Android**
   (activer WebAuthn dans la WebView de l'appli et publier le fichier de liaison `assetlinks.json` sur le site).
-- **Notifications appli fermée (Web Push)** : recevoir les messages et invitations même quand Nido est fermé (PC, Android,
-  iPhone avec Nido sur l'écran d'accueil). Gratuit : clés VAPID, table des abonnements, Edge Function qui envoie, déclenchée
-  par la base. Demande un clic de Max (secret + migration).
+- **Notifications appli fermée (Web Push)** : recevoir aussi les messages et invitations quand Nido est fermé (PC, Android,
+  iPhone avec Nido sur l'écran d'accueil). Le socle arrive avec l'alerte des machines de Nido Connect (`nido_push`,
+  `nido_alertes`, Edge Function `nido-alertes`) : il reste à ajouter un sujet et à l'envoyer depuis la base.
 - **Social, suite** : pièces jointes dans le chat, signaler un message de groupe, notifications hors de l'appli.
 - **Le serveur a raison, partout** : relecture régulière + après chaque écriture là où il en manque encore (pages Documents, Admin, Messages à revérifier).
 - **Nido Core, suite** :
@@ -601,10 +609,9 @@ _Rien pour l’instant._
 </details>
 
 <details>
-<summary><b>Nido Connect</b> · 4</summary>
+<summary><b>Nido Connect</b> · 3</summary>
 
 - **Sèche-serviettes Smart Life** (Tuya) : demande un projet développeur Tuya, à prolonger tous les six mois environ.
-- **Alerte « lessive terminée »** quand Nido est fermé : dépend des notifications Web Push du portail.
 - **Rejoindre Homy** : le module est prêt à y être copié (étapes dans `apps/connect/README.md`), avec l’accord de Léa.
 - **Vitesse de ventilation et volets** des clims.
 

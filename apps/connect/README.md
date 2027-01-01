@@ -13,6 +13,7 @@ La télécommande de la box TV et de la télé est une appli à part : [Nido Rem
 | `supabase/functions/connect-relais` | la seule partie qui parle aux marques |
 | `supabase/migrations/20261229210000_connect.sql` | `connect_liaisons` : quelle marque est reliée, et la dernière lecture |
 | `supabase/migrations/20261229213000_connect_partage.sql` | le partage avec un groupe Nido |
+| `supabase/functions/nido-alertes`, `supabase/migrations/20270101180000_alertes_machines.sql` | « Me prévenir » : la veille des machines et les notifications |
 
 ## Les accès
 
@@ -37,8 +38,22 @@ codes ne sont partagés avec personne, et seule la personne qui a relié un comp
 | Daikin | officiel, 200 demandes par jour, application à créer sur leur site développeur | toutes les 15 min, 2 min avec ↻ |
 | hOn | **non officiel** : peut s’arrêter sans prévenir. Lecture seule | toutes les 5 min, 1 min avec ↻, même en cas de panne ou à plusieurs |
 
-Les marques ne sont lues que quand la page est ouverte. Après une commande, on affiche l’effet attendu sans relire (quota).
+Les marques ne sont lues que quand la page est ouverte, sauf les machines si quelqu’un a activé « Me prévenir ». Après une commande, on affiche l’effet attendu sans relire (quota).
 Le compte à rebours des machines est calculé dans la page.
+
+## Me prévenir quand une machine a fini
+
+Interrupteur propre à chaque téléphone ou ordinateur. Sur iPhone, Nido doit être ouvert depuis son icône de l’écran d’accueil.
+La notification part au propriétaire du compte hOn et aux personnes avec qui il partage, si elles l’ont activée. Elle ajoute un rond
+rouge sur l’icône de Nido (l’iPhone n’y accepte qu’un nombre) et un petit dessin sur la vignette ; ouvrir Connect les efface.
+
+- **Quand regarder** : `connect_veille_tic` passe chaque minute dans la base et n’appelle la fonction que si c’est l’heure.
+  Au repos, toutes les 20 min (60 min de 23 h à 7 h). En route, toutes les 30 min au plus, puis à l’heure de fin annoncée, et toutes
+  les 2 min si la machine a pris du retard. Personne d’abonné : hOn n’est pas interrogé.
+- **Limites** : l’alerte arrive en général dans les deux minutes après la fin. Un cycle plus court que le temps de repos, lancé
+  sans ouvrir Nido, peut être annoncé en retard, ou manqué si la machine est éteinte aussitôt.
+- **Clés** : celle qui signe les notifications et celle qui appelle la fonction naissent sur le serveur et restent dans Vault.
+- **Déployer** : migration, puis `nido-alertes` avec `verify_jwt = false` (elle vérifie elle-même la clé de la base ou la session).
 
 ## Mise en ligne
 
@@ -52,7 +67,7 @@ Supabase qu’on lui donne, et ses styles restent chez lui (`.nc`) : un test le 
 changé sans son accord sur une modification précise**. Le jour venu :
 
 1. Copier `src/module` dans `apps/homy/src/connect`.
-2. Ajouter un écran qui affiche `<NidoConnect client={supabase} uid={moi.user_id} retour="https://diay-ten.vercel.app/homy/" titre="Appareils" />`.
+2. Ajouter un écran qui affiche `<NidoConnect client={supabase} uid={moi.user_id} retour="https://diay-ten.vercel.app/homy/" titre="Appareils" />`. Pour « Me prévenir », ajouter `sw` : l’adresse du service worker de Homy, qui doit savoir afficher une notification.
 3. Au démarrage de Homy, appeler `capterRetour()` : s’il répond vrai, ouvrir cet écran (on revient de Daikin).
 4. Ajouter `https://diay-ten.vercel.app/homy/` à `RETOURS` dans `connect-relais/logique.ts`, et à l’application Daikin de
    chaque personne si elle doit relier Daikin à nouveau.

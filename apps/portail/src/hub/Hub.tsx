@@ -18,6 +18,7 @@ import { lireAlertesIp } from './admin/AlertesIp';
 import { deplacer, positionsPour, tuiles, type Tuile } from './tuiles';
 import { BandeauTrophee, SocialPage, useNotifsSocial, type OngletSocial } from './Social';
 import { Pastille } from './Pastille';
+import { AlertesApplis, PastilleApplis, useAlertesApplis } from './Alertes';
 import { DocumentsPage } from './Documents';
 import { Annonces } from './Annonces';
 import { IaInvite, IaPage, type IaOnglet } from './IaPage';
@@ -322,6 +323,7 @@ function Shell({ session, page }: { session: Session; page: Page }) {
   const notifs = prefsNotifs(profile?.preferences);
   // Serveur maison : null si la base ne donne aucun accès (l'entrée du menu n'apparaît pas). Relu souvent sur l'onglet seulement.
   const serveur = useServeur<Vue | null>(`serveur:${userId}`, lireVue, { periode: page === 'serveur' ? 8_000 : 120_000 });
+  const alertesApplis = useAlertesApplis(userId, notifs.actives);
   const { bulles, fermer } = useNotifications(userId, session.user.email ?? '', notifs, jeux, serveur.donnees?.alertes);
   // Admin : inscriptions qui attendent sa validation (table lisible par l'admin seulement), en direct.
   const { donnees: inscriptionsEnAttente = 0 } = useServeur<number>(
@@ -401,6 +403,7 @@ function Shell({ session, page }: { session: Session; page: Page }) {
           />
         )}
         {page === 'applis' && (
+          <AlertesApplis value={alertesApplis}>
           <AppsPage
             apps={arranged}
             appPrefs={appPrefs}
@@ -412,6 +415,7 @@ function Shell({ session, page }: { session: Session; page: Page }) {
             onApps={updateApps}
             social={notifs.actives ? pastilleSocial : 0}
           />
+          </AlertesApplis>
         )}
         {page === 'reglages' && profile && (
           <SettingsPage
@@ -839,6 +843,7 @@ function GroupeCard({ groupe, apps, index, fleches }: { groupe: Regroupement; ap
     <article className="p-card p-card-groupe" style={{ '--c': groupe.couleur, '--cl': groupe.couleurClaire, '--i': index } as CSSProperties}>
       <button className="p-card-hit" onClick={ouvrir} aria-label={seule ? `Ouvrir ${seule.nom}` : `Ouvrir l’espace ${groupe.nom}`} />
       <FlechesRanger f={fleches} nom={groupe.nom} />
+      <PastilleApplis ids={apps.map((a) => a.id)} />
       <div className={`p-card-media p-card-media-groupe n${Math.min(apps.length, 3)}`}>
         {apps.slice(0, 3).map((a) =>
           a.miniature ? <img key={a.id} src={a.miniature} alt="" loading="lazy" /> : <span key={a.id} className="p-card-big-icon">{a.icone}</span>,
@@ -942,6 +947,7 @@ function AppCard({ app, index, onHide, onglet, fleches }: { app: App; index: num
   return (
     <article className="p-card" style={{ '--c': app.couleur, '--cl': app.couleurClaire, '--i': index } as CSSProperties}>
       <FlechesRanger f={fleches} nom={app.nom} />
+      <PastilleApplis ids={[app.id]} />
       <button className="p-card-hit" onClick={() => openApp(app)} aria-label={`Ouvrir ${app.nom}`} />
       <div className="p-card-media">
         {app.miniature ? <img src={app.miniature} alt="" loading="lazy" /> : <span className="p-card-big-icon">{app.icone}</span>}
