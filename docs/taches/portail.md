@@ -8,12 +8,17 @@ _(rien)_
 
 ## Mise en prod
 
+- **Vercel : ne mettre en ligne que les applis modifiées** (demande de Max, 01/01) : chaque fusion comptait 11 mises en
+  ligne sur les 100 par jour. Reste, dans l'ordre : créer les branches `en-ligne/<appli>`, régler la branche de production
+  des 10 projets Vercel, puis fusionner.
 - **Onglet Serveur** (demande de Max, 23/12) : état et commandes de la tour, vue complète pour l'admin, vue simple pour Léa,
   alerte si la tour s'allume sans demande (PR 68, migration `20261223214903_serveur` appliquée). Reste : lancer sur la tour la
   commande affichée par l'onglet, donner l'accès simple à Léa, essayer l'alerte. Mode d'emploi : `docs/serveur.md`.
 
 ## À faire
 
+- **Vercel : Homy aussi** (accord de Léa nécessaire) : deux réglages dans `apps/homy/vercel.json`, et la branche de production
+  `en-ligne/homy`. En attendant, Homy compte encore une mise en ligne par fusion.
 - **Serveur : allumer à distance** : acheter la prise Shelly Plug M Gen3, la régler dans l'onglet, déployer l'Edge Function
   `serveur-prise` et l'essayer pour de vrai (testée seulement avec une fausse prise).
 - **Serveur : nouvelle base sur la tour** (choix de Max, 23/12) : usage à décider avec lui avant de coder.

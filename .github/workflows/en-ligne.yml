@@ -1,0 +1,31 @@
+name: Mise en ligne des applis modifiées
+
+# Après chaque fusion dans main : avance la branche « en-ligne/<appli> » des applis qui ont changé, et d'elles seules.
+# Vercel n'écoute que ces branches (sauf Homy, qui suit main). Toutes les 4 heures : renvoie ce que Vercel a refusé
+# à cause de sa limite de 100 mises en ligne par jour. Détail : scripts/en-ligne.mjs et CONTRIBUTING.md.
+on:
+  push:
+    branches: [main]
+    paths: ['apps/**', 'scripts/en-ligne.mjs', '.github/workflows/en-ligne.yml']
+  schedule:
+    - cron: '23 */4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  statuses: read
+
+concurrency:
+  group: en-ligne
+
+jobs:
+  en-ligne:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - run: node scripts/en-ligne.mjs --envoyer
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
