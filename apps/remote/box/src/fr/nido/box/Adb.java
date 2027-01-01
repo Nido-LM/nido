@@ -217,8 +217,10 @@ final class Adb implements Closeable {
     return new String[] {
         // Un injecteur resté bloqué garderait la place. Les crochets : pour que « pkill » ne se trouve pas lui-même.
         "pkill -f 'nido.box.[I]njecteur'",
+        // Les fichiers d'installation pris par le navigateur de la box : cette version est installée, ils ne servent plus.
+        "rm -f /sdcard/Download/nido-box*.apk",
         // Filmer l'écran, copier le son et savoir où en est le programme, sans question sur la télé : on le demande parfois d'une autre pièce.
-        "appops set " + moi + " PROJECT_MEDIA allow; pm grant " + moi + " android.permission.RECORD_AUDIO; appops set " + moi + " RECORD_AUDIO allow; "
+        "appops set " + moi + " REQUEST_INSTALL_PACKAGES allow; appops set " + moi + " PROJECT_MEDIA allow; pm grant " + moi + " android.permission.RECORD_AUDIO; appops set " + moi + " RECORD_AUDIO allow; "
             + "cmd notification allow_listener " + moi + "/.Lecture",
         // Dessiner la flèche par-dessus les applis, ne pas être endormi par Android, et garder l'autorisation
         // (Android 11 et plus oublie sinon une clé restée sept jours sans servir, par exemple box débranchée).

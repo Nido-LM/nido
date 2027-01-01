@@ -24,4 +24,4 @@ java -jar "$OUTILS/lib/apksigner.jar" sign --ks "$CLE" --ks-pass env:MDP --out .
 rm -f ../public/nido-box.apk.idsig
 ls -l ../public/nido-box.apk
 # Ce que la box lit pour savoir s'il y a du nouveau.
-echo "{\"version\":$(grep -oP 'versionCode="\K\d+' AndroidManifest.xml)}" > ../public/nido-box.json
+echo "{\"version\":$(grep -oP 'versionCode="\K\d+' AndroidManifest.xml),\"nom\":\"$(grep -oP 'versionName="\K[^"]+' AndroidManifest.xml)\"}" > ../public/nido-box.json

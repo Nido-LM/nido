@@ -406,8 +406,8 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Nido Drive (les fichiers sur la tour)](docs/taches/drive.md) | · | 1 | 6 | · |
 | [Nido IA (discuter avec des agents qui se relaient)](docs/taches/ia.md) | · | 3 | 5 | · |
 | [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 2 | 8 | 19 |
-| [Nido Remote](docs/taches/remote.md) | · | · | 5 | 9 |
-| **Total** | **0** | **8** | **88** | **136** |
+| [Nido Remote](docs/taches/remote.md) | · | 2 | 5 | 9 |
+| **Total** | **0** | **10** | **88** | **136** |
 
 ### 🔨 En cours
 
@@ -452,6 +452,12 @@ _Rien pour l’instant._
   dessin animé, quatre classes, quêtes avec boussole, butin, métiers, donjon de quatre salles, seul ou à deux, épouvantail
   d'entraînement, mode tactique en combat, mode admin vérifié par le serveur. Les personnages passent du téléphone au compte
   dès que la migration `20261231160000_jeux_ambrelune` est appliquée.
+
+**Nido Remote**
+
+- **Télécommande transparente sur la vidéo** : flèches, OK, pause, retour, accueil, qui s’effacent seules. Aussi en plein écran sur iPhone.
+- **Nido Box 5** : version installée, dernière version et bouton de mise à jour sur son écran. Nouvelle façon d’installer, et Android
+  demande l’accord sur la télé si elle échoue. Le fichier est supprimé ensuite.
 
 ### 📋 À faire
 
@@ -653,7 +659,7 @@ _Rien pour l’instant._
 <details>
 <summary><b>Nido Remote</b> · 5</summary>
 
-- **Essais du direct sur la vraie box** : fluidité, son, télé éteinte, iPhone verrouillé, barre de progression avec l’appli de Léa.
+- **Essais du direct sur la vraie box** : télé éteinte, iPhone verrouillé. Image et son confirmés par Max. L’appli de Léa n’obéit pas à la pause d’Android.
 - **Direct hors de la maison** (demande de Max) : trouver l’adresse publique de la box (STUN), et un relais quand la 4G bloque (Cloudflare
   TURN, compte à créer). Aucun port à ouvrir.
 - **Essais sur la vraie télé** : liaison, allumage depuis la veille, boutons de source.

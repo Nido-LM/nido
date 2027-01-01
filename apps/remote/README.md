@@ -47,6 +47,8 @@ Supabase Realtime, et le téléphone y envoie ses ordres. Aucun port n’est ouv
 - **Se mettre à jour seule** (depuis la version 4) : la box lit `nido-box.json` toutes les six heures et installe la nouvelle version quand
   personne ne s'en sert (ni son, ni direct, ni ordre depuis vingt minutes). Un échec s'affiche dans la télécommande ; nouvel essai le
   lendemain. **Fusionner une nouvelle version de Nido Box, c'est donc l'installer chez tout le monde.**
+- **Depuis l'écran de Nido Box** : la version installée, la dernière, et un bouton s'il y a plus récent. Si l'installation par le débogage
+  échoue (bouton de la box ou de la télécommande), Android demande l'accord sur la télé. Aucun fichier d'installation ne reste.
 - **Se mettre à jour à la demande** : quand le site livre une version plus récente (`VERSION_BOX`, `Veilleur.VERSION`, `versionCode`), la télécommande montre
   un bouton. La box prend alors le fichier sur le site et l’installe ; Android refuse ce qui n’est pas signé avec la même clé.
 - **Limites** : le débogage de la box doit rester activé, donc un autre appareil du Wi-Fi peut demander à s’y connecter ; il

@@ -1,12 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { type EtatDirect, type Lecture, ouvrirDirect, type Reponse } from './direct'
-import { type Message, TOUCHES as T } from './box'
+import { TOUCHES as T } from './box'
+import { type Envoyer, Touche } from './Touche'
 
-type Envoyer = (m: Message) => void
 /** Vient de la box : chaque message n'est lu qu'une fois. */
 export type Courrier = { current: ((r: Reponse) => void) | null }
-
-type VideoIphone = HTMLVideoElement & { webkitEnterFullscreen?: () => void }
 
 /** L'écran de la box, ici. Reste en haut de la page : la télécommande dessous continue de marcher. */
 export function Ecran({ envoyer, courrier, fermer }: { envoyer: Envoyer; courrier: Courrier; fermer: () => void }) {
@@ -17,6 +15,7 @@ export function Ecran({ envoyer, courrier, fermer }: { envoyer: Envoyer; courrie
   const [essai, setEssai] = useState(0)
   const [lecture, setLecture] = useState<Recu>()
   const id = useRef('')
+  const [couvre, setCouvre] = useState(false)
   const parler = useRef(envoyer)
   useEffect(() => { parler.current = envoyer })
 
@@ -52,6 +51,12 @@ export function Ecran({ envoyer, courrier, fermer }: { envoyer: Envoyer; courrie
     }
   }, [essai, courrier])
 
+  useEffect(() => {
+    if (!couvre) return
+    document.documentElement.classList.add('r-couvert')
+    return () => document.documentElement.classList.remove('r-couvert')
+  }, [couvre])
+
   // L'écran du téléphone ne s'éteint pas pendant qu'on regarde.
   useEffect(() => {
     if (etat !== 'lecture') return
@@ -63,20 +68,18 @@ export function Ecran({ envoyer, courrier, fermer }: { envoyer: Envoyer; courrie
     return () => { fini = true; document.removeEventListener('visibilitychange', garder); void garde?.release() }
   }, [etat])
 
+  // Le cadre entier, pour garder les commandes par-dessus. L'iPhone ne sait agrandir que la vidéo seule : là, le cadre couvre la page.
   const agrandir = () => {
-    const v = video.current as VideoIphone
-    const cadre = v.parentElement!
-    // Le cadre entier, pour garder nos commandes. L'iPhone ne sait agrandir que la vidéo seule.
     if (document.fullscreenElement) void document.exitFullscreen()
-    else if (document.fullscreenEnabled) void cadre.requestFullscreen().catch(() => {})
-    else v.webkitEnterFullscreen?.()
+    else if (document.fullscreenEnabled) void video.current!.parentElement!.requestFullscreen().catch(() => setCouvre(true))
+    else setCouvre(!couvre)
   }
   const detacher = () => {
     if (document.pictureInPictureElement) void document.exitPictureInPicture()
     else void video.current!.requestPictureInPicture().catch(() => {})
   }
   return (
-    <section className="r-ecran" aria-label="Écran de la box">
+    <section className="r-ecran" data-couvre={couvre || undefined} aria-label="Écran de la box">
       <div className="r-image">
         <video ref={video} playsInline />
         {etat === 'ouverture' && <p role="status">Connexion à l’écran de la box…</p>}
@@ -100,14 +103,23 @@ const heure = (ms: number) => {
   return h ? `${h}:${deux(Math.floor(s / 60) % 60)}:${deux(s % 60)}` : `${Math.floor(s / 60)}:${deux(s % 60)}`
 }
 
-/** Un toucher sur l'image les montre, puis elles s'effacent. Sans nouvelles de l'appli de la box, il reste les touches de la télécommande. */
+const ICONES = {
+  jouer: 'M7 4v16l13-8z', pause: 'M6 5h4v14H6zM14 5h4v14h-4z', deux: 'M3 5v14l9-7zM14 5h3v14h-3zM19 5h3v14h-3z',
+  retour: 'M10 5 3 12l7 7v-4h4a4 4 0 0 0 0-8h-1v2h1a2 2 0 0 1 0 4h-4z', accueil: 'M12 3 2 12h3v8h5v-6h4v6h5v-8h3z',
+  plein: 'M4 9V4h5v2H6v3zM15 4h5v5h-2V6h-3zM4 15h2v3h3v2H4zM18 15h2v5h-5v-2h3z',
+}
+const Icone = ({ nom }: { nom: keyof typeof ICONES }) => <svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONES[nom]} /></svg>
+
+/** Un toucher sur l'image montre une télécommande transparente, qui s'efface quand on ne s'en sert plus. */
 function Commandes({ lecture, envoyer, id, agrandir }: { lecture?: Recu; envoyer: Envoyer; id: { current: string }; agrandir: () => void }) {
   const [vues, setVues] = useState(false)
   const [glisse, setGlisse] = useState<number>()
   const [touche, setTouche] = useState(0)
+  const [sourde, setSourde] = useState(false)
   const [, battre] = useState(0)
   const parler = useRef(envoyer)
   useEffect(() => { parler.current = envoyer })
+  useEffect(() => { if (lecture?.sourd !== undefined) setSourde((s) => s || lecture.sourd!) }, [lecture])
   useEffect(() => {
     if (!vues) return
     const demander = () => parler.current({ q: 'lecture', id: id.current })
@@ -119,31 +131,39 @@ function Commandes({ lecture, envoyer, id, agrandir }: { lecture?: Recu; envoyer
   const tenue = glisse !== undefined
   useEffect(() => {
     if (!vues || tenue) return
-    const t = setTimeout(() => setVues(false), 4000)
+    const t = setTimeout(() => setVues(false), 6000)
     return () => clearTimeout(t)
   }, [vues, tenue, touche])
 
   const sait = lecture?.joue !== undefined
   const duree = lecture?.duree ?? 0
   const ici = glisse ?? Math.min(duree || Infinity, (lecture?.ou ?? 0) + (lecture?.joue ? Date.now() - lecture.recu : 0))
-  const aller = (ms: number) => envoyer({ q: 'lecture', id: id.current, v: 'aller', ms: Math.round(Math.max(0, duree ? Math.min(ms, duree) : ms)) })
-  const sauter = (s: number) => { if (sait && lecture?.glisse) aller(ici + s * 1000); else envoyer({ q: 'touche', v: s < 0 ? T.reculer : T.avancer }) }
+  const aller = (ms: number) => envoyer({ q: 'lecture', id: id.current, v: 'aller', ms: Math.round(ms) })
   const lacher = () => { if (glisse !== undefined) { aller(glisse); setGlisse(undefined) } }
   return (
-    <div className="r-commandes" data-vues={vues || undefined} onPointerDown={() => setTouche((n) => n + 1)}>
-      <button className="r-voile" aria-label={vues ? 'Cacher les commandes' : 'Montrer les commandes'} onClick={() => setVues(!vues)} onDoubleClick={agrandir} />
+    <div className="r-commandes" data-vues={vues || undefined} onPointerDown={() => setTouche((n) => n + 1)} onKeyDown={() => setTouche((n) => n + 1)}>
+      <button className="r-voile" aria-label={vues ? 'Cacher la télécommande' : 'Montrer la télécommande'} onClick={() => setVues(!vues)} />
       {vues && <>
-        <div className="r-centre">
-          <button aria-label="Reculer" onClick={() => sauter(-10)}>{lecture?.glisse ? '−10 s' : '⏪︎'}</button>
-          <button className="r-jouer" aria-label={sait ? (lecture?.joue ? 'Pause' : 'Lecture') : 'Lecture ou pause'} onClick={() => envoyer({ q: 'lecture', id: id.current, v: lecture?.joue === false ? 'jouer' : 'pause' })}>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d={!sait ? 'M3 5v14l9-7zM14 5h3v14h-3zM19 5h3v14h-3z' : lecture?.joue ? 'M6 5h4v14H6zM14 5h4v14h-4z' : 'M7 4v16l13-8z'} /></svg>
-          </button>
-          <button aria-label="Avancer" onClick={() => sauter(10)}>{lecture?.glisse ? '+10 s' : '⏩︎'}</button>
+        <div className="r-croix">
+          <Touche code={T.haut} nom="Haut" envoyer={envoyer} repete>▲</Touche>
+          <Touche code={T.gauche} nom="Gauche" envoyer={envoyer} repete>◀︎</Touche>
+          <Touche code={T.ok} nom="OK" envoyer={envoyer}>OK</Touche>
+          <Touche code={T.droite} nom="Droite" envoyer={envoyer} repete>▶︎</Touche>
+          <Touche code={T.bas} nom="Bas" envoyer={envoyer} repete>▼</Touche>
         </div>
-        {duree > 0 && (
+        <div className="r-cote">
+          <button aria-label="Plein écran" onClick={agrandir}><Icone nom="plein" /></button>
+          {!sourde && <button aria-label={sait ? (lecture?.joue ? 'Pause' : 'Lecture') : 'Lecture ou pause'} onClick={() => envoyer({ q: 'lecture', id: id.current, v: lecture?.joue === false ? 'jouer' : 'pause' })}>
+            <Icone nom={!sait ? 'deux' : lecture?.joue ? 'pause' : 'jouer'} />
+          </button>}
+          <Touche code={T.retour} nom="Retour" envoyer={envoyer}><Icone nom="retour" /></Touche>
+          <Touche code={T.accueil} nom="Accueil" envoyer={envoyer}><Icone nom="accueil" /></Touche>
+        </div>
+        {sourde && <p className="r-sourde" role="status">Cette appli ne prend pas la pause d’ici : passe par OK et les flèches.</p>}
+        {duree > 0 && lecture?.glisse && !sourde && (
           <div className="r-barre">
             <span>{heure(ici)}</span>
-            <input type="range" min={0} max={duree} step={1000} value={ici} disabled={!lecture?.glisse} aria-label="Position dans le programme" aria-valuetext={heure(ici)}
+            <input type="range" min={0} max={duree} step={1000} value={ici} aria-label="Position dans le programme" aria-valuetext={heure(ici)}
               onChange={(e) => setGlisse(+e.target.value)} onPointerUp={lacher} onKeyUp={lacher} onBlur={lacher} />
             <span>{heure(duree)}</span>
           </div>

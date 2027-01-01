@@ -12,6 +12,7 @@ import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.pm.PackageInstaller;
 import android.media.AudioManager;
 import android.media.projection.MediaProjection;
 import android.media.projection.MediaProjectionManager;
@@ -49,7 +50,7 @@ public final class Veilleur extends Service {
   static final String HOTE = "xekskwmyyafnjuumunqc.supabase.co";
   /** Clé publique, la même que dans le site : elle n'ouvre rien sans le secret de la box. */
   static final String CLE = "sb_publishable_lQ8LRXqUnlJ9HbBnIBHbtw_36nQ3XPq";
-  static final int VERSION = 4;
+  static final int VERSION = 5;
   private static final String MISE_A_JOUR = "https://diay-ten.vercel.app/remote/nido-box";
   private static final long REVEIL = 10 * 60_000;
 
@@ -125,6 +126,7 @@ public final class Veilleur extends Service {
     reglages = new Reglages(this);
     curseur = new Curseur(this);
     chiffre = new Chiffre(reglages.secret());
+    new java.io.File(getExternalFilesDir(null), "nido-box.apk").delete(); // resté d'une version d'avant
     // Une version toute neuve : l'échec d'avant n'a plus de sens.
     if (!String.valueOf(VERSION).equals(reglages.lire("version"))) { reglages.garder("version", String.valueOf(VERSION)); reglages.garder("maj", null); reglages.garder("essai", null); }
     tele = new Tele(reglages, this::prevenir);
@@ -215,7 +217,7 @@ public final class Veilleur extends Service {
         tele.ordre(o.getString("v"));
         break;
       case "majour":
-        new Thread(this::mettreAJour, "majour").start();
+        new Thread(() -> mettreAJour(true), "majour").start();
         break;
       case "regarder":
         regie.execute(() -> regarder(seance, o));
@@ -289,14 +291,31 @@ public final class Veilleur extends Service {
     try {
       String id = o.getString("id"), v = o.optString("v");
       spectateurs.replace(id, seance);
-      if (!v.isEmpty()) {
-        if (!Lecture.faire(this, v, o.optLong("ms")) && !v.equals("aller")) injecter("t 85");
+      boolean sourd = false;
+      if (v.equals("aller")) {
+        Lecture.faire(this, v, o.optLong("ms"));
         Thread.sleep(250); // le temps que l'appli le fasse, pour répondre juste
+      } else if (!v.isEmpty()) {
+        boolean avant = musique();
+        boolean fait = Lecture.faire(this, v, 0) && change(avant);
+        if (!fait) {
+          injecter("t 85");
+          sourd = !change(avant);
+        }
       }
-      dire(seance, new JSONObject().put("id", id).put("lecture", Lecture.dire(this)));
+      dire(seance, new JSONObject().put("id", id).put("lecture", Lecture.dire(this).put("sourd", sourd)));
     } catch (Exception e) {
       Log.i("nido", "lecture : " + e);
     }
+  }
+
+  /** Le son s'est-il arrêté, ou a-t-il repris ? Seule preuve que l'appli a obéi. */
+  private boolean change(boolean avant) throws InterruptedException {
+    for (int i = 0; i < 12; i++) {
+      Thread.sleep(100);
+      if (musique() != avant) return true;
+    }
+    return false;
   }
 
   private static JSONObject souciDe(String id, String quoi) {
@@ -371,9 +390,9 @@ public final class Veilleur extends Service {
     while (true) {
       long passe = System.currentTimeMillis() - Long.parseLong(reglages.lire("essai") == null ? "0" : reglages.lire("essai"));
       if (passe > 20 * 3600_000L || passe < 0) {
-        int v = new JSONObject(new String(telecharger(MISE_A_JOUR + ".json", 10_000), StandardCharsets.UTF_8)).getInt("version");
+        int v = derniere().getInt("version");
         while (v > VERSION && !calme()) Thread.sleep(5 * 60_000);
-        if (v > VERSION) mettreAJour();
+        if (v > VERSION) mettreAJour(false);
       }
       Thread.sleep(6 * 3600_000L);
     }
@@ -399,28 +418,82 @@ public final class Veilleur extends Service {
     }
   }
 
+  /** La dernière version publiée : { version, nom }. */
+  static JSONObject derniere() throws IOException, JSONException {
+    return new JSONObject(new String(telecharger(MISE_A_JOUR + ".json", 10_000), StandardCharsets.UTF_8));
+  }
+
+  /** Où en est la mise à jour, pour l'écran de la box. Null : rien en cours. */
+  static volatile String avancement;
+
+  /** Le bouton de l'écran : quelqu'un est devant la télé et peut répondre à Android. */
+  static void mettreAJourDevant() {
+    Veilleur v = courant;
+    if (v != null && avancement == null) new Thread(() -> v.mettreAJour(true), "majour").start();
+  }
+
   /**
    * Prend la dernière version sur le site de Nido et la donne à l'injecteur. Android refuse tout fichier qui n'est pas signé avec la
-   * même clé que cette appli. Si tout va bien, l'appli est remplacée : ce qui suit ne sert qu'en cas d'échec.
+   * même clé que cette appli. Si l'injecteur n'y arrive pas et que quelqu'un est devant la télé, Android installe lui-même, après
+   * avoir demandé son accord. Si tout va bien, l'appli est remplacée : ce qui suit ne sert qu'en cas d'échec.
    */
-  private synchronized void mettreAJour() {
+  private synchronized void mettreAJour(boolean devant) {
     reglages.garder("essai", String.valueOf(System.currentTimeMillis()));
-    String souci = "la box n’a pas répondu";
+    avancement = "Téléchargement…";
+    String souci = null;
     try {
-      if (injecteur == null) throw new IOException("touches pas prêtes");
-      java.io.File f = new java.io.File(getExternalFilesDir(null), "nido-box.apk");
-      java.nio.file.Files.write(f.toPath(), telecharger(MISE_A_JOUR + ".apk", 20_000_000));
-      installation.clear();
-      injecter("i " + f.getPath());
-      String r = installation.poll(150, TimeUnit.SECONDS);
-      if (r != null) souci = r;
-      if (r != null && r.startsWith("Success")) return;
+      byte[] apk = telecharger(MISE_A_JOUR + ".apk", 20_000_000);
+      avancement = "Installation…";
+      if (injecteur != null) {
+        installation.clear();
+        injecter("i " + Base64.getEncoder().encodeToString(apk));
+        String r = installation.poll(devant ? 60 : 150, TimeUnit.SECONDS);
+        if (r != null && r.startsWith("Success")) return;
+        souci = r != null ? r : "la box n’a pas répondu";
+      } else souci = "touches pas prêtes";
+      if (devant) {
+        avancement = "Android va te demander d’accepter.";
+        installerAvecAndroid(apk);
+        String r = installation.poll(5, TimeUnit.MINUTES);
+        if (r != null && r.startsWith("Success")) return;
+        if (r != null) souci = r;
+      }
     } catch (Exception e) {
       souci = String.valueOf(e.getMessage());
+    } finally {
+      avancement = null;
     }
     Log.i("nido", "mise à jour : " + souci);
     reglages.garder("maj", souci.length() > 120 ? souci.substring(0, 120) : souci);
     prevenir();
+  }
+
+  private void installerAvecAndroid(byte[] apk) throws IOException {
+    installation.clear();
+    PackageInstaller i = getPackageManager().getPackageInstaller();
+    PackageInstaller.SessionParams p = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
+    p.setAppPackageName(getPackageName());
+    try (PackageInstaller.Session s = i.openSession(i.createSession(p))) {
+      try (java.io.OutputStream o = s.openWrite("nido", 0, apk.length)) {
+        o.write(apk);
+        s.fsync(o);
+      }
+      // Android complète ce message avec sa réponse : il doit donc rester modifiable.
+      s.commit(PendingIntent.getBroadcast(this, 7, new Intent(this, Demarrage.class).setAction(INSTALLER), PendingIntent.FLAG_UPDATE_CURRENT).getIntentSender());
+    }
+  }
+
+  static final String INSTALLER = "fr.nido.box.INSTALLER";
+
+  /** La réponse d'Android : sa question à montrer, ou le résultat. */
+  static void installation(Context c, Intent r) {
+    int etat = r.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
+    Veilleur v = courant;
+    if (etat == PackageInstaller.STATUS_PENDING_USER_ACTION) {
+      Intent question = r.getParcelableExtra(Intent.EXTRA_INTENT);
+      if (question != null) c.startActivity(question.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+    } else if (v != null) v.installation.offer(etat == PackageInstaller.STATUS_SUCCESS ? "Success" : etat == PackageInstaller.STATUS_FAILURE_ABORTED ? "installation annulée"
+        : String.valueOf(r.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)));
   }
 
   /* ---------- Débogage de la box ---------- */
