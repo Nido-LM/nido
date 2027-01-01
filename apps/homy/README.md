@@ -18,6 +18,10 @@ La maison de Léa et Max. Première rubrique : **le budget du mois**.
   appli centrée sur le quotidien avec une barre Accueil / Ajouter sur téléphone.
 - Écrans : accueil de Homy, budget (« Ce mois » et « L'année »), détail d'une catégorie, saisie d'une dépense, vrais montants, réglages.
 
+## Design
+
+Couleurs, textes, formes et icônes : [DESIGN.md](DESIGN.md), à lire avant de toucher à un écran.
+
 ## Données
 
 Tables `homy_foyers`, `homy_categories`, `homy_depenses`, `homy_reels` et `homy_budgets` (budget d'une catégorie à partir d'une année)
