@@ -1,19 +1,29 @@
 package fr.nido.box;
 
+import android.app.AppOpsManager;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
+import android.content.BroadcastReceiver;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
+import android.media.AudioManager;
+import android.media.projection.MediaProjection;
+import android.media.projection.MediaProjectionManager;
 import android.net.wifi.WifiManager;
 import android.os.Build;
+import android.os.Handler;
 import android.os.IBinder;
+import android.os.Looper;
 import android.os.PowerManager;
+import android.os.SystemClock;
 import android.util.Log;
+import android.widget.Toast;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
@@ -24,7 +34,13 @@ import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.Base64;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.TimeUnit;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -33,8 +49,8 @@ public final class Veilleur extends Service {
   static final String HOTE = "xekskwmyyafnjuumunqc.supabase.co";
   /** Clé publique, la même que dans le site : elle n'ouvre rien sans le secret de la box. */
   static final String CLE = "sb_publishable_lQ8LRXqUnlJ9HbBnIBHbtw_36nQ3XPq";
-  static final int VERSION = 3;
-  private static final String MISE_A_JOUR = "https://diay-ten.vercel.app/connect/nido-box.apk";
+  static final int VERSION = 4;
+  private static final String MISE_A_JOUR = "https://diay-ten.vercel.app/remote/nido-box";
   private static final long REVEIL = 10 * 60_000;
 
   enum Touches { ABSENT, A_AUTORISER, QUESTION, PRET }
@@ -56,8 +72,19 @@ public final class Veilleur extends Service {
   private volatile PrintStream injecteur;
   private boolean redemande;
   private volatile String derniereSeance;
+  private final LinkedBlockingQueue<String> installation = new LinkedBlockingQueue<>();
   private PowerManager.WakeLock eveil;
   private WifiManager.WifiLock wifi;
+  /** Un ordre est arrivé (touche, souris, texte) : quelqu'un se sert de la box. */
+  private volatile long dernierOrdre = SystemClock.elapsedRealtime();
+
+  private final ExecutorService regie = Executors.newSingleThreadExecutor();
+  private static volatile MediaProjection projection;
+  private static volatile boolean accordEnCours;
+  private volatile Direct direct;
+  private volatile Film film;
+  /** Le spectateur et la séance par laquelle il a demandé : pour lui dire ce qui ne va pas. */
+  private final Map<String, String> spectateurs = new ConcurrentHashMap<>();
 
   static void lancer(Context c) {
     c.startForegroundService(new Intent(c, Veilleur.class));
@@ -98,9 +125,16 @@ public final class Veilleur extends Service {
     reglages = new Reglages(this);
     curseur = new Curseur(this);
     chiffre = new Chiffre(reglages.secret());
+    // Une version toute neuve : l'échec d'avant n'a plus de sens.
+    if (!String.valueOf(VERSION).equals(reglages.lire("version"))) { reglages.garder("version", String.valueOf(VERSION)); reglages.garder("maj", null); reglages.garder("essai", null); }
     tele = new Tele(reglages, this::prevenir);
+    // Le système l'envoie aussi quand la télé, en s'éteignant, met la box en veille par le câble HDMI.
+    registerReceiver(new BroadcastReceiver() {
+      @Override public void onReceive(Context c, Intent i) { souci("veille"); }
+    }, new IntentFilter(Intent.ACTION_SCREEN_OFF));
     tourner("reseau", this::reseau, 30_000);
     tourner("touches", this::clavier, 15_000);
+    tourner("nouveau", this::chercherNouveau, 10 * 60_000);
   }
 
   @Override public void onDestroy() {
@@ -170,7 +204,9 @@ public final class Veilleur extends Service {
     if (!c.neuf(seance, o.getLong("n"), t)) return;
     reglages.relie(true);
     derniereSeance = seance;
-    switch (o.getString("q")) {
+    String q = o.getString("q");
+    if (!q.equals("salut")) dernierOrdre = SystemClock.elapsedRealtime();
+    switch (q) {
       case "salut":
         repondre(c, k, seance, o.getLong("n"));
         tele.regarder();
@@ -181,8 +217,12 @@ public final class Veilleur extends Service {
       case "majour":
         new Thread(this::mettreAJour, "majour").start();
         break;
-      case "voir":
-        injecter("v");
+      case "regarder":
+        regie.execute(() -> regarder(seance, o));
+        break;
+      case "quitter":
+        String parti = o.getString("id");
+        regie.execute(() -> { if (direct != null) direct.retirer(parti); spectateurs.remove(parti); });
         break;
       case "touche":
         int code = o.getInt("v");
@@ -208,7 +248,8 @@ public final class Veilleur extends Service {
 
   private void repondre(Chiffre c, Canal k, String seance, long n) throws Exception {
     k.diffuser("r", new JSONObject().put("s", seance).put("d", c.fermer(seance, new JSONObject().put("n", n)
-        .put("touches", touches.name()).put("version", VERSION).put("nom", Build.MODEL).put("tele", tele.dire()).toString())));
+        .put("touches", touches.name()).put("version", VERSION).put("nom", Build.MODEL).put("tele", tele.dire())
+        .put("maj", reglages.lire("maj")).toString())));
   }
 
   private void injecter(String l) throws Exception {
@@ -216,25 +257,152 @@ public final class Veilleur extends Service {
     if (f != null) f.println(l);
   }
 
+  /* ---------- Le direct ---------- */
+
+  private void regarder(String seance, JSONObject o) {
+    String id = null;
+    try {
+      id = o.getString("id");
+      if (direct == null) direct = new Direct(0, new Direct.Regie() {
+        @Override public void imageComplete() { Film f = film; if (f != null) f.imageComplete(); }
+        @Override public void pertes(double p) { Film f = film; if (f != null) f.pertes(p); }
+        @Override public void public_(int n) { if (n == 0) regie.execute(Veilleur.this::arreterFilm); }
+      });
+      JSONObject r = direct.accepter(o);
+      if (r == null) { dire(seance, new JSONObject().put("id", id).put("souci", "plein")); return; }
+      spectateurs.put(id, seance);
+      dire(seance, r);
+      getSystemService(PowerManager.class).newWakeLock(PowerManager.SCREEN_BRIGHT_WAKE_LOCK | PowerManager.ACQUIRE_CAUSES_WAKEUP, "nido:direct").acquire(3000);
+      if (film != null && film.vivant()) return;
+      if (projection == null) demanderAccord(); else filmer();
+    } catch (Exception e) {
+      Log.i("nido", "direct : " + e);
+      if (id != null) dire(seance, souciDe(id, "image"));
+    }
+  }
+
+  private static JSONObject souciDe(String id, String quoi) {
+    try { return new JSONObject().put("id", id).put("souci", quoi); } catch (JSONException e) { throw new IllegalStateException(e); }
+  }
+
+  private void filmer() {
+    if (direct == null || direct.nombre() == 0) return;
+    film = new Film(this, projection, direct, this::souci);
+    new Handler(Looper.getMainLooper()).post(() -> Toast.makeText(this, "Nido : l’écran est aussi sur un appareil de la maison", Toast.LENGTH_LONG).show());
+  }
+
+  /** Plus personne ne regarde : la box arrête de filmer et redevient légère. */
+  private void arreterFilm() {
+    if (film == null || (direct != null && direct.nombre() > 0)) return;
+    film.arreter();
+    film = null;
+    spectateurs.clear();
+  }
+
+  private void souci(String quoi) {
+    regie.execute(() -> {
+      spectateurs.forEach((id, seance) -> dire(seance, souciDe(id, quoi)));
+      if (quoi.equals("son") || direct == null) return;
+      for (String id : spectateurs.keySet()) direct.retirer(id);
+    });
+  }
+
+  private void dire(String seance, JSONObject o) {
+    Canal k = canal;
+    if (k == null) return;
+    try { k.diffuser("r", new JSONObject().put("s", seance).put("d", chiffre.fermer(seance, new JSONObject().put("direct", o).toString()))); } catch (Exception e) { /* elle redemandera */ }
+  }
+
+  private void demanderAccord() {
+    if (accordEnCours) return;
+    accordEnCours = true;
+    startActivity(new Intent(this, Accord.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION));
+    new Handler(Looper.getMainLooper()).postDelayed(() -> { if (accordEnCours) { accordEnCours = false; souci("image"); } }, 60_000);
+  }
+
+  /** La réponse d'Android, par l'écran invisible. */
+  static void accord(Context c, int reponse, Intent donnees) {
+    accordEnCours = false;
+    Veilleur v = courant;
+    if (v == null) return;
+    MediaProjection p = donnees == null ? null : c.getSystemService(MediaProjectionManager.class).getMediaProjection(reponse, donnees);
+    if (p == null) { v.souci("image"); return; }
+    p.registerCallback(new MediaProjection.Callback() {
+      @Override public void onStop() { projection = null; v.souci("image"); }
+    }, new Handler(Looper.getMainLooper()));
+    projection = p;
+    v.regie.execute(v::filmer);
+  }
+
   /**
-   * Sur demande depuis la télécommande : prend la dernière version sur le site de Nido et la donne à l'injecteur.
-   * Android refuse tout fichier qui n'est pas signé avec la même clé que cette appli.
+   * Prend l'accord d'avance, quand rien ne joue : ouvrir l'écran invisible pendant un film pourrait le mettre en pause. Seulement si
+   * Android ne posera pas de question.
+   */
+  private void accordDAvance() {
+    if (projection != null || Build.VERSION.SDK_INT < 29 || musique()) return;
+    if (getSystemService(AppOpsManager.class).unsafeCheckOpNoThrow("android:project_media", android.os.Process.myUid(), getPackageName()) == AppOpsManager.MODE_ALLOWED) demanderAccord();
+  }
+
+  private boolean musique() { return getSystemService(AudioManager.class).isMusicActive(); }
+
+  /* ---------- Mises à jour ---------- */
+
+  /** Toutes les six heures environ. Une nouvelle version attend que personne ne se serve de la box. */
+  private void chercherNouveau() throws Exception {
+    Thread.sleep(5 * 60_000);
+    while (true) {
+      long passe = System.currentTimeMillis() - Long.parseLong(reglages.lire("essai") == null ? "0" : reglages.lire("essai"));
+      if (passe > 20 * 3600_000L || passe < 0) {
+        int v = new JSONObject(new String(telecharger(MISE_A_JOUR + ".json", 10_000), StandardCharsets.UTF_8)).getInt("version");
+        while (v > VERSION && !calme()) Thread.sleep(5 * 60_000);
+        if (v > VERSION) mettreAJour();
+      }
+      Thread.sleep(6 * 3600_000L);
+    }
+  }
+
+  private boolean calme() {
+    return touches == Touches.PRET && !ecranOuvert && !musique() && (direct == null || direct.nombre() == 0)
+        && SystemClock.elapsedRealtime() - dernierOrdre > 20 * 60_000;
+  }
+
+  private static byte[] telecharger(String adresse, int max) throws IOException {
+    java.net.HttpURLConnection h = (java.net.HttpURLConnection) new java.net.URL(adresse).openConnection();
+    h.setConnectTimeout(15_000);
+    h.setReadTimeout(30_000);
+    h.setUseCaches(false);
+    try (java.io.InputStream e = h.getInputStream()) {
+      java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream();
+      byte[] b = new byte[16384];
+      for (int n; (n = e.read(b)) > 0; o.write(b, 0, n)) if (o.size() > max) throw new IOException("trop gros");
+      return o.toByteArray();
+    } finally {
+      h.disconnect();
+    }
+  }
+
+  /**
+   * Prend la dernière version sur le site de Nido et la donne à l'injecteur. Android refuse tout fichier qui n'est pas signé avec la
+   * même clé que cette appli. Si tout va bien, l'appli est remplacée : ce qui suit ne sert qu'en cas d'échec.
    */
   private synchronized void mettreAJour() {
-    java.io.File f = new java.io.File(getExternalFilesDir(null), "nido-box.apk");
+    reglages.garder("essai", String.valueOf(System.currentTimeMillis()));
+    String souci = "la box n’a pas répondu";
     try {
-      java.net.HttpURLConnection h = (java.net.HttpURLConnection) new java.net.URL(MISE_A_JOUR).openConnection();
-      h.setConnectTimeout(15_000);
-      h.setReadTimeout(30_000);
-      try (java.io.InputStream e = h.getInputStream(); java.io.FileOutputStream s = new java.io.FileOutputStream(f)) {
-        byte[] b = new byte[16384];
-        long total = 0;
-        for (int n; (n = e.read(b)) > 0; s.write(b, 0, n)) if ((total += n) > 20_000_000) throw new IOException("trop gros");
-      }
+      if (injecteur == null) throw new IOException("touches pas prêtes");
+      java.io.File f = new java.io.File(getExternalFilesDir(null), "nido-box.apk");
+      java.nio.file.Files.write(f.toPath(), telecharger(MISE_A_JOUR + ".apk", 20_000_000));
+      installation.clear();
       injecter("i " + f.getPath());
+      String r = installation.poll(150, TimeUnit.SECONDS);
+      if (r != null) souci = r;
+      if (r != null && r.startsWith("Success")) return;
     } catch (Exception e) {
-      Log.i("nido", "mise à jour : " + e);
+      souci = String.valueOf(e.getMessage());
     }
+    Log.i("nido", "mise à jour : " + souci);
+    reglages.garder("maj", souci.length() > 120 ? souci.substring(0, 120) : souci);
+    prevenir();
   }
 
   /* ---------- Débogage de la box ---------- */
@@ -254,13 +422,14 @@ public final class Veilleur extends Service {
         injecteur = new PrintStream(ouverte.getOutputStream(), true, "UTF-8");
         touches = Touches.PRET;
         prevenir();
+        new Handler(Looper.getMainLooper()).postDelayed(this::accordDAvance, 5000);
         BufferedReader r = new BufferedReader(new InputStreamReader(ouverte.getInputStream(), StandardCharsets.UTF_8));
         for (String l; (l = r.readLine()) != null; ) {
           if (l.startsWith("coller ")) {
             String t = new String(Base64.getDecoder().decode(l.substring(7)), StandardCharsets.UTF_8);
             getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("Nido", t));
             injecter("t 279");
-          } else if (l.startsWith("vue ")) montrer(new JSONObject(l.substring(4)));
+          } else if (l.startsWith("installer ")) installation.offer(l.substring(10));
           else Log.i("nido", "injecteur : " + l);
         }
       }
@@ -303,18 +472,14 @@ public final class Veilleur extends Service {
       // Dessiner la flèche par-dessus les applis, ne pas être endormi par Android, et garder l'autorisation
       // (Android 11 et plus oublie sinon une clé restée sept jours sans servir, par exemple box débranchée).
       String moi = getPackageName();
+      // Un injecteur resté bloqué garderait la place : on l'arrête avant de lancer le nouveau.
+      a.resultat("pkill -f 'nido.box.[I]njecteur'");
+      // Filmer l'écran et copier le son, sans question sur la télé : c'est la télécommande qui le demande, parfois d'une autre pièce.
+      a.resultat("appops set " + moi + " PROJECT_MEDIA allow; pm grant " + moi + " android.permission.RECORD_AUDIO; appops set " + moi + " RECORD_AUDIO allow");
       a.resultat("appops set " + moi + " SYSTEM_ALERT_WINDOW allow; dumpsys deviceidle whitelist +" + moi
           + "; settings put global adb_allowed_connection_time 0; CLASSPATH=" + getPackageCodePath() + " setsid app_process / "
           + Injecteur.class.getName() + " " + reglages.jeton() + " </dev/null >/dev/null 2>&1 &");
     }
-  }
-
-  /** L'image de l'écran, chiffrée comme le reste, pour la télécommande qui vient de la demander. */
-  private void montrer(JSONObject vue) {
-    Canal k = canal;
-    String s = derniereSeance;
-    if (k == null || s == null) return;
-    try { k.diffuser("r", new JSONObject().put("s", s).put("d", chiffre.fermer(s, new JSONObject().put("vue", vue).toString()))); } catch (Exception e) { /* elle redemandera */ }
   }
 
   /** La télécommande ouverte apprend tout de suite que les touches marchent. */

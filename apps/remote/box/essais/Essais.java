@@ -38,6 +38,9 @@ public final class Essais {
       refuse(() -> c.ouvrir("abd" + s.substring(3), d, t));
       if (!c.neuf(s, 5, t) || c.neuf(s, 5, t) || c.neuf(s, 4, t) || !c.neuf(s, 6, t)) throw new AssertionError("numéros");
       System.out.println(c.canal());
+    } else if (a[0].equals("direct")) {
+      // « direct <film.h264> <son.opus> » : envoie un film en boucle à un vrai navigateur. Entrée et sortie : un message JSON par ligne.
+      direct(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(a[1])), java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(a[2])), a.length > 3 ? Integer.parseInt(a[3]) : 25);
     } else if (a[0].equals("tele")) {
       // « tele <adresse> » : une télé (vraie ou fausse) à cette adresse ; les ordres arrivent par l'entrée, un par ligne.
       Tele[] t = new Tele[1];
@@ -95,5 +98,66 @@ public final class Essais {
   private static void refuse(Acte a) {
     try { a.faire(); } catch (Exception e) { return; }
     throw new AssertionError("aurait dû refuser");
+  }
+
+  /** Une image par élément : coupée à chaque délimiteur (type 9). */
+  private static java.util.List<byte[]> images(byte[] h) {
+    java.util.List<byte[]> l = new java.util.ArrayList<>();
+    int debut = -1;
+    for (int i = 0; i + 4 < h.length; i++)
+      if (h[i] == 0 && h[i + 1] == 0 && h[i + 2] == 0 && h[i + 3] == 1 && (h[i + 4] & 31) == 9) {
+        if (debut >= 0) l.add(java.util.Arrays.copyOfRange(h, debut, i));
+        debut = i;
+      }
+    return l;
+  }
+
+  /** Les paquets Opus d'un fichier Ogg, sans ses deux en-têtes. */
+  private static java.util.List<byte[]> paquets(byte[] o) {
+    java.util.List<byte[]> l = new java.util.ArrayList<>();
+    java.io.ByteArrayOutputStream p = new java.io.ByteArrayOutputStream();
+    for (int i = 0; i + 27 < o.length; ) {
+      int n = o[i + 26] & 255, d = i + 27 + n;
+      for (int k = 0; k < n; k++) {
+        int m = o[i + 27 + k] & 255;
+        p.write(o, d, m);
+        d += m;
+        if (m < 255) { l.add(p.toByteArray()); p.reset(); }
+      }
+      i = d;
+    }
+    return l.subList(2, l.size());
+  }
+
+  private static void direct(byte[] film, byte[] ogg, int parSeconde) throws Exception {
+    java.util.List<byte[]> images = images(film), sons = paquets(ogg);
+    java.util.concurrent.atomic.AtomicBoolean complete = new java.util.concurrent.atomic.AtomicBoolean();
+    Direct d = new Direct(0, new Direct.Regie() {
+      public void imageComplete() { complete.set(true); }
+      public void pertes(double p) { if (p > 0) System.out.println("pertes " + p); }
+      public void public_(int n) { System.out.println("public " + n); }
+    });
+    Thread t = new Thread(() -> {
+      long debut = System.nanoTime() / 1000;
+      boolean envoie = false;
+      for (long i = 0, j = 0; ; ) {
+        long v = i * 1_000_000 / parSeconde, s = j * 20_000, quand = Math.min(v, s), attente = debut + quand - System.nanoTime() / 1000;
+        if (attente > 0) java.util.concurrent.locks.LockSupport.parkNanos(attente * 1000);
+        if (s <= v) { d.son(sons.get((int) (j++ % sons.size())), debut + s); continue; }
+        byte[] im = images.get((int) (i++ % images.size()));
+        // Comme un vrai encodeur : rien d'utile avant une image complète.
+        if (!envoie || complete.get()) { envoie = new String(im, java.nio.charset.StandardCharsets.ISO_8859_1).contains("\0\0\1e") || new String(im, java.nio.charset.StandardCharsets.ISO_8859_1).contains("\0\0\1%"); if (envoie) complete.set(false); }
+        if (envoie) d.video(im, debut + v);
+      }
+    }, "film");
+    t.setDaemon(true);
+    t.start();
+    java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(System.in));
+    for (String l; (l = r.readLine()) != null; ) {
+      JSONObject o = new JSONObject(l);
+      if (o.has("quitter")) d.retirer(o.getString("quitter"));
+      else System.out.println("direct " + d.accepter(o));
+    }
+    d.close();
   }
 }

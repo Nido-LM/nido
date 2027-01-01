@@ -131,9 +131,11 @@ public final class Ecran extends Activity {
     else if (t == Veilleur.Touches.A_AUTORISER) etape.setText("Android va te demander l’autorisation dans un instant.");
     else if (!pret) {
       etape.setText(Settings.Global.getInt(getContentResolver(), Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0) == 1
-          ? "Dans « Options pour les développeurs », active « Débogage USB », puis reviens ici."
+          ? Settings.Global.getInt(getContentResolver(), Settings.Global.ADB_ENABLED, 0) == 1
+          ? "Connexion en cours, quelques secondes… Si ça dure plus d’une minute, redémarre la box."
+          : "Dans « Options pour les développeurs », active « Débogage USB », puis reviens ici."
           : "Dans « À propos », appuie 7 fois sur « Numéro de build », puis reviens ici.");
-    } else etape.setText(relie ? "Tu peux quitter cet écran : la télécommande est dans Nido Connect." : "Scanne ce code avec l’appareil photo de ton téléphone.");
+    } else etape.setText(relie ? "Tu peux quitter cet écran : la télécommande est dans Nido Remote." : "Scanne ce code avec l’appareil photo de ton téléphone.");
     etat.setText((Veilleur.enLigne ? "● Internet" : "○ Internet : connexion…") + "     " + (pret ? "● Touches" : "○ Touches"));
     options.setVisibility(t == Veilleur.Touches.ABSENT ? View.VISIBLE : View.GONE);
     montrer.setVisibility(relie ? View.VISIBLE : View.GONE);

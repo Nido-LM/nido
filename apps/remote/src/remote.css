@@ -73,7 +73,23 @@ h2 { font-size: 18px; overflow-wrap: anywhere; }
 .r-pad [data-cote='haut'] { top: 12%; } .r-pad [data-cote='bas'] { top: 88%; } .r-pad [data-cote='gauche'] { left: 8%; } .r-pad [data-cote='droite'] { left: 92%; }
 .r-pave { display: grid; place-items: center; text-align: center; cursor: crosshair; }
 .r-pave p { pointer-events: none; }
-.r-vue { width: 100%; border-radius: 14px; box-shadow: inset 0 0 0 1px var(--r-trait); }
+/* L'écran de la box : reste visible en haut pendant qu'on se sert de la télécommande. */
+.r-ecran { position: sticky; top: var(--a-bar-h, 52px); z-index: 2; display: flex; flex-direction: column; gap: 10px; margin: 0 -16px; padding: 8px 16px; background: var(--a-bg, #f6f6f9); }
+.r-image { position: relative; aspect-ratio: 16 / 9; border-radius: 18px; overflow: hidden; background: #000; color: #fff; }
+.r-image video { display: block; width: 100%; height: 100%; object-fit: contain; }
+.r-image > :is(p, div) { position: absolute; inset: 0; padding: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; line-height: 1.4; }
+.r-image .r-doux { background: rgba(255, 255, 255, 0.92); color: #111118; }
+.r-son { position: absolute; left: 50%; bottom: 14px; translate: -50%; }
+.r-ecran .r-gestes { gap: 8px; }
+.r-ecran .r-gestes button { padding: 8px 6px; font-size: 15px; }
+/* Sur ordinateur, l'image prend la place et la télécommande se met à côté. */
+@media (min-width: 900px) {
+  .r-page:has(.r-ecran) { max-width: 1400px; }
+  .r-tele:has(.r-ecran) { display: grid; grid-template-columns: minmax(0, 1fr) 360px; grid-auto-rows: max-content; column-gap: 24px; align-content: start; }
+  .r-tele:has(.r-ecran) > * { grid-column: 2; }
+  .r-tele > .r-ecran { grid-column: 1; grid-row: 1 / span 12; align-self: start; top: calc(var(--a-bar-h, 52px) + 16px); margin: 0; padding: 0; }
+  .r-tele:has(.r-ecran) :is(.r-pad, .r-pave) { height: 240px; }
+}
 .r-relier { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 14px; text-align: center; line-height: 1.4; }
 .r-sources .r-touche { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
 .r-sources .r-ajout { background: none; font-weight: 500; color: var(--r-gris); }

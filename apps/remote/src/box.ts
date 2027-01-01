@@ -1,4 +1,5 @@
 /** Parler à la box TV : messages chiffrés par Supabase Realtime, compris seulement par l'appli Nido Box (Chiffre.java). */
+import type { Demande, Reponse } from './direct'
 import type { RealtimeChannel, SupabaseClient } from '@supabase/supabase-js'
 import { Erreur, type Seance } from './relais'
 
@@ -11,17 +12,16 @@ export type Message =
   | { q: 'texte'; v: string }
   | { q: 'tele'; v: string }
   | { q: 'majour' }
-  | { q: 'voir' }
+  | Demande
+  | { q: 'quitter'; id: string }
 /** « attente » : pas encore de réponse. « touches » : la box répond, mais Android ne laisse pas encore appuyer. */
 export type EtatBox = 'attente' | 'absente' | 'touches' | 'prete'
 
-/** La version de Nido Box livrée avec ce site (Veilleur.VERSION). La première à connaître la télé, et à se mettre à jour seule, est la 2 ; à montrer son écran, la 3. */
-export const VERSION_BOX = 3
+/** La version de Nido Box livrée avec ce site (Veilleur.VERSION). La première à connaître la télé, et à se mettre à jour seule, est la 2 ; à montrer son écran en direct et à se mettre à jour sans qu’on le lui demande, la 4. */
+export const VERSION_BOX = 4
 export type EtatTele = 'AUCUNE' | 'CHERCHE' | 'INTROUVABLE' | 'ACCORD' | 'REFUSEE' | 'ALLUMEE' | 'ETEINTE'
-/** Une image de l'écran de la box. Vide si elle n'a pas pu la prendre. `puce` : elle sait compresser une vidéo sans fatiguer ; `son` : l'appli ouverte laisse copier le sien. */
-export type Vue = { image?: string; ms?: number; puce?: boolean; son?: boolean; charge?: number }
-/** Ce que la box dit d'elle : sa version, et la télé du salon s'il y en a une. */
-export type Fiche = { version: number; tele?: EtatTele }
+/** Ce que la box dit d'elle : sa version, la télé du salon s'il y en a une, et pourquoi sa dernière mise à jour a raté. */
+export type Fiche = { version: number; tele?: EtatTele; maj?: string }
 
 /** Touches d'Android. Nido Box refuse celles qui ne sont pas dans sa liste. */
 export const TOUCHES = {
@@ -72,7 +72,7 @@ export async function dechiffrer({ seance, cle }: Cle, d: string): Promise<Recor
 }
 
 /** Une télécommande ouverte. Se reconnecte et renouvelle sa séance toute seule, jusqu'à `fermer`. */
-export function ouvrirBox(client: SupabaseClient, demander: () => Promise<Seance>, dire: (e: EtatBox, souci?: string, fiche?: Fiche) => void, montrer: (v: Vue) => void = () => {}) {
+export function ouvrirBox(client: SupabaseClient, demander: () => Promise<Seance>, dire: (e: EtatBox, souci?: string, fiche?: Fiche) => void, direct: (r: Reponse) => void = () => {}) {
   let canal: RealtimeChannel | null = null
   let cle: Cle | null = null
   let fin = 0
@@ -114,8 +114,8 @@ export function ouvrirBox(client: SupabaseClient, demander: () => Promise<Seance
             const r = await dechiffrer(cle, String(payload.d)).catch(() => null)
             if (!r || fini) return
             muets = 0
-            if (r.vue) { montrer(r.vue as Vue); return }
-            dire(r.touches === 'PRET' ? 'prete' : 'touches', undefined, { version: Number(r.version) || 1, tele: (r.tele as { etat?: EtatTele } | undefined)?.etat })
+            if (r.direct) { direct(r.direct as Reponse); return }
+            dire(r.touches === 'PRET' ? 'prete' : 'touches', undefined, { version: Number(r.version) || 1, tele: (r.tele as { etat?: EtatTele } | undefined)?.etat, maj: typeof r.maj === 'string' ? r.maj : undefined })
           })
           .subscribe((etat) => {
             joint = etat === 'SUBSCRIBED'
