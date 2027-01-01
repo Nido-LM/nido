@@ -61,13 +61,34 @@ Deno.test("prochains trains : bons trains, heure réelle, retard, suppression, s
   const prevus = trajetsPrevus({ journeys: [trajet("0702", "0742"), trajet("0732", "0812"), trajet("0802", "0842"), trajet("0832", "0912"), trajet("0745", "0900", 2)] }, "C01737");
   egal(prevus.length, 4);
   const vif = passages(siri(
-    visite("06:02", "06:25", "Gare du Nord", "delayed"), visite("06:32", "06:32", "Gare du Nord"), visite("06:32", "06:33", "Persan - Beaumont"),
-    visite("07:02", null, "Gare du Nord", "cancelled"), visite("07:15", "07:15", "Gare du Nord"), visite("06:40", "06:40", "Persan - Beaumont"),
+    visite("06:02", "06:25", "Paris Gare du Nord", "delayed"), visite("06:32", "06:32", "Gare du Nord"), visite("06:32", "06:33", "Persan - Beaumont"),
+    visite("07:02", null, "Gare du Nord", "cancelled"), visite("06:40", "06:40", "Persan - Beaumont"),
   ), "C01737");
   const r = prochains(prevus, vif, T);
-  egal(r.map((t) => [t.attendu.slice(11, 16), t.etat]), [["06:25", "retard"], ["06:32", "heure"], ["07:02", "supprime"], ["07:15", "heure"], ["07:32", "prevu"]]);
+  egal(r.map((t) => [t.attendu.slice(11, 16), t.etat]), [["06:25", "retard"], ["06:32", "heure"], ["07:02", "supprime"], ["07:32", "prevu"]]);
   egal([r[0].arrivee, r[1].destination, r[1].voie], ["2027-01-04T07:05:00.000Z", "Gare du Nord", "1"]);
   egal(prochains(prevus, [], T).map((t) => t.etat), ["prevu", "prevu", "prevu"]);
+});
+
+Deno.test("retour : un train de l'autre branche, vers le même terminus, n'est pas montré", () => {
+  const prevus = [{ depart: "2027-01-04T06:34:20.000Z", arrivee: "2027-01-04T07:11:30.000Z", destination: "Persan - Beaumont" }];
+  const vif = passages(siri(visite("06:26", "06:26", "Persan - Beaumont"), visite("06:34", "06:36", "Persan - Beaumont"), visite("06:34", "06:34", "Pontoise")), "C01737");
+  egal(prochains(prevus, vif, T).map((t) => [t.attendu.slice(11, 16), t.etat]), [["06:36", "heure"]]);
+});
+
+Deno.test("voie : seulement peu avant le départ, et jamais « unknown »", () => {
+  const train = (h: string) => ({ depart: `2027-01-04T${h}:00.000Z`, arrivee: "2027-01-04T09:00:00.000Z", destination: "Gare du Nord" });
+  const inconnue = visite("06:25", "06:25", "Gare du Nord");
+  inconnue.MonitoredVehicleJourney.MonitoredCall.DeparturePlatformName.value = "unknown";
+  const vif = passages(siri(inconnue, visite("06:39", "06:39", "Gare du Nord"), visite("07:46", "07:46", "Gare du Nord")), "C01737");
+  egal(prochains([train("06:25"), train("06:39"), train("07:46")], vif, T).map((t) => t.voie), ["", "1", ""]);
+});
+
+Deno.test("offre des vacances : signalée, sans dire que la ligne est perturbée ; une grève, si", () => {
+  const message = (titre: string) => ({ disruptions: [perturbation({ messages: [{ text: titre, channel: { name: "titre" } }] })] });
+  const e = etatLigne(message("Ligne H : adaptation de l’offre de transport du 24/12 au 01/01"), T);
+  egal([e.etat, e.infos.length], ["normal", 1]);
+  egal(etatLigne(message("Mouvement social : adaptation de l’offre de transport"), T).etat, "perturbe");
 });
 
 /** Faux Supabase et faux PRIM. */
