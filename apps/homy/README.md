@@ -9,7 +9,7 @@ La maison de Léa et Max. Première rubrique : **le budget du mois**.
   - **cagnotte**, un objectif d'épargne que les versements remplissent.
 - **Qui paye quoi** : chaque catégorie commune se partage à parts égales, est payée par une seule personne, ou suit des pourcentages.
 - **Budgets de l'année** : en décembre et janvier, Homy propose de préparer l'année (budget et dépense réelle de l'année d'avant,
-  nouvelle estimation). On peut y ajouter un frais ou en supprimer un à partir de cette année-là, sans toucher à l'année d'avant.
+  nouvelle estimation). On peut y changer la fréquence d'une charge, ajouter un frais ou en supprimer un à partir de cette année-là, sans toucher à l'année d'avant.
   Le formulaire reste accessible dans les réglages.
 - **Répartition** en camembert, par mois (dépensé) et par année (prévu) ; chaque thème se déplie sur ses dépenses.
 - **Années côte à côte** en haut de « L'année » : totaux, écart avec l'année d'avant, qui paye quoi, versements dans les cagnottes.

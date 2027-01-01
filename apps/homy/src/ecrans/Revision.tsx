@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ArrowLeftIcon, CalendarCheckIcon, CaretRightIcon, PlusIcon } from '@phosphor-icons/react'
-import { anneeAPreparer, budgetMensuel, dansPortee, debut, euros, lireMontant, pourAnnee, reelMoyen, type Budget, type Categorie, type Depense, type Genre, type Periodicite, type Portee, type Reel } from '../lib/budget'
+import { anneeAPreparer, budgetMensuel, convertir, dansPortee, debut, euros, lireMontant, pourAnnee, reelMoyen, type Budget, type Categorie, type Depense, type Genre, type Periodicite, type Portee, type Reel } from '../lib/budget'
 import { ajouterCategories, chargerAnnee, enregistrerBudgets, enregistrerCategorie, supprimerCategorie, type Etat, type NouvelleCategorie } from '../lib/donnees'
 import { Icone } from '../icones'
 import { THEMES } from '../themes'
@@ -33,6 +33,8 @@ type Ajout = { cle: string; portee: Portee; nom: string; montant: string; type: 
 const TYPES = { 'fixe-mensuel': 'Charge chaque mois', 'fixe-trimestriel': 'Charge tous les 3 mois', 'fixe-annuel': 'Charge une fois par an',
   'variable-mensuel': 'Budget du mois', 'cagnotte-mensuel': 'Cagnotte' }
 
+const FREQUENCES: Record<Periodicite, string> = { mensuel: 'par mois', trimestriel: 'tous les 3 mois', annuel: 'par an' }
+
 const enCategorie = (a: Ajout): NouvelleCategorie => {
   const [genre, periodicite] = a.type.split('-') as [Genre, Periodicite]
   return { nom: a.nom.trim(), montant: lire(a.montant) ?? 0, genre, periodicite, theme: a.theme, jour: null, icone: 'circle', couleur: THEMES[a.theme].couleur,
@@ -43,6 +45,7 @@ const enCategorie = (a: Ajout): NouvelleCategorie => {
 export function Revision({ etat, aller, recharger, an, donnees }: Ctx & { an: number; donnees?: { depenses: Depense[]; reels: Reel[] } }) {
   const [annuel, setAnnuel] = useState(donnees ?? null)
   const [valeurs, setValeurs] = useState<Record<string, string>>({})
+  const [frequences, setFrequences] = useState<Record<string, Periodicite>>({})
   const [ajouts, setAjouts] = useState<Ajout[]>([])
   const [erreur, setErreur] = useState('')
   const [enCours, setEnCours] = useState(false)
@@ -60,11 +63,15 @@ export function Revision({ etat, aller, recharger, an, donnees }: Ctx & { an: nu
   const modifier = (cle: string, o: Partial<Ajout>) => { setAjouts(ajouts.map((a) => (a.cle === cle ? { ...a, ...o } : a))); setErreur('') }
   const avant = pourAnnee(actives, etat.budgets, an - 1)
   const maintenant = pourAnnee(actives, etat.budgets, an)
-  const valeur = (c: Categorie) => valeurs[c.id] ?? texte(maintenant.find((x) => x.id === c.id)!.montant)
+  const prevue = (c: Categorie) => maintenant.find((x) => x.id === c.id)!
+  const frequence = (c: Categorie) => frequences[c.id] ?? prevue(c).periodicite
+  // Changer la fréquence convertit le montant déjà rempli ; un montant tapé à la main reste tel quel.
+  const valeur = (c: Categorie) => valeurs[c.id] ?? texte(convertir(prevue(c).montant, prevue(c).periodicite, frequence(c)))
+  const saisie = (c: Categorie): Categorie => ({ ...prevue(c), periodicite: frequence(c), montant: lire(valeur(c)) ?? 0 })
   const total = (l: Pick<Categorie, 'genre' | 'montant' | 'periodicite'>[]) => euros(l.reduce((s, c) => s + budgetMensuel(c), 0))
 
   const valider = async () => {
-    const lignes = maintenant.filter((c) => !retires.has(c.id)).map((c) => ({ categorie_id: c.id, annee: an, montant: lire(valeur(c)), periodicite: c.periodicite, parts: c.parts ?? null }))
+    const lignes = maintenant.filter((c) => !retires.has(c.id)).map((c) => ({ categorie_id: c.id, annee: an, montant: lire(valeur(c)), periodicite: frequence(c), parts: c.parts ?? null }))
     const faux = lignes.findIndex((l) => l.montant === null)
     if (faux >= 0) return setErreur(`${actives.find((c) => c.id === lignes[faux].categorie_id)!.nom} : montant invalide, par exemple 400 ou 29,99.`)
     const incomplet = ajouts.find((a) => !a.nom.trim() || lire(a.montant) === null)
@@ -98,7 +105,7 @@ export function Revision({ etat, aller, recharger, an, donnees }: Ctx & { an: nu
         <span className="vis-a-vis" />
       </div>
       <p className="muted note">
-        C'est une estimation : les montants de {an - 1} sont déjà remplis, change ce qui bouge, supprime ce qui s'arrête et
+        C'est une estimation : les montants de {an - 1} sont déjà remplis, change ce qui bouge (montant ou fréquence), supprime ce qui s'arrête et
         ajoute ce qui arrive. Tu pourras corriger quand tu veux, et {an - 1} garde ses propres budgets.
       </p>
 
@@ -110,7 +117,9 @@ export function Revision({ etat, aller, recharger, an, donnees }: Ctx & { an: nu
             <h2 className="h2">{s.titre}</h2>
             <div className="groupe">
               {l.map((c) => {
-                const reel = annuel && reelMoyen(c, annuel.depenses, annuel.reels, an - 1, new Date())
+                const moyen = annuel && reelMoyen(c, annuel.depenses, annuel.reels, an - 1, new Date())
+                const reel = moyen && convertir(moyen, c.periodicite, frequence(c))
+                const choisie = saisie(c)
                 const nouveau = debut(c) === an
                 if (retires.has(c.id)) return (
                   <div key={c.id} className="item retire">
@@ -123,7 +132,7 @@ export function Revision({ etat, aller, recharger, an, donnees }: Ctx & { an: nu
                   <div key={c.id} className="item">
                     <span className="av"><Icone nom={c.icone} size={20} /></span>
                     <span className="nom">{c.nom}<br />
-                      <span className="sous">{nouveau ? `Nouveau en ${an}, ${unite(c)}` : c.montant ? `${an - 1} : ${euros(c.montant)} ${unite(c)}` : 'Pas de montant'}</span>
+                      <span className="sous">{nouveau ? `Nouveau en ${an}` : c.montant ? `${an - 1} : ${euros(c.montant)} ${unite(c)}` : 'Pas de montant'}</span>
                       <span className="actions-ligne">
                         {!!reel && (
                           <button className="lien" onClick={() => { setValeurs({ ...valeurs, [c.id]: texte(reel) }); setErreur('') }}
@@ -134,10 +143,18 @@ export function Revision({ etat, aller, recharger, an, donnees }: Ctx & { an: nu
                         <button className="lien danger" aria-label={`Supprimer ${c.nom} en ${an}`} onClick={() => basculer(c.id)}>Supprimer</button>
                       </span>
                     </span>
-                    <input className="montant-ligne" inputMode="decimal" placeholder="0" value={valeur(c)}
-                      aria-label={`${c.nom}, ${an}, en euros ${unite(c)}`}
-                      onChange={(e) => { setValeurs({ ...valeurs, [c.id]: e.target.value }); setErreur('') }} />
-                    <span className="muted">€</span>
+                    <span className="saisie-frequence">
+                      <span><input className="montant-ligne" inputMode="decimal" placeholder="0" value={valeur(c)}
+                        aria-label={`${c.nom}, ${an}, en euros ${unite(choisie)}`}
+                        onChange={(e) => { setValeurs({ ...valeurs, [c.id]: e.target.value }); setErreur('') }} /> €</span>
+                      {c.genre === 'fixe' ? (
+                        <select value={frequence(c)} aria-label={`${c.nom}, fréquence`}
+                          onChange={(e) => { setFrequences({ ...frequences, [c.id]: e.target.value as Periodicite }); setErreur('') }}>
+                          {Object.entries(FREQUENCES).map(([k, n]) => <option key={k} value={k}>{n}</option>)}
+                        </select>
+                      ) : <span className="sous">{unite(c)}</span>}
+                      {c.genre === 'fixe' && choisie.periodicite !== 'mensuel' && choisie.montant > 0 && <span className="sous">soit {euros(budgetMensuel(choisie))} par mois</span>}
+                    </span>
                   </div>
                 )
               })}
@@ -148,7 +165,7 @@ export function Revision({ etat, aller, recharger, an, donnees }: Ctx & { an: nu
                   <label className="champ">Type
                     <select value={a.type} onChange={(e) => modifier(a.cle, { type: e.target.value })}>
                       {Object.entries(TYPES).map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></label>
-                  <label className="champ">Montant (€)
+                  <label className="champ">Montant (€ {unite(enCategorie(a))})
                     <input inputMode="decimal" placeholder="0" value={a.montant} onChange={(e) => modifier(a.cle, { montant: e.target.value })} /></label>
                   <label className="champ">Thème
                     <select value={a.theme} onChange={(e) => modifier(a.cle, { theme: e.target.value })}>
@@ -162,7 +179,7 @@ export function Revision({ etat, aller, recharger, an, donnees }: Ctx & { an: nu
             </div>
             <div className="ligne note">
               <span className="muted">Total par mois, hors cagnottes</span>
-              <span><span className="muted">{total(l.filter((c) => debut(c) < an))} → </span><b>{total([...l.filter((c) => !retires.has(c.id)).map((c) => ({ ...maintenant.find((x) => x.id === c.id)!, montant: lire(valeur(c)) ?? 0 })), ...nouveaux.map(enCategorie)])}</b></span>
+              <span><span className="muted">{total(l.filter((c) => debut(c) < an))} → </span><b>{total([...l.filter((c) => !retires.has(c.id)).map(saisie), ...nouveaux.map(enCategorie)])}</b></span>
             </div>
           </section>
         )
