@@ -29,3 +29,25 @@
     opacity: 0;
   }
 }
+/* Sur la vignette d'une appli (voir Alertes.tsx). */
+.p-vignette-pastille {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 2;
+  pointer-events: none;
+}
+.a-tuile-bouton .p-vignette-pastille {
+  top: -7px;
+  left: auto;
+  right: calc(50% - var(--a-icone) / 2 - 8px);
+}
+.p-vignette-pastille .nido-pastille {
+  min-width: 26px;
+  height: 26px;
+  line-height: 26px;
+  font-size: 0.85rem;
+}
+.a-tuile-bouton {
+  position: relative;
+}

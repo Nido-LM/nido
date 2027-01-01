@@ -13,7 +13,6 @@ _(rien)_
 ## À faire
 
 - **Sèche-serviettes Smart Life** (Tuya) : demande un projet développeur Tuya, à prolonger tous les six mois environ.
-- **Alerte « lessive terminée »** quand Nido est fermé : dépend des notifications Web Push du portail.
 - **Rejoindre Homy** : le module est prêt à y être copié (étapes dans `apps/connect/README.md`), avec l’accord de Léa.
 - **Vitesse de ventilation et volets** des clims.
 
@@ -25,3 +24,4 @@ _(rien)_
 - **Cercle de couleurs des lampes** : un bouton « Couleur » ouvre la roue, et la lampe suit le doigt en direct.
 - **Style iPhone** : Connect prend l’air de l’accueil quand le mode iPhone est coché dans les Réglages de Nido.
 - **Télécommande sortie** : elle est devenue une appli à part, Nido Remote.
+- **Notification « machine terminée », Nido fermé** : lave-linge et sèche-linge, pour soi et son groupe, avec rond rouge sur l’icône et petit dessin sur la vignette. Chacun l’active avec « Me prévenir ».

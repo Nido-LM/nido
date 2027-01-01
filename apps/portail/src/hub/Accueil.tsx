@@ -1,6 +1,7 @@
 import { createPortal } from 'react-dom';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as PE } from 'react';
 import type { App, AppPref } from './portail';
+import { PastilleApplis } from './Alertes';
 import { deplacer, positionsPour, tuileApp, tuiles, type Tuile } from './tuiles';
 
 /**
@@ -221,6 +222,7 @@ export function Accueil(p: Props) {
                 }}
               >
                 <IconeTuile t={t} />
+                <PastilleApplis ids={t.apps.map((a) => a.id)} />
                 <span className="a-nom">{t.nom}</span>
               </button>
               {modifier && !t.groupe && (
@@ -274,6 +276,7 @@ export function Accueil(p: Props) {
                     <li key={a.id} style={{ '--i': i } as CSSProperties}>
                       <button className="a-tuile-bouton" onClick={() => (setDossier(null), p.onOuvrir(t))} aria-label={`Ouvrir ${a.nom}`}>
                         <IconeTuile t={t} />
+                        <PastilleApplis ids={[a.id]} />
                         <span className="a-nom">{a.nom}</span>
                       </button>
                     </li>

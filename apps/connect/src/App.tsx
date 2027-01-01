@@ -28,7 +28,7 @@ export function App() {
   }
   return (
     <main className="page">
-      <NidoConnect key={session.user.id} client={supabase} uid={session.user.id} retour="https://diay-ten.vercel.app/connect/" affichage={iphone ? 'iphone' : undefined} />
+      <NidoConnect key={session.user.id} client={supabase} uid={session.user.id} retour="https://diay-ten.vercel.app/connect/" affichage={iphone ? 'iphone' : undefined} sw="/sw.js" />
     </main>
   )
 }

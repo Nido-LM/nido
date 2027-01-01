@@ -28,9 +28,9 @@ _(rien)_
   secours imprimables pour un compte sans double auth.
 - **Porte : demande sur le téléphone même Nido fermé** (Web Push, voir ligne suivante) et **clé dans l'APK Android**
   (activer WebAuthn dans la WebView de l'appli et publier le fichier de liaison `assetlinks.json` sur le site).
-- **Notifications appli fermée (Web Push)** : recevoir les messages et invitations même quand Nido est fermé (PC, Android,
-  iPhone avec Nido sur l'écran d'accueil). Gratuit : clés VAPID, table des abonnements, Edge Function qui envoie, déclenchée
-  par la base. Demande un clic de Max (secret + migration).
+- **Notifications appli fermée (Web Push)** : recevoir aussi les messages et invitations quand Nido est fermé (PC, Android,
+  iPhone avec Nido sur l'écran d'accueil). Le socle arrive avec l'alerte des machines de Nido Connect (`nido_push`,
+  `nido_alertes`, Edge Function `nido-alertes`) : il reste à ajouter un sujet et à l'envoyer depuis la base.
 - **Social, suite** : pièces jointes dans le chat, signaler un message de groupe, notifications hors de l'appli.
 - **Le serveur a raison, partout** : relecture régulière + après chaque écriture là où il en manque encore (pages Documents, Admin, Messages à revérifier).
 - **Nido Core, suite** :
