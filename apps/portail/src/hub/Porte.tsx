@@ -16,6 +16,9 @@ import {
   nomParDefaut,
   ouvrirAvecCle,
   ouvrirAvecCode,
+  fermerPorte,
+  reglerConfiance,
+  signalerFermee,
   reglerDelai,
   renommerAppareil,
   repondreDemande,
@@ -325,6 +328,36 @@ export function ReglagesPorte() {
         </select>
       </div>
       <p className="p-muted p-petit">Nido se verrouille aussi dès qu’il reste plus de 30 secondes en arrière-plan.</p>
+      <div className="p-row">
+        <span className="p-row-label">Appareil de confiance</span>
+        <select
+          className="p-select"
+          value={etat?.confiance_jours ?? 7}
+          aria-label="Durée de confiance de l'appareil"
+          onChange={(e) => void agir('confiance', () => reglerConfiance(Number(e.target.value)), 'Durée enregistrée.')}
+        >
+          {[0, 1, 3, 7, 14, 30].map((j) => (
+            <option key={j} value={j}>
+              {j === 0 ? 'Face ID à chaque fois' : j === 1 ? '1 jour sans Face ID' : `${j} jours sans Face ID`}
+            </option>
+          ))}
+        </select>
+      </div>
+      <p className="p-muted p-petit">
+        {etat?.confiance_jusqua
+          ? `Sur cet appareil, Nido s’ouvre sans Face ID jusqu’au ${date(etat.confiance_jusqua)}. `
+          : 'Après un Face ID, Nido s’ouvre ensuite directement sur cet appareil pendant cette durée. '}
+        L’administration et l’ajout d’un appareil redemandent toujours Face ID.
+      </p>
+      {etat?.confiance_jusqua && (
+        <button
+          className="p-btn ghost"
+          disabled={!!busy}
+          onClick={() => void fermerPorte(true).finally(signalerFermee)}
+        >
+          Verrouiller maintenant (Face ID à la prochaine ouverture)
+        </button>
+      )}
       <ul className="p-appareils">
         {appareils.map((a) => (
           <li key={a.id} className={a.etat === 'en_attente' ? 'attente' : ''}>

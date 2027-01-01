@@ -18,6 +18,11 @@ export type EtatPorte = {
   en_attente: number;
   /** Comment cette session est entrée : clé de l'appareil, code, ou « cette fois seulement ». */
   methode?: 'cle' | 'code' | 'temporaire' | null;
+  /** Face ID ou code depuis moins de « delai » minutes sans activité (exigé pour l'administration). */
+  forte?: boolean;
+  /** Appareil de confiance : Nido reste ouvert sans Face ID jusqu'à cette date. */
+  confiance_jusqua?: string | null;
+  confiance_jours?: number;
 };
 export type Appareil = { id: string; nom: string; etat: 'en_attente' | 'approuve'; cree_le: string; approuve_le: string | null; vu_le: string | null };
 
@@ -135,9 +140,27 @@ export async function aUnCode(): Promise<boolean> {
   return !!data?.totp.some((f) => f.status === 'verified');
 }
 
-export const fermerPorte = async () => {
-  await hub().rpc('nido_porte_fermer');
+/**
+ * Verrou d'inactivité : referme la porte « forte ». L'appareil de confiance reste ouvert (sans Face ID)
+ * jusqu'à la fin de ses jours de confiance. tout = verrouiller pour de bon (Face ID à la prochaine ouverture).
+ */
+export const fermerPorte = async (tout = false) => {
+  await hub().rpc('nido_porte_fermer', tout ? { p_tout: true } : undefined);
 };
+
+/**
+ * Actions sensibles (réglages de la porte, approuver un appareil, répondre à une demande) : la base exige
+ * un Face ID récent. Si la porte n'est ouverte que par la confiance, on lance Face ID puis on réessaie.
+ */
+export async function avecFaceId<T>(f: () => Promise<T>): Promise<T> {
+  try {
+    return await f();
+  } catch (e) {
+    if (!/confirme d.abord/i.test((e as Error)?.message ?? '')) throw e;
+    await ouvrirAvecCle();
+    return f();
+  }
+}
 
 export async function mesAppareils(): Promise<Appareil[]> {
   const { data, error } = await hub().from('nido_appareils').select('id, nom, etat, cree_le, approuve_le, vu_le').order('cree_le');
@@ -146,8 +169,10 @@ export async function mesAppareils(): Promise<Appareil[]> {
 }
 
 export async function approuverAppareil(id: string) {
-  const { error } = await hub().rpc('nido_appareil_approuver', { p_id: id });
-  if (error) throw new Error(error.message);
+  await avecFaceId(async () => {
+    const { error } = await hub().rpc('nido_appareil_approuver', { p_id: id });
+    if (error) throw new Error(error.message);
+  });
 }
 
 export async function retirerAppareil(id: string) {
@@ -162,8 +187,18 @@ export async function renommerAppareil(id: string, nom: string) {
 }
 
 export async function reglerDelai(minutes: number) {
-  const { error } = await hub().rpc('nido_porte_regler', { p_minutes: minutes });
-  if (error) throw new Error(error.message);
+  await avecFaceId(async () => {
+    const { error } = await hub().rpc('nido_porte_regler', { p_minutes: minutes });
+    if (error) throw new Error(error.message);
+  });
+}
+
+/** Jours pendant lesquels cet appareil reste ouvert sans Face ID (0 = Face ID à chaque ouverture). */
+export async function reglerConfiance(jours: number) {
+  await avecFaceId(async () => {
+    const { error } = await hub().rpc('nido_porte_regler_confiance', { p_jours: jours });
+    if (error) throw new Error(error.message);
+  });
 }
 
 /** Nom proposé pour l'appareil (« iPhone », « PC Windows »…). */
@@ -189,8 +224,10 @@ export function surveillerActivite(delaiMinutes: number, onFermee: () => void): 
   const fermer = () => {
     if (finie) return;
     finie = true;
-    void fermerPorte().catch(() => undefined);
-    onFermee();
+    // Le serveur décide ensuite : porte refermée, ou appareil de confiance encore ouvert.
+    void fermerPorte()
+      .catch(() => undefined)
+      .then(onFermee);
   };
   const actif = () => {
     derniere = Date.now();
@@ -260,8 +297,10 @@ export async function demandesEnAttente(): Promise<Demande[]> {
 }
 
 export async function repondreDemande(id: string, choix: Choix): Promise<void> {
-  const { error } = await hub().rpc('nido_porte_repondre', { p_id: id, p_choix: choix });
-  if (error) throw new Error(error.message);
+  await avecFaceId(async () => {
+    const { error } = await hub().rpc('nido_porte_repondre', { p_id: id, p_choix: choix });
+    if (error) throw new Error(error.message);
+  });
 }
 
 /** « Chrome sur Windows », « Safari sur iPhone »… à partir de l'identité du navigateur. */

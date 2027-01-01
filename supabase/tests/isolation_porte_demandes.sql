@@ -75,6 +75,18 @@ select test.refuse(format('select public.nido_porte_repondre(%L, %L)', :'demande
 select public.nido_porte_repondre(:'demande2', 'temporaire');
 reset role;
 select test.egal((select methode from public.nido_porte where session_id = md5('pc-eva')::uuid), 'temporaire', 'PC : porte temporaire');
+select test.egal((select confiance_jusqua from public.nido_porte where session_id = md5('pc-eva')::uuid), null::timestamptz, 'porte temporaire : jamais de confiance');
+-- Un téléphone ouvert seulement par la confiance doit refaire Face ID pour laisser entrer un appareil.
+update public.nido_porte set ouverte_jusqua = now() - interval '1 second' where session_id = test.session('d_eva');
+insert into public.nido_porte_demandes (user_id, session_id, nom, nombre) values (test.id('d_eva'), md5('pc2-eva')::uuid, 'PC 2', 42)
+returning id as demande_conf \gset
+select test.en_tant_que('d_eva', 'garder');
+select test.egal(public.nido_porte_passee(), true, 'téléphone en confiance : Nido ouvert');
+select test.refuse(format('select public.nido_porte_repondre(%L, %L)', :'demande_conf', 'temporaire'), 'confiance seule : pas d''autorisation sans Face ID');
+select public.nido_porte_repondre(:'demande_conf', 'refuser');
+reset role;
+select test.egal((select etat from public.nido_porte_demandes where id = :'demande_conf'), 'refusee', 'confiance seule : refuser reste possible');
+delete from public.nido_porte_demandes where id = :'demande_conf';
 select test.egal((select limite between now() + interval '11 hours' and now() + interval '13 hours' from public.nido_porte where session_id = md5('pc-eva')::uuid), true, 'PC : 12 heures au plus');
 select test.en_tant_que('d_eva', 'ferme');
 select set_config('request.jwt.claims', (current_setting('request.jwt.claims')::jsonb || jsonb_build_object('session_id', md5('pc-eva')::uuid))::text, false);

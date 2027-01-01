@@ -56,8 +56,13 @@ select set_config('request.jwt.claims', (current_setting('request.jwt.claims')::
 select test.egal(public.nido_porte_ouvrir_par_code() > now(), true, 'code frais : porte ouverte');
 select test.egal(public.nido_porte_passee(), true, 'porte passée après le code');
 select test.egal(public.nido_porte_prolonger() > now(), true, 'activité : la porte reste ouverte');
+select test.egal((public.nido_porte_etat() ->> 'confiance_jusqua')::timestamptz::date,
+  (now() + interval '7 days')::date, 'code : appareil de confiance pour 7 jours');
 select public.nido_porte_fermer();
-select test.egal(public.nido_porte_passee(), false, 'fermer : porte refermée');
+select test.egal(public.nido_porte_passee(), true, 'verrou d''inactivité : l''appareil de confiance reste ouvert');
+select test.egal(public.nido_porte_forte(), false, 'verrou d''inactivité : plus de porte forte (Face ID redemandé pour l''admin)');
+select public.nido_porte_fermer(true);
+select test.egal(public.nido_porte_passee(), false, 'fermer pour de bon : porte refermée');
 select test.egal(public.nido_porte_prolonger(), null::timestamptz, 'porte fermée : l''activité ne la rouvre pas');
 reset role;
 
@@ -66,7 +71,15 @@ select test.en_tant_que('p_ana');
 reset role;
 update public.nido_porte set ouverte_jusqua = now() - interval '1 second' where session_id = test.session('p_ana');
 select test.en_tant_que('p_ana', 'garder');
-select test.egal(public.nido_porte_passee(), false, 'délai dépassé : porte refermée');
+select test.egal(public.nido_porte_passee(), true, 'délai dépassé : la confiance garde l''appareil ouvert');
+select test.egal(public.nido_porte_forte(), false, 'délai dépassé : porte forte refermée');
+select test.egal(public.nido_porte_prolonger() > now(), true, 'délai dépassé : prolonger rend l''échéance de confiance');
+select test.egal((public.nido_porte_etat() ->> 'jusqua')::timestamptz < now(), true,
+  'prolonger ne rouvre pas la porte forte');
+reset role;
+update public.nido_porte set confiance_jusqua = now() - interval '1 second' where session_id = test.session('p_ana');
+select test.en_tant_que('p_ana', 'garder');
+select test.egal(public.nido_porte_passee(), false, 'confiance expirée : porte refermée');
 reset role;
 
 -- 5. Appareils : un appareil en attente n'ouvre rien ; approbations.
@@ -115,6 +128,40 @@ reset role;
 select test.en_tant_que('p_ana', 'ferme');
 select test.refuse($$select public.nido_porte_regler(60)$$, 'porte fermée : pas de réglage');
 reset role;
+
+-- 6 bis. Appareil de confiance : durée réglable, actions sensibles réservées à la porte forte.
+select test.en_tant_que('p_ana');
+select public.nido_porte_regler_confiance(3);
+select test.egal((public.nido_porte_etat() ->> 'confiance_jours')::int, 3, 'confiance réglée à 3 jours');
+select test.egal((public.nido_porte_etat() ->> 'confiance_jusqua')::timestamptz <= now() + interval '3 days',
+  true, 'raccourcir la confiance s''applique tout de suite');
+select test.refuse($$select public.nido_porte_regler_confiance(31)$$, 'plus de 30 jours refusé');
+reset role;
+select test.en_tant_que('p_ana');
+reset role;
+select test.egal((select confiance_jusqua::date from public.nido_porte where session_id = test.session('p_ana')),
+  (now() + interval '3 days')::date, 'nouvelle ouverture : confiance de 3 jours');
+update public.nido_porte set ouverte_jusqua = now() - interval '1 second' where session_id = test.session('p_ana');
+select test.en_tant_que('p_ana', 'garder');
+select test.egal(public.nido_porte_passee(), true, 'confiance seule : Nido reste ouvert');
+select test.refuse($$select public.nido_porte_regler(30)$$, 'confiance seule : pas de réglage du verrou');
+select test.refuse($$select public.nido_porte_regler_confiance(30)$$, 'confiance seule : pas de réglage de la confiance');
+reset role;
+select test.en_tant_que('max');
+reset role;
+update public.nido_porte set ouverte_jusqua = now() - interval '1 second' where session_id = test.session('max');
+select test.en_tant_que('max', 'garder');
+select test.egal(public.nido_porte_passee(), true, 'admin en confiance seule : Nido ouvert');
+select test.egal(public.portail_is_admin(), false, 'admin en confiance seule : Face ID redemandé pour l''administration');
+reset role;
+select test.en_tant_que('p_ana');
+select public.nido_porte_regler_confiance(0);
+reset role;
+select test.en_tant_que('p_ana');
+reset role;
+select test.egal((select confiance_jusqua from public.nido_porte where session_id = test.session('p_ana')), null::timestamptz,
+  'confiance à 0 : désactivée');
+delete from public.nido_porte_reglages where user_id = test.id('p_ana');
 
 -- 7. Fichiers du stockage « documents ».
 insert into storage.objects (bucket_id, name, owner) values ('documents', test.id('p_ana') || '/porte.pdf', test.id('p_ana'));
