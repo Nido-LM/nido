@@ -1,6 +1,6 @@
 // Lecture et écriture dans Supabase (tables homy_*, protégées par RLS ; voir la migration homy_budget).
 import { supabase } from './supabase'
-import { debutMois, type Categorie, type Depense, type Reel } from './budget'
+import { debutMois, pourAnnee, type Budget, type Categorie, type Depense, type Reel } from './budget'
 
 export type Foyer = { id: string; user_id: string; nom: string }
 export type Membre = { user_id: string; nom: string }
@@ -8,7 +8,9 @@ export type Groupe = { id: string; nom: string }
 
 export type Etat = {
   foyer: Foyer
-  categories: Categorie[]
+  categories: Categorie[] // avec leur budget de l'année affichée
+  brutes: Categorie[] // telles qu'en base, avant les budgets par année
+  budgets: Budget[]
   depenses: Depense[] // mois affiché et mois précédent
   cagnottes: Record<string, number> // total versé par cagnotte, depuis le début
   reels: Reel[] // vrais montants des charges fixes, depuis janvier de l'année du mois précédent
@@ -29,7 +31,7 @@ export async function chargerFoyer(): Promise<Foyer | null> {
 }
 
 export async function charger(foyer: Foyer, m: number, moi: Membre): Promise<Etat> {
-  const [cats, deps, partages, reels] = await Promise.all([
+  const [cats, deps, partages, reels, annuels] = await Promise.all([
     supabase.from('homy_categories').select('*').eq('foyer_id', foyer.id).order('ordre'),
     supabase.from('homy_depenses').select('id,foyer_id,categorie_id,montant,le,paye_par,note').eq('foyer_id', foyer.id)
       .gte('le', debutMois(m - 1)).lt('le', debutMois(m + 1)).order('le', { ascending: false }).order('cree_le', { ascending: false }),
@@ -37,8 +39,11 @@ export async function charger(foyer: Foyer, m: number, moi: Membre): Promise<Eta
       .not('groupe_id', 'is', null).limit(1),
     supabase.from('homy_reels').select('categorie_id,mois,montant').eq('foyer_id', foyer.id)
       .gte('mois', debutMois(Math.floor((m - 1) / 12) * 12)).lt('mois', debutMois(m + 1)),
+    supabase.from('homy_budgets').select('categorie_id,annee,montant,periodicite,parts').eq('foyer_id', foyer.id),
   ])
-  const categories = nombres(ok(cats)) as Categorie[]
+  const brutes = nombres(ok(cats)) as Categorie[]
+  const budgets = nombres(ok(annuels)) as Budget[]
+  const categories = pourAnnee(brutes, budgets, Math.floor(m / 12))
   const ids = categories.filter((c) => c.genre === 'cagnotte').map((c) => c.id)
   const verse = ids.length
     ? ok(await supabase.from('homy_depenses').select('categorie_id,montant').in('categorie_id', ids))
@@ -54,7 +59,7 @@ export async function charger(foyer: Foyer, m: number, moi: Membre): Promise<Eta
   }
   // La propriétaire du foyer reste dans la liste même si elle a quitté le groupe.
   if (!membres.some((x) => x.user_id === foyer.user_id)) membres.unshift({ user_id: foyer.user_id, nom: 'Propriétaire' })
-  return { foyer, categories, depenses: nombres(ok(deps)) as Depense[], cagnottes, reels: nombres(ok(reels)) as Reel[], membres, partageGroupe }
+  return { foyer, categories, brutes, budgets, depenses: nombres(ok(deps)) as Depense[], cagnottes, reels: nombres(ok(reels)) as Reel[], membres, partageGroupe }
 }
 
 type NouvelleCategorie = Omit<Categorie, 'id' | 'foyer_id' | 'archivee' | 'ordre'>
@@ -147,6 +152,11 @@ export async function chargerAnnee(foyer: string, an: number) {
       .gte('mois', debutMois(an * 12)).lt('mois', debutMois(an * 12 + 12)),
   ])
   return { depenses: nombres(ok(deps)) as Depense[], reels: nombres(ok(reels)) as Reel[] }
+}
+
+// Budgets à partir d'une année (toutes les catégories d'un coup, ou une seule modifiée dans les réglages).
+export async function enregistrerBudgets(foyer: string, l: Budget[]) {
+  ok(await supabase.from('homy_budgets').upsert(l.map((b) => ({ foyer_id: foyer, ...b })), { onConflict: 'categorie_id,annee' }))
 }
 
 // Vrai montant d'une charge pour un mois ; null l'efface (on revient à l'estimation).

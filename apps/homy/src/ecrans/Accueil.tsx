@@ -1,12 +1,14 @@
 import { useState } from 'react'
 import { IconCheck, IconChevronLeft, IconChevronRight, IconSettings } from '@tabler/icons-react'
 import { Icone } from '../icones'
-import { budgetMensuel, dansPortee, depenseCategorie, euros, mois as moisCourant, moisDe, prelevee, resume, type Depense, type Reel } from '../lib/budget'
+import { budgetMensuel, dansPortee, depenseCategorie, euros, mois as moisCourant, moisDe, partsDuMois, prelevee, resume, type Depense, type Reel } from '../lib/budget'
 import { ajouterCategories, CATEGORIES_PERSO } from '../lib/donnees'
-import { nomMois, type Ctx } from '../contexte'
+import { nomMembre, nomMois, quiPaye, type Ctx } from '../contexte'
 import { SectionAnnee } from './Annee'
 import { Montant } from '../Montant'
 import { SectionCagnottes } from './Cagnottes'
+import { LienHistorique } from './Historique'
+import { RappelRevision } from './Revision'
 
 // La page du budget : onglets Commun / Léa / Max, puis l'année (camembert), le mois en détail et les cagnottes.
 export function Accueil({ annuel, ...ctx }: Ctx & { annuel?: { depenses: Depense[]; reels: Reel[] } }) {
@@ -36,6 +38,8 @@ export function Accueil({ annuel, ...ctx }: Ctx & { annuel?: { depenses: Depense
         </div>
         <button className="retour" aria-label="Réglages du budget" onClick={() => aller({ nom: 'reglages' })}><IconSettings size={18} /></button>
       </div>
+
+      <RappelRevision etat={etat} aller={aller} />
 
       {cats.length === 0 && portee === moi.user_id && (
         <div className="vide">
@@ -67,6 +71,21 @@ export function Accueil({ annuel, ...ctx }: Ctx & { annuel?: { depenses: Depense
               : `Dépassé de ${euros(-r.reste)}`}
           </div>
           </div>
+
+          {portee === 'commun' && etat.membres.length > 1 && r.budget > 0 && (
+            <section>
+              <h2 className="h2">Qui paye quoi</h2>
+              <div className="liste groupe">
+                {partsDuMois(etat.categories, etat.depenses, etat.membres.map((m) => m.user_id), mois, auj, etat.reels).map((p) => (
+                  <div key={p.id} className="item">
+                    <span className="av">{nomMembre(etat, p.id).slice(0, 1).toUpperCase()}</span>
+                    <span className="nom">{nomMembre(etat, p.id)}<br /><span className="sous">{euros(p.depense)} déjà dépensés</span></span>
+                    <span className="droite">{euros(p.budget)}<br /><span className="sous">sur le mois</span></span>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
 
           <div className="colonnes">
             {variables.length > 0 && (
@@ -110,8 +129,10 @@ export function Accueil({ annuel, ...ctx }: Ctx & { annuel?: { depenses: Depense
                         <span className="nom">{c.nom}<br />
                           <span className="sous">
                             {c.periodicite === 'annuel' ? 'Un douzième de la somme annuelle'
+                              : c.periodicite === 'trimestriel' ? 'Un tiers de la somme des 3 mois'
                               : c.jour ? `${ok && c.montant > 0 ? 'Prélevé' : 'Prélèvement'} le ${c.jour}` : 'Chaque mois'}
                             {ok && c.montant > 0 && c.periodicite === 'mensuel' && <IconCheck size={13} aria-hidden style={{ verticalAlign: -2, marginLeft: 4 }} />}
+                            {c.parts && <><br />{quiPaye(etat, c.parts)}</>}
                           </span>
                         </span>
                         <span className={c.montant || vrai ? 'droite' : 'droite muted'}>{vrai ? euros(vrai.montant) : c.montant ? euros(budgetMensuel(c)) : 'À définir'}</span>
@@ -128,6 +149,7 @@ export function Accueil({ annuel, ...ctx }: Ctx & { annuel?: { depenses: Depense
       )}
 
       <SectionCagnottes etat={etat} portee={portee} aller={aller} />
+      <div className="liste groupe"><LienHistorique aller={aller} /></div>
     </main>
   )
 }

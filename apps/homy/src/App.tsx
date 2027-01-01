@@ -9,6 +9,8 @@ import type { Ctx, Ecran } from './contexte'
 import { Accueil } from './ecrans/Accueil'
 import { Maison } from './ecrans/Maison'
 import { Reels } from './ecrans/Reels'
+import { Historique } from './ecrans/Historique'
+import { Revision } from './ecrans/Revision'
 import { Bienvenue } from './ecrans/Bienvenue'
 import { Categorie } from './ecrans/Categorie'
 import { Saisie } from './ecrans/Saisie'
@@ -103,10 +105,12 @@ export function App() {
       {ecran.nom === 'categorie' && <Categorie {...ctx} id={ecran.id} />}
       {ecran.nom === 'saisie' && <Saisie {...ctx} categorie={ecran.categorie} depense={ecran.depense} />}
       {ecran.nom === 'reels' && <Reels {...ctx} id={ecran.id} an={ecran.an} />}
+      {ecran.nom === 'historique' && <Historique {...ctx} />}
+      {ecran.nom === 'revision' && <Revision {...ctx} an={ecran.an} />}
       {ecran.nom === 'reglages' && <Reglages {...ctx} />}
       {ecran.nom === 'groupe' && <MonGroupe {...ctx} />}
       {ecran.nom === 'editer' && <EditerCategorie {...ctx} id={ecran.id} pour={ecran.portee} />}
-      {ecran.nom !== 'saisie' && ecran.nom !== 'maison' && nav}
+      {!['saisie', 'maison', 'revision'].includes(ecran.nom) && nav}
     </>
   )
 }
