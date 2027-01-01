@@ -95,12 +95,12 @@ export function Repartition({ titre, parts, total, centre }: { titre: string; to
   const [choisi, setChoisi] = useState<string | null>(null)
   return (
     <div className="annuel">
-      <div className="vedette pale">
-        <span className="etiquette-vedette">{titre}</span>
+      <div className="vedette">
+        <span>{titre}</span>
         <Montant v={total} className="grand-chiffre" />
         <Camembert parts={parts} total={total} centre={centre} choisi={choisi} survoler={setChoisi} />
       </div>
-      <div className="liste groupe">
+      <div className="groupe">
         {parts.map((t) => (
           <Depliable key={t.theme} className={choisi === t.theme ? 'survol' : ''} onMouseEnter={() => setChoisi(t.theme)} onMouseLeave={() => setChoisi(null)}
             pastille={<span className="av pastille" style={{ background: couleurTheme(t.theme) }} />} nom={theme(t.theme).nom} sous={t.sous}
@@ -177,9 +177,9 @@ export function SectionAnnee({ etat, portee, an, donnees }: { etat: Etat; portee
       )}
 
       {membres.length > 0 && a.prevu > 0 && (
-        <div>
-          <h2 className="h2 espace">Qui paye quoi en {an}</h2>
-          <div className="liste groupe">
+        <div className="pile">
+          <h2 className="h2">Qui paye quoi en {an}</h2>
+          <div className="groupe">
             {membres.map((p) => (
               <Depliable key={p.id} pastille={<span className={`av personne c-${teinteMembre(etat, p.id)}`}>{nomMembre(etat, p.id).slice(0, 1).toUpperCase()}</span>} nom={nomMembre(etat, p.id)}
                 sous={depenses(p.reel)} valeur={p.prevu} note={`${euros(p.prevu / 12)} / mois`}
@@ -191,7 +191,7 @@ export function SectionAnnee({ etat, portee, an, donnees }: { etat: Etat; portee
 
       {a.prevu > 0 && !aVenir && (
         <>
-          <div className="vide bilan">
+          <div className="fiche">
             <div className="ligne"><span className="muted">Lissé sur l'année</span><span>{euros(a.lisse)} / mois</span></div>
             <div className="ligne"><span className="muted">Réel à ce jour</span><span>{euros(a.reelADate)}</span></div>
             <div className="ligne"><span className="muted">Prévu à ce jour</span><span>{euros(a.prevuADate)}</span></div>
@@ -209,14 +209,14 @@ export function SectionAnnee({ etat, portee, an, donnees }: { etat: Etat; portee
               </div>
             ))}
           </div>
-          <div className="muted" style={{ fontSize: 13 }}>Barres : réel de chaque mois. Pointillés : prévu lissé ({euros(a.lisse)}).</div>
+          <div className="muted note">Barres : réel de chaque mois. Pointillés : prévu lissé ({euros(a.lisse)}).</div>
         </>
       )}
 
       {cagnottes.length > 0 && !aVenir && (
-        <div>
-          <h2 className="h2 espace">Versé dans les cagnottes en {an}</h2>
-          <div className="liste groupe">
+        <div className="pile">
+          <h2 className="h2">Versé dans les cagnottes en {an}</h2>
+          <div className="groupe">
             {cagnottes.map((c) => (
               <div key={c.id} className="item">
                 <span className="av"><Icone nom={c.icone} size={20} /></span>

@@ -33,31 +33,29 @@ export function Reels({ etat, aller, recharger, id, an, donnees }: Ctx & { id: s
 
   return (
     <main className="page etroite">
-      <div className="ligne">
+      <div className="ligne entete">
         <button className="retour" aria-label="Retour" onClick={() => aller({ nom: 'budget' })}><ArrowLeftIcon weight="bold" size={18} /></button>
-        <span className="muted">Vrais montants de {an}</span>
-        <span style={{ width: 40 }} />
+        <div><h1>{c.nom}</h1><span className="sous">Vrais montants de {an}</span></div>
+        <span className="vis-a-vis" />
       </div>
-      <h1 className="titre" style={{ fontSize: 'clamp(34px, 9vw, 46px)' }}>{c.nom}</h1>
-      <p className="muted" style={{ margin: 0 }}>
+      <p className="muted note">
         Estimation : {estime}. Laisse vide pour garder l'estimation.
         {c.periodicite === 'trimestriel' && ' Saisis chaque facture dans son mois : elle compte pour tout son trimestre (janvier à mars, etc.).'}
         {c.periodicite === 'annuel' && ' Dès qu’un vrai montant est saisi, seuls les vrais montants comptent pour l’année.'}
       </p>
       {!reels && <p className="muted">Chargement…</p>}
       {reels && (
-        <div className="liste">
+        <div className="groupe sans-icone">
           {Array.from({ length: 12 }, (_, i) => an * 12 + i).map((m) => {
             const r = reels.find((x) => moisDe(x.mois) === m)
             return (
-              <label key={m} className="item" style={{ cursor: 'text' }}>
-                <span style={{ width: 90 }}>{NOMS_MOIS[m % 12]}</span>
-                <input inputMode="decimal" aria-label={`Vrai montant de ${NOMS_MOIS[m % 12]}`}
+              <label key={m} className="item">
+                <span className="nom">{NOMS_MOIS[m % 12]}</span>
+                <input className="montant-ligne" inputMode="decimal" aria-label={`Vrai montant de ${NOMS_MOIS[m % 12]}`}
                   placeholder={c.periodicite !== 'mensuel' ? '—' : String(budgetMensuel(c)).replace('.', ',')}
                   value={valeurs[m] ?? (r ? String(r.montant).replace('.', ',') : '')}
                   onChange={(e) => setValeurs({ ...valeurs, [m]: e.target.value })}
-                  onBlur={() => valeurs[m] !== undefined && enregistrer(m)}
-                  style={{ marginLeft: 'auto', width: 110, textAlign: 'right', border: '1px solid var(--h-line)', borderRadius: 12, padding: '8px 10px', background: 'var(--h-surface)' }} />
+                  onBlur={() => valeurs[m] !== undefined && enregistrer(m)} />
                 <span className="muted">€</span>
               </label>
             )
@@ -65,7 +63,7 @@ export function Reels({ etat, aller, recharger, id, an, donnees }: Ctx & { id: s
         </div>
       )}
       {message && <p className="muted" role="status">{message}</p>}
-      <button className="bouton" style={{ background: 'none', color: 'var(--h-ink)', border: '1px solid var(--h-line)' }}
+      <button className="bouton second"
         onClick={() => aller({ nom: 'editer', id: c.id, portee: c.personne ?? 'commun' })}>Modifier la charge</button>
     </main>
   )

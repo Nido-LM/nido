@@ -1,7 +1,7 @@
 import { ArrowRightIcon, CaretRightIcon, WalletIcon } from '@phosphor-icons/react'
 import { budgetMensuel, dansPortee, depenseCategorie, euros, mois as moisDe, partsDuMois, prochainsPrelevements, resume, type Categorie } from '../lib/budget'
-import { nomMembre, nomMois, type Ctx } from '../contexte'
-import { BIENTOT, BoutonAjouter, useOrdi } from '../cadre'
+import { nomMembre, teinteMembre, nomMois, type Ctx } from '../contexte'
+import { BIENTOT, BoutonAjouter, BoutonReglages, useOrdi } from '../cadre'
 import { Icone } from '../icones'
 import { Montant } from '../Montant'
 import { couleurTheme, parOrdre, theme } from '../themes'
@@ -23,7 +23,7 @@ function Reste({ etat, aller, setPortee }: Ctx) {
   const n = joursRestants(auj)
   return (
     <button className="tuile vedette vert" onClick={() => { setPortee('commun'); aller({ nom: 'budget' }) }}>
-      <span className="etiquette-vedette">{r.reste < 0 ? 'Budget commun dépassé de' : 'Budget commun, il reste'}</span>
+      <span>{r.reste < 0 ? 'Budget commun dépassé de' : 'Budget commun, il reste'}</span>
       <Montant v={r.budget ? Math.abs(r.reste) : 0} className="grand-chiffre" />
       {r.budget > 0 && <span className={`barre${r.reste < 0 ? ' depasse' : ''}`}><i style={{ width: `${Math.min(100, (r.depense / r.budget) * 100)}%` }} /></span>}
       <span className="muted">{r.budget === 0 ? 'Fixe tes budgets pour commencer' : `sur ${euros(r.budget)}, ${n === 0 ? 'dernier jour du mois' : `encore ${n} jour${n > 1 ? 's' : ''}`}`}</span>
@@ -38,16 +38,17 @@ function AccueilTelephone(ctx: Props) {
   const suite = prochainsPrelevements(etat.brutes, etat.budgets, auj).slice(0, 3)
   return (
     <main className="page">
-      <div>
-        <div className="muted date">{auj.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</div>
-        <h1 className="titre">Bonjour {moi.nom}</h1>
+      <div className="ligne">
+        <div><div className="muted date">{auj.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</div>
+        <h1 className="titre">Bonjour {moi.nom}</h1></div>
+        <BoutonReglages aller={aller} />
       </div>
       <Reste {...ctx} />
       <RappelRevision etat={etat} aller={aller} />
       {suite.length > 0 && (
         <section className="pile">
           <h2 className="h2">Prochains prélèvements</h2>
-          <div className="liste groupe">{suite.map(({ c, le }) => <Prelevement key={c.id} c={c} le={le} aller={aller} />)}</div>
+          <div className="groupe">{suite.map(({ c, le }) => <Prelevement key={c.id} c={c} le={le} aller={aller} />)}</div>
         </section>
       )}
       <section className="pile">
@@ -58,7 +59,7 @@ function AccueilTelephone(ctx: Props) {
             <div key={nom} aria-label={`${nom}, bientôt`}><span><Icone weight="fill" size={24} aria-hidden /></span>{nom}</div>
           ))}
         </div>
-        <p className="sous" style={{ margin: 0 }}>Les rubriques grisées arrivent bientôt.</p>
+        <p className="sous note">Les rubriques grisées arrivent bientôt.</p>
       </section>
     </main>
   )
@@ -92,14 +93,14 @@ function TableauDeBord({ annuel, ...ctx }: Props) {
     <main className="page">
       <div className="ligne">
         <h1 className="titre">{etat.foyer.nom}, {nomMois(m).toLowerCase()}</h1>
-        <BoutonAjouter aller={aller} />
+        <div className="ligne"><BoutonAjouter aller={aller} /><BoutonReglages aller={aller} /></div>
       </div>
       <RappelRevision etat={etat} aller={aller} />
       <div className="tableau">
         <Reste {...ctx} />
         {parts.map((p) => (
           <button key={p.id} className="tuile" onClick={() => { setPortee('commun'); aller({ nom: 'budget' }) }}>
-            <span className="muted">Part de {nomMembre(etat, p.id)}</span>
+            <span className="ligne membres"><span className="muted">Part de {nomMembre(etat, p.id)}</span><span className={`av personne c-${teinteMembre(etat, p.id)}`} aria-hidden>{nomMembre(etat, p.id).slice(0, 1).toUpperCase()}</span></span>
             <Montant v={p.budget} className="moyen-chiffre" />
             <span className="muted">{euros(p.depense)} déjà dépensés</span>
           </button>

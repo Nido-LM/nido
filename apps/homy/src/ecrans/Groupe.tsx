@@ -29,12 +29,11 @@ export function MonGroupe({ etat, moi, aller, recharger }: Ctx) {
 
   return (
     <main className="page etroite">
-      <div className="ligne">
+      <div className="ligne entete">
         <button className="retour" aria-label="Retour aux réglages" onClick={() => aller({ nom: 'reglages' })}><ArrowLeftIcon weight="bold" size={18} /></button>
-        <span className="muted">Réglages</span>
-        <span style={{ width: 40 }} />
+        <div><h1>Mon groupe</h1></div>
+        <span className="vis-a-vis" />
       </div>
-      <h1 className="titre">Mon groupe</h1>
 
       <InvitationsRecues version={version} apres={async () => { await relireGroupes(); await recharger() }} />
 
@@ -107,28 +106,28 @@ function FicheGroupe({ groupe, etat, moi, version, renomme, quitte }: {
   return (
     <>
       {responsable ? (
-        <label className="champ">Nom du groupe
+        <label className="fiche champ">Nom du groupe
           <input name="nom-groupe" value={nom} maxLength={80} onChange={(e) => setNom(e.target.value)}
             onBlur={() => nom.trim() && nom.trim() !== groupe.nom && agir(async () => { await renommerGroupe(groupe.id, nom.trim()); await renomme() }, 'Nom enregistré')} />
         </label>
       ) : <h2 className="h2">{groupe.nom}</h2>}
-      <p className="muted" style={{ margin: 0 }}>
+      <p className="muted note">
         {partageIci ? 'Le budget du foyer est partagé avec ce groupe.' : 'Le foyer n’est pas partagé avec ce groupe.'}
         {!partageIci && proprioFoyer && ' Tu peux le partager depuis les réglages.'}
       </p>
 
       <h2 className="h2">Membres</h2>
-      <div className="liste groupe">
+      <div className="groupe">
         {membres.map((m) => {
           const peutRetirer = m.user_id !== moi && responsable && m.role !== 'proprietaire' && !(m.role === 'admin' && role !== 'proprietaire')
           return (
             <div key={m.user_id} className="item">
               <span className={`av personne c-${teinteMembre(etat, m.user_id)}`}>{m.nom.slice(0, 1).toUpperCase()}</span>
-              <span className="nom">{m.nom}{m.user_id === moi && ' (toi)'}<br /><span className="muted" style={{ fontSize: 13 }}>{ROLES[m.role]}</span></span>
+              <span className="nom">{m.nom}{m.user_id === moi && ' (toi)'}<br /><span className="sous">{ROLES[m.role]}</span></span>
               {peutRetirer && (confirmer === m.user_id ? (
-                <span className="droite" style={{ display: 'flex', gap: 6 }}>
+                <span className="pills">
                   <button className="pill" onClick={() => setConfirmer(null)}>Non</button>
-                  <button className="pill" style={{ color: 'var(--h-danger)' }}
+                  <button className="pill danger"
                     onClick={() => { setConfirmer(null); agir(() => retirer(groupe.id, m.user_id), `${m.nom} a été retiré(e) du groupe.`) }}>Retirer</button>
                 </span>
               ) : <button className="pill droite" aria-label={`Retirer ${m.nom} du groupe`} onClick={() => setConfirmer(m.user_id)}>Retirer</button>)}
@@ -137,15 +136,15 @@ function FicheGroupe({ groupe, etat, moi, version, renomme, quitte }: {
         })}
         {invitations.map((i) => (
           <div key={i.id} className="item">
-            <span className="av c-sable"><EnvelopeSimpleIcon weight="fill" size={14} /></span>
-            <span className="nom">{i.email}<br /><span className="muted" style={{ fontSize: 13 }}>Invitation en attente</span></span>
+            <span className="av"><EnvelopeSimpleIcon weight="fill" size={20} /></span>
+            <span className="nom">{i.email}<br /><span className="sous">Invitation en attente</span></span>
             <button className="pill droite" onClick={() => agir(() => annulerInvitation(i.id), 'Invitation annulée')}>Annuler</button>
           </div>
         ))}
       </div>
 
       {responsable && (
-        <form className="champ" onSubmit={envoyer}>Inviter quelqu'un (son adresse e-mail Nido)
+        <form className="fiche champ" onSubmit={envoyer}>Inviter quelqu'un (son adresse e-mail Nido)
           <input type="email" inputMode="email" autoComplete="off" placeholder="prenom@exemple.fr" value={mail} onChange={(e) => { setMail(e.target.value); setErreur('') }} />
           <button className="bouton" type="submit" disabled={!mail.trim()}>Envoyer l'invitation</button>
         </form>
@@ -155,7 +154,7 @@ function FicheGroupe({ groupe, etat, moi, version, renomme, quitte }: {
       {message && <p className="muted" role="status">{message}</p>}
 
       {role && role !== 'proprietaire' && (confirmer === moi ? (
-        <div className="vide">
+        <div className="fiche">
           <span>Quitter « {groupe.nom} » ? {avertissementDepart}</span>
           <button className="bouton" onClick={() => setConfirmer(null)}>Rester dans le groupe</button>
           <button className="bouton discret" onClick={async () => {
@@ -165,7 +164,7 @@ function FicheGroupe({ groupe, etat, moi, version, renomme, quitte }: {
         </div>
       ) : <button className="bouton discret" onClick={() => setConfirmer(moi)}>Quitter le groupe</button>)}
       {role === 'proprietaire' && (
-        <p className="muted" style={{ fontSize: 13 }}>Tu es propriétaire du groupe. Pour le quitter, transfère d'abord la propriété
+        <p className="muted note">Tu es propriétaire du groupe. Pour le quitter, transfère d'abord la propriété
           ou supprime le groupe dans <a href="/#groupes">Nido › Groupes</a>.</p>
       )}
     </>
@@ -181,7 +180,7 @@ function NouveauGroupe({ apres }: { apres(id: string): Promise<void> }) {
     try { await apres(await creerGroupe(nom.trim())) } catch (er) { setErreur((er as Error).message) }
   }
   return (
-    <form className="vide" onSubmit={creer}>
+    <form className="fiche" onSubmit={creer}>
       <span>Tu n'as pas encore de groupe. Crée-le, puis invite l'autre personne : vous pourrez partager le budget du foyer.</span>
       <label className="champ">Nom du groupe<input value={nom} maxLength={80} onChange={(e) => setNom(e.target.value)} /></label>
       {erreur && <p className="erreur" role="alert">{erreur}</p>}
@@ -208,15 +207,15 @@ export function InvitationsRecues({ apres, version }: { apres(): Promise<void>; 
 
   if (!liste.length) return null
   return (
-    <div className="vide">
+    <div className="fiche">
       {liste.map((i) => (
-        <div key={i.id} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <span style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
-            <span className="rond"><UsersIcon weight="fill" size={16} /></span>
+        <div key={i.id} className="pile">
+          <span className="ligne">
+            <span className="rond"><UsersIcon weight="fill" size={20} /></span>
             <span>On t'invite à rejoindre un groupe Nido ({ROLES[i.role].toLowerCase()}). Si ce groupe partage déjà son foyer, tu le retrouveras ici.</span>
           </span>
           <button className="bouton" onClick={() => choisir(i, true)}>Rejoindre le groupe</button>
-          <button className="bouton discret" style={{ color: 'var(--h-muted)' }} onClick={() => choisir(i, false)}>Refuser</button>
+          <button className="bouton neutre" onClick={() => choisir(i, false)}>Refuser</button>
         </div>
       ))}
       {erreur && <p className="erreur" role="alert">{erreur}</p>}

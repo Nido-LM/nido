@@ -52,18 +52,19 @@ export function Saisie({ etat, moi, portee: porteeAccueil, aller, recharger, cat
 
   return (
     <main className="page etroite">
-      <div className="ligne">
-        <span className="muted">{depense ? 'Modifier la dépense' : 'Nouvelle dépense'}</span>
+      <div className="ligne entete">
+        <span className="vis-a-vis" />
+        <div><h1>{depense ? 'Modifier la dépense' : 'Nouvelle dépense'}</h1></div>
         <button className="retour" aria-label="Fermer" onClick={retour}><XIcon weight="bold" size={18} /></button>
       </div>
 
       <label>
-        <span className="sr-only" style={{ position: 'absolute', left: -9999 }}>Montant en euros</span>
+        <span className="invisible">Montant en euros</span>
         <input className="saisie-montant" inputMode="decimal" placeholder="0 €" autoFocus value={montant}
           onChange={(e) => { setMontant(e.target.value); setErreur('') }} />
       </label>
 
-      <div className="pills" style={{ justifyContent: 'center' }} role="group" aria-label="Budget">
+      <div className="pills centre" role="group" aria-label="Budget">
         <button className="pill" aria-pressed={portee === 'commun'} onClick={() => { setPortee('commun'); setCat('') }}>Commun</button>
         {etat.membres.map((m) => (
           <button key={m.user_id} className="pill" aria-pressed={portee === m.user_id} onClick={() => { setPortee(m.user_id); setCat('') }}>
@@ -75,8 +76,7 @@ export function Saisie({ etat, moi, portee: porteeAccueil, aller, recharger, cat
       <div className="champ">Catégorie
         <div className="pills" role="group" aria-label="Catégorie">
           {choix.map((c) => (
-            <button key={c.id} className={`pill c-${c.couleur}`} aria-pressed={cat === c.id} onClick={() => { setCat(c.id); setErreur('') }}
-              style={cat === c.id ? { background: 'var(--c)', color: 'var(--ci)', borderColor: 'var(--ci)' } : undefined}>
+            <button key={c.id} className="pill" aria-pressed={cat === c.id} onClick={() => { setCat(c.id); setErreur('') }}>
               {c.nom}
             </button>
           ))}

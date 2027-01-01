@@ -24,7 +24,7 @@ export function Categorie({ etat, mois, aller, id }: Ctx & { id: string }) {
       </div>
 
       <div className="vedette vert">
-        <span className="etiquette-vedette">{sansBudget ? 'Dépensé' : reste < 0 ? 'Dépassé' : 'Il reste'} en {quand}</span>
+        <span>{sansBudget ? 'Dépensé' : reste < 0 ? 'Dépassé' : 'Il reste'} en {quand}</span>
         <Montant v={sansBudget ? d : Math.abs(reste)} className="grand-chiffre" />
         <span className="muted">{sansBudget ? 'Pas encore de budget' : `${euros(d)} dépensés sur ${euros(c.montant)}`}</span>
       </div>
@@ -39,7 +39,7 @@ export function Categorie({ etat, mois, aller, id }: Ctx & { id: string }) {
 
       <h2 className="h2">Dépenses</h2>
       {lignes.length === 0 ? <p className="muted">Aucune dépense en {quand}.</p> : (
-        <div className="liste groupe">
+        <div className="groupe">
           {lignes.map((x) => (
             <button key={x.id} className="item" onClick={() => aller({ nom: 'saisie', depense: x })}>
               <span className={`av personne c-${teinteMembre(etat, x.paye_par)}`} role="img" aria-label={`Payé par ${nomMembre(etat, x.paye_par)}`}>

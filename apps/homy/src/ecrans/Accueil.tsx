@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { CaretLeftIcon, CaretRightIcon, CheckIcon, GearSixIcon } from '@phosphor-icons/react'
+import { CaretLeftIcon, CaretRightIcon, CheckIcon } from '@phosphor-icons/react'
 import { Icone } from '../icones'
 import { budgetMensuel, dansPortee, depenseCategorie, depensesParTheme, euros, mois as moisCourant, moisDe, partsDuMois, prelevee, resume, type Depense, type Reel } from '../lib/budget'
 import { ajouterCategories, CATEGORIES_PERSO } from '../lib/donnees'
@@ -7,7 +7,7 @@ import { nomMembre, nomMois, quiPaye, teinteMembre, type Ctx } from '../contexte
 import { Annees, RepartitionMois, SectionAnnee } from './Annee'
 import { Montant } from '../Montant'
 import { SectionCagnottes } from './Cagnottes'
-import { BoutonAjouter, useOrdi } from '../cadre'
+import { BoutonAjouter, BoutonReglages, useOrdi } from '../cadre'
 
 // La page du budget : onglets Commun / Léa / Max, puis l'année (camembert), le mois en détail et les cagnottes.
 export function Accueil({ annuel, vue = 'mois', an, ...ctx }: Ctx & { vue?: 'mois' | 'annee'; an?: number; annuel?: { depenses: Depense[]; reels: Reel[] } }) {
@@ -44,7 +44,7 @@ export function Accueil({ annuel, vue = 'mois', an, ...ctx }: Ctx & { vue?: 'moi
             <button key={m.user_id} className="pill" aria-pressed={portee === m.user_id} onClick={() => setPortee(m.user_id)}>{m.nom}</button>
           ))}
         </div>
-        <button className="retour" aria-label="Réglages du budget" onClick={() => aller({ nom: 'reglages' })}><GearSixIcon weight="fill" size={18} /></button>
+        <BoutonReglages aller={aller} />
       </div>
 
       <div className="ligne vues">
@@ -56,7 +56,7 @@ export function Accueil({ annuel, vue = 'mois', an, ...ctx }: Ctx & { vue?: 'moi
       </div>
 
       {aucune && portee === moi.user_id && (
-        <div className="vide">
+        <div className="fiche">
           <span>Tu n'as pas encore de frais perso.</span>
           <button className="bouton" disabled={enCours} onClick={creerPerso}>Créer mes catégories perso</button>
         </div>
@@ -64,7 +64,7 @@ export function Accueil({ annuel, vue = 'mois', an, ...ctx }: Ctx & { vue?: 'moi
       {aucune && portee !== moi.user_id && portee !== 'commun' && <p className="muted">Pas encore de frais perso ici.</p>}
 
       {vue === 'mois' && cats.length === 0 && !aucune && (
-        <div className="vide"><span>Aucun budget en {nomMois(mois).toLowerCase()} {Math.floor(mois / 12)}.</span>
+        <div className="fiche"><span>Aucun budget en {nomMois(mois).toLowerCase()} {Math.floor(mois / 12)}.</span>
           {mois !== courant && <button className="bouton" onClick={() => setMois(courant)}>Revenir à ce mois</button>}</div>
       )}
 
@@ -77,14 +77,14 @@ export function Accueil({ annuel, vue = 'mois', an, ...ctx }: Ctx & { vue?: 'moi
         <section className="pile">
           <div className="vedette vert">
           <div className="ligne">
-            <span className="etiquette-vedette">{r.reste < 0 ? 'Dépassé de' : 'Il reste'}, {nomMois(mois).toLowerCase()}</span>
-            <span style={{ display: 'flex', gap: 4 }}>
+            <span>{r.reste < 0 ? 'Dépassé de' : 'Il reste'}, {nomMois(mois).toLowerCase()}</span>
+            <span className="fleches">
               <button className="retour" aria-label="Mois précédent" onClick={() => setMois(mois - 1)}><CaretLeftIcon weight="bold" size={18} /></button>
               {mois < courant && <button className="retour" aria-label="Mois suivant" onClick={() => setMois(mois + 1)}><CaretRightIcon weight="bold" size={18} /></button>}
             </span>
           </div>
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
-            <Montant v={Math.abs(r.reste)} className="grand-chiffre" /><span className="sur">sur {euros(r.budget)}</span>
+          <div className="montant-sur">
+            <Montant v={Math.abs(r.reste)} className="grand-chiffre" /><span>sur {euros(r.budget)}</span>
           </div>
           <div className={`barre${r.reste < 0 ? ' depasse' : ''}`}><i style={{ width: `${r.budget ? Math.min(100, (r.depense / r.budget) * 100) : 0}%` }} /></div>
           <div className="muted">
@@ -97,23 +97,23 @@ export function Accueil({ annuel, vue = 'mois', an, ...ctx }: Ctx & { vue?: 'moi
 
           <div className="colonnes">
             {variables.length > 0 && (
-              <section>
+              <section className="pile">
                 <h2 className="h2">Dépenses du mois</h2>
-                <div className="liste groupe">
+                <div className="groupe">
                   {variables.map((c) => {
                     const d = depenseCategorie(c, etat.depenses, mois, auj, etat.reels)
                     const reste = c.montant - d
                     return (
                       <button key={c.id} className="item suivi" onClick={() => aller({ nom: 'categorie', id: c.id })}>
                         <span className="ligne">
-                          <span className={`av c-${c.couleur}`}><Icone nom={c.icone} size={20} /></span>
+                          <span className="av"><Icone nom={c.icone} size={20} /></span>
                           <span className="nom">{c.nom}</span>
-                          <span className="droite muted">
-                            <span style={{ color: 'var(--h-ink)' }}>{euros(d)}</span>{c.montant > 0 && ` / ${euros(c.montant)}`}
+                          <span className="droite">
+                            {euros(d)}{c.montant > 0 && <span className="muted"> / {euros(c.montant)}</span>}
                           </span>
                           <CaretRightIcon weight="bold" size={16} className="chevron" aria-hidden />
                         </span>
-                        {c.montant > 0 && <span className={`barre c-${c.couleur}${reste < 0 ? ' depasse' : ''}`}><i style={{ width: `${Math.min(100, (d / c.montant) * 100)}%` }} /></span>}
+                        {c.montant > 0 && <span className={`barre${reste < 0 ? ' depasse' : ''}`}><i style={{ width: `${Math.min(100, (d / c.montant) * 100)}%` }} /></span>}
                         <small className="muted" style={reste < 0 ? { color: 'var(--h-danger)' } : undefined}>
                           {c.montant === 0 ? 'budget à définir' : reste >= 0 ? `reste ${euros(reste)}` : `dépassé de ${euros(-reste)}`}
                         </small>
@@ -127,13 +127,13 @@ export function Accueil({ annuel, vue = 'mois', an, ...ctx }: Ctx & { vue?: 'moi
             {fixes.length > 0 && (
               <Repli className="repli">
                 <TitreRepli className="h2"><span>Charges fixes</span><span className="total">{euros(fixes.reduce((t, c) => t + budgetMensuel(c), 0))}{!ordi && <CaretRightIcon weight="bold" size={18} className="chevron" aria-hidden />}</span></TitreRepli>
-                <div className="liste groupe">
+                <div className="groupe">
                   {fixes.map((c) => {
                     const ok = prelevee(c, mois, auj)
                     const vrai = etat.reels.find((x) => x.categorie_id === c.id && moisDe(x.mois) === mois)
                     return (
                       <button key={c.id} className="item" onClick={() => aller({ nom: 'reels', id: c.id, an: Math.floor(mois / 12) })}>
-                        <span className={`av c-${c.couleur}`}><Icone nom={c.icone} size={20} /></span>
+                        <span className="av"><Icone nom={c.icone} size={20} /></span>
                         <span className="nom">{c.nom}<br />
                           <span className="sous">
                             {c.periodicite === 'annuel' ? 'Un douzième de la somme annuelle'
@@ -149,7 +149,7 @@ export function Accueil({ annuel, vue = 'mois', an, ...ctx }: Ctx & { vue?: 'moi
                     )
                   })}
                 </div>
-                <p className="muted" style={{ fontSize: 13 }}>Touche une charge pour saisir le vrai montant d'une facture.</p>
+                <p className="muted">Touche une charge pour saisir le vrai montant d'une facture.</p>
               </Repli>
             )}
           </div>
@@ -157,9 +157,9 @@ export function Accueil({ annuel, vue = 'mois', an, ...ctx }: Ctx & { vue?: 'moi
           {!ordi && repartition}
 
           {portee === 'commun' && etat.membres.length > 1 && r.budget > 0 && (
-            <section>
+            <section className="pile">
               <h2 className="h2">Qui paye quoi</h2>
-              <div className="liste groupe">
+              <div className="groupe">
                 {partsDuMois(etat.categories, etat.depenses, etat.membres.map((m) => m.user_id), mois, auj, etat.reels).map((p) => (
                   <div key={p.id} className="item">
                     <span className={`av personne c-${teinteMembre(etat, p.id)}`}>{nomMembre(etat, p.id).slice(0, 1).toUpperCase()}</span>

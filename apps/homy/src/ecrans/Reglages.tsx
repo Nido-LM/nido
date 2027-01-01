@@ -43,7 +43,7 @@ export function Reglages({ etat, moi, portee, setPortee, aller, recharger }: Ctx
     return [rythme, qui].filter(Boolean).join(', ') + dates(c)
   }
   const liste = (l: Categorie[]) => (
-    <div className="liste groupe">
+    <div className="groupe">
       {l.map((c) => (
         <button key={c.id} className="item" onClick={() => aller({ nom: 'editer', id: c.id, portee })}>
           <span className="av"><Icone nom={c.icone} size={20} /></span>
@@ -63,7 +63,7 @@ export function Reglages({ etat, moi, portee, setPortee, aller, recharger }: Ctx
         <span className="vis-a-vis" />
       </div>
 
-      <div className="liste groupe">
+      <div className="groupe">
         <label className="item">
           <span className="rond"><HouseIcon weight="fill" size={20} aria-hidden /></span>
           <span className="nom"><span className="sous">Nom du foyer</span><br />
@@ -210,8 +210,8 @@ export function EditerCategorie({ etat, aller, recharger, id, pour }: Ctx & { id
           <input type="number" min={1} max={31} value={f.jour ?? ''} onChange={(e) => maj({ jour: e.target.value ? Number(e.target.value) : null })} />
         </label>
       )}
-      {passe && <p className="muted" style={{ margin: 0 }}>Le changement vaut à partir de {an}. Les années d'avant restent dans l'historique.</p>}
-      {suivante && c && <p className="muted" style={{ margin: 0 }}>{suivante.annee} est déjà préparé : {euros(suivante.montant)} {unite(c)}. Pour le changer, passe par « Budgets de {suivante.annee} » dans les réglages.</p>}
+      {passe && <p className="muted">Le changement vaut à partir de {an}. Les années d'avant restent dans l'historique.</p>}
+      {suivante && c && <p className="muted">{suivante.annee} est déjà préparé : {euros(suivante.montant)} {unite(c)}. Pour le changer, passe par « Budgets de {suivante.annee} » dans les réglages.</p>}
       </div>
       {partage && (
         <div className="fiche champ">Qui paye

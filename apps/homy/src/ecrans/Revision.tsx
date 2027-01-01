@@ -18,9 +18,9 @@ export function RappelRevision({ etat, aller }: { etat: Etat; aller(e: Ecran): v
     && !etat.budgets.some((b) => b.categorie_id === c.id && b.annee === an))
   if (![0, 11].includes(auj.getMonth()) || !reste) return null
   return (
-    <div className="liste groupe">
+    <div className="groupe">
       <button className="item" onClick={() => aller({ nom: 'revision', an })}>
-        <span className="rond"><CalendarCheckIcon weight="fill" size={16} /></span>
+        <span className="rond"><CalendarCheckIcon weight="fill" size={20} /></span>
         <span className="nom">Préparer les budgets de {an}<br /><span className="sous">Une estimation, à partir de {an - 1}</span></span>
         <CaretRightIcon weight="bold" size={18} className="chevron" aria-hidden />
       </button>
@@ -92,13 +92,12 @@ export function Revision({ etat, aller, recharger, an, donnees }: Ctx & { an: nu
 
   return (
     <main className="page etroite">
-      <div className="ligne">
+      <div className="ligne entete">
         <button className="retour" aria-label="Retour au budget" onClick={() => aller({ nom: 'budget' })}><ArrowLeftIcon weight="bold" size={18} /></button>
-        <span className="muted">Budget</span>
-        <span style={{ width: 40 }} />
+        <div><h1>Budgets estimés pour {an}</h1></div>
+        <span className="vis-a-vis" />
       </div>
-      <h1 className="titre">Budgets estimés pour {an}</h1>
-      <p className="muted" style={{ margin: 0 }}>
+      <p className="muted note">
         C'est une estimation : les montants de {an - 1} sont déjà remplis, change ce qui bouge, supprime ce qui s'arrête et
         ajoute ce qui arrive. Tu pourras corriger quand tu veux, et {an - 1} garde ses propres budgets.
       </p>
@@ -109,7 +108,7 @@ export function Revision({ etat, aller, recharger, an, donnees }: Ctx & { an: nu
         return (
           <section key={s.portee} className="pile">
             <h2 className="h2">{s.titre}</h2>
-            <div className="liste groupe">
+            <div className="groupe">
               {l.map((c) => {
                 const reel = annuel && reelMoyen(c, annuel.depenses, annuel.reels, an - 1, new Date())
                 const nouveau = debut(c) === an
@@ -146,11 +145,11 @@ export function Revision({ etat, aller, recharger, an, donnees }: Ctx & { an: nu
                 <div key={a.cle} className="nouveau">
                   <label className="champ">Nom du frais
                     <input autoFocus maxLength={40} value={a.nom} placeholder="Par exemple Netflix" onChange={(e) => modifier(a.cle, { nom: e.target.value })} /></label>
-                  <label className="champ">Montant (€)
-                    <input inputMode="decimal" placeholder="0" value={a.montant} onChange={(e) => modifier(a.cle, { montant: e.target.value })} /></label>
                   <label className="champ">Type
                     <select value={a.type} onChange={(e) => modifier(a.cle, { type: e.target.value })}>
                       {Object.entries(TYPES).map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></label>
+                  <label className="champ">Montant (€)
+                    <input inputMode="decimal" placeholder="0" value={a.montant} onChange={(e) => modifier(a.cle, { montant: e.target.value })} /></label>
                   <label className="champ">Thème
                     <select value={a.theme} onChange={(e) => modifier(a.cle, { theme: e.target.value })}>
                       {Object.entries(THEMES).map(([k, t]) => <option key={k} value={k}>{t.nom}</option>)}</select></label>
@@ -158,10 +157,10 @@ export function Revision({ etat, aller, recharger, an, donnees }: Ctx & { an: nu
                 </div>
               ))}
               <button className="item" onClick={() => setAjouts([...ajouts, { cle: crypto.randomUUID(), portee: s.portee, nom: '', montant: '', type: 'fixe-mensuel', theme: 'autres' }])}>
-                <span className="rond"><PlusIcon weight="bold" size={16} /></span><span className="nom">Ajouter un frais</span>
+                <span className="rond"><PlusIcon weight="bold" size={20} /></span><span className="nom">Ajouter un frais</span>
               </button>
             </div>
-            <div className="ligne" style={{ padding: '0 4px' }}>
+            <div className="ligne note">
               <span className="muted">Total par mois, hors cagnottes</span>
               <span><span className="muted">{total(l.filter((c) => debut(c) < an))} → </span><b>{total([...l.filter((c) => !retires.has(c.id)).map((c) => ({ ...maintenant.find((x) => x.id === c.id)!, montant: lire(valeur(c)) ?? 0 })), ...nouveaux.map(enCategorie)])}</b></span>
             </div>

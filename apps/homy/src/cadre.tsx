@@ -22,6 +22,10 @@ export function BoutonAjouter({ aller }: { aller(e: Ecran): void }) {
   return <button className="bouton ajouter" onClick={() => aller({ nom: 'saisie' })}><PlusIcon weight="bold" size={18} aria-hidden />Ajouter une dépense</button>
 }
 
+export function BoutonReglages({ aller }: { aller(e: Ecran): void }) {
+  return <button className="retour" aria-label="Réglages" onClick={() => aller({ nom: 'reglages' })}><GearSixIcon weight="fill" size={18} /></button>
+}
+
 export function Cadre({ ecran, aller, children }: { ecran: Ecran; aller(e: Ecran): void; children: ReactNode }) {
   const ordi = useOrdi()
   const ici = ecran.nom === 'maison' ? 'maison' : ['reglages', 'groupe', 'editer'].includes(ecran.nom) ? 'reglages' : 'budget'
