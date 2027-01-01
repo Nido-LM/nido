@@ -251,7 +251,7 @@ function MiseAJour({ envoyer }: { envoyer: Envoyer }) {
       <button className="r-doux" disabled={etat === 'partie'} onClick={() => { envoyer({ q: 'majour' }); setEtat('partie') }}>
         {etat === 'partie' ? 'Mise à jour de la box en cours…' : 'Mettre à jour la box'}
       </button>
-      {etat === 'ratee' && <p className="r-erreur" role="alert">La mise à jour n’a pas abouti. Regarde si la télé pose une question, ouvre « Nido Box » sur la Formuler, puis réessaie. Sinon, installe-la par-dessus l’ancienne depuis son navigateur : diay-ten.vercel.app/box</p>}
+      {etat === 'ratee' && <p className="r-erreur" role="alert">La mise à jour n’a pas abouti. Regarde si la télé pose une question, ouvre « Nido Box » sur la Formuler, puis réessaie. Sinon, installe-la par-dessus l’ancienne depuis son navigateur : <b style={{ whiteSpace: 'nowrap' }}>diay-ten.vercel.app/box</b></p>}
     </>
   )
 }
