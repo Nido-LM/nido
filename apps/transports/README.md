@@ -27,5 +27,5 @@ Le site est fabriqué par le projet Vercel `nido-connect` (voir `apps/connect/ve
 
 ```bash
 npm test && npm run build
-deno test --allow-env ../../supabase/functions/transports-relais/
+deno test ../../supabase/functions/transports-relais/
 ```

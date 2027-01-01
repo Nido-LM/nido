@@ -1,4 +1,4 @@
-// deno test --allow-env supabase/functions/transports-relais/
+// deno test supabase/functions/transports-relais/
 import { depuisParis, etatLigne, gares, lignes, passages, prochains, texteSeul, trajetsPrevus, versParis } from "./logique.ts";
 import { repondre } from "./relais.ts";
 
@@ -72,7 +72,9 @@ Deno.test("prochains trains : bons trains, heure réelle, retard, suppression, s
 
 /** Faux Supabase et faux PRIM. */
 function decor(prim: (u: URL) => Response) {
-  Deno.env.set("SUPABASE_URL", "https://base.test"); Deno.env.set("SUPABASE_SERVICE_ROLE_KEY", "sr"); Deno.env.set("SUPABASE_ANON_KEY", "an"); Deno.env.set("PRIM_CLE", "secret-prim");
+  // Sans accès à l'environnement, comme en CI.
+  const env: Record<string, string> = { SUPABASE_URL: "https://base.test", SUPABASE_SERVICE_ROLE_KEY: "sr", SUPABASE_ANON_KEY: "an", PRIM_CLE: "secret-prim" };
+  Deno.env.get = (nom: string) => env[nom];
   const cache = new Map<string, { valeur: unknown; lu_le: string }>();
   const appels: string[] = [];
   const vrai = globalThis.fetch;
