@@ -408,7 +408,7 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 
 | Liste | 🔨 En cours | 🚀 Mise en prod | 📋 À faire | ✅ Terminé |
 | --- | :-: | :-: | :-: | :-: |
-| [Portail et Nido Core](docs/taches/portail.md) | · | 2 | 11 | 30 |
+| [Portail et Nido Core](docs/taches/portail.md) | · | 1 | 10 | 30 |
 | [dIAy (menuiserie)](docs/taches/diay.md) | · | 1 | 13 | 20 |
 | [Auto dIAg (auto et moto)](docs/taches/auto-diag.md) | · | · | 2 | 11 |
 | [Parley (anglais)](docs/taches/parley.md) | · | · | 4 | 8 |
@@ -424,7 +424,7 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 2 | 8 | 19 |
 | [Nido Remote](docs/taches/remote.md) | · | 2 | 5 | 9 |
 | [Nido Transports](docs/taches/transports.md) | · | · | 4 | 2 |
-| **Total** | **0** | **11** | **92** | **140** |
+| **Total** | **0** | **10** | **91** | **140** |
 
 ### 🔨 En cours
 
@@ -434,9 +434,6 @@ _Rien pour l’instant._
 
 **Portail et Nido Core**
 
-- **Vercel : ne mettre en ligne que les applis modifiées** (demande de Max, 01/01) : chaque fusion comptait 11 mises en
-  ligne sur les 100 par jour. Reste, dans l'ordre : créer les branches `en-ligne/<appli>`, régler la branche de production
-  des 10 projets Vercel, puis fusionner.
 - **Onglet Serveur** (demande de Max, 23/12) : état et commandes de la tour, vue complète pour l'admin, vue simple pour Léa,
   alerte si la tour s'allume sans demande (PR 68, migration `20261223214903_serveur` appliquée). Reste : lancer sur la tour la
   commande affichée par l'onglet, donner l'accès simple à Léa, essayer l'alerte. Mode d'emploi : `docs/serveur.md`.
@@ -482,10 +479,8 @@ _Rien pour l’instant._
 ### 📋 À faire
 
 <details>
-<summary><b>Portail et Nido Core</b> · 11</summary>
+<summary><b>Portail et Nido Core</b> · 10</summary>
 
-- **Vercel : Homy aussi** (accord de Léa nécessaire) : deux réglages dans `apps/homy/vercel.json`, et la branche de production
-  `en-ligne/homy`. En attendant, Homy compte encore une mise en ligne par fusion.
 - **Serveur : allumer à distance** : acheter la prise Shelly Plug M Gen3, la régler dans l'onglet, déployer l'Edge Function
   `serveur-prise` et l'essayer pour de vrai (testée seulement avec une fausse prise).
 - **Serveur : nouvelle base sur la tour** (choix de Max, 23/12) : usage à décider avec lui avant de coder.
@@ -724,7 +719,7 @@ _Rien pour l’instant._
 ## Mise en ligne
 
 Une fusion dans `main` met en ligne les applis qui ont changé, et elles seules : un workflow avance leur branche
-`en-ligne/<appli>`, que leur projet Vercel écoute (Homy suit encore `main`). Les autres branches ne déploient rien.
+`en-ligne/<appli>`, que leur projet Vercel écoute. Les autres branches ne déploient rien.
 Chaque appli web a son projet Vercel, et le portail les sert toutes sous la même adresse ([`vercel.json`](apps/portail/vercel.json)).
 
 | Projet Vercel | Dossier |

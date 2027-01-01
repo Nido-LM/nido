@@ -1,7 +1,7 @@
 name: Mise en ligne des applis modifiées
 
 # Après chaque fusion dans main : avance la branche « en-ligne/<appli> » des applis qui ont changé, et d'elles seules.
-# Vercel n'écoute que ces branches (sauf Homy, qui suit main). Toutes les 4 heures : renvoie ce que Vercel a refusé
+# Vercel n'écoute que ces branches. Toutes les 4 heures : renvoie ce que Vercel a refusé
 # à cause de sa limite de 100 mises en ligne par jour. Détail : scripts/en-ligne.mjs et CONTRIBUTING.md.
 on:
   push:

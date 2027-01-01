@@ -33,7 +33,7 @@ Le [README](README.md) décrit **tout** ce que fait Nido et porte toutes les tâ
 Vercel gratuit = **100 mises en ligne par jour pour tout le compte**. Une mise en ligne annulée compte aussi : les projets
 Vercel n'écoutent donc pas `main` (ça en coûtait 11 par fusion), mais chacun sa branche `en-ligne/<appli>`. Après une fusion,
 le workflow « Mise en ligne des applis modifiées » ([`scripts/en-ligne.mjs`](scripts/en-ligne.mjs)) n'avance que les branches
-des applis qui ont changé. Homy suit encore `main`. **On ne pousse jamais à la main sur une branche `en-ligne/…`.**
+des applis qui ont changé. **On ne pousse jamais à la main sur une branche `en-ligne/…`.**
 
 1. **On développe et on vérifie en local** (`npm run dev`, tests, build : voir « Lancer une appli sur son ordi »).
 2. **On pousse sur sa branche GitHub** autant qu'on veut : ça sauvegarde le travail et lance la CI,
