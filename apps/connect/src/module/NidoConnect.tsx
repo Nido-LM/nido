@@ -4,8 +4,7 @@ import { useServeur } from './serveur'
 import { type Appareil, appliquer, assembler, creerRelais, Erreur, type Groupe, type Liaison, MARQUES, type Marque, type Ordre, ORDRE_MARQUES } from './connect'
 import { Carte } from './Carte'
 import { Comptes } from './Comptes'
-import { Tele } from './Tele'
-import { CLE_BOX, CLE_RETOUR } from './retour'
+import { CLE_RETOUR } from './retour'
 import './connect.css'
 
 const cle = (l: Pick<Liaison, 'proprietaire' | 'marque'>) => `${l.proprietaire}:${l.marque}`
@@ -29,7 +28,6 @@ export function NidoConnect({ client, uid, retour, titre = 'Connect', affichage 
   const [groupes, setGroupes] = useState<Groupe[]>([])
   const [info, setInfo] = useState('')
   const [comptes, setComptes] = useState(false)
-  const [tele, setTele] = useState<{ nom: string; proprietaire: string } | null>(null)
   const [force, setForce] = useState(false)
   /** Accès refusés que le relais est en train d'essayer de rétablir. */
   const [essais, setEssais] = useState<string[]>([])
@@ -99,18 +97,6 @@ export function NidoConnect({ client, uid, retour, titre = 'Connect', affichage 
     )
   }, [recevoir, relais])
 
-  useEffect(() => {
-    const secret = sessionStorage.getItem(CLE_BOX)
-    if (!secret) return
-    sessionStorage.removeItem(CLE_BOX)
-    // Un lien reçu ne doit pas pouvoir brancher la télécommande sur la box de quelqu'un d'autre sans qu'on le voie.
-    if (!confirm('Relier la box TV affichée à l’écran ?')) return
-    relais.relierBox(secret).then(
-      (r) => { recevoir('box', { ...r, etat: 'ok' }); setTele({ nom: r.appareils[0].nom, proprietaire: uid }) },
-      (e) => setInfo(message(e)),
-    )
-  }, [recevoir, relais, uid])
-
   const ordonner = async (l: Liaison, a: Appareil, ordre: Ordre): Promise<boolean> => {
     const m = cle(l)
     const avec = (f: (x: Appareil) => Appareil) =>
@@ -142,7 +128,6 @@ export function NidoConnect({ client, uid, retour, titre = 'Connect', affichage 
   const appareils = assembler(vues, uid)
   const actifs = appareils.filter(({ a }) => a.allume || a.cycle === 'en_cours').length
   const reliees = vues.some((l) => l.etat === 'ok' || (l.etat === 'a_refaire' && l.proprietaire === uid))
-  const maBox = tele ? appareils.find(({ l, a }) => a.marque === 'box' && l.proprietaire === tele.proprietaire) : undefined
   const prenom = (id: string) => groupes.flatMap((g) => g.membres).find((m) => m.id === id)?.nom ?? 'La personne qui partage'
   const comptesProps = { relais, retour, uid, recevoir, groupes, relireGroupes: lireGroupes, liaisons: miennes }
 
@@ -177,11 +162,9 @@ export function NidoConnect({ client, uid, retour, titre = 'Connect', affichage 
           <Comptes {...comptesProps} />
         </>
       ) : appareils.length ? (
-        <div className="nc-cartes">{appareils.map(({ l, a }) => <Carte key={`${a.marque}:${a.id}`} a={a} ordonner={(o) => ordonner(l, a, o)} ouvrir={() => setTele({ nom: a.nom, proprietaire: l.proprietaire })} />)}</div>
+        <div className="nc-cartes">{appareils.map(({ l, a }) => <Carte key={`${a.marque}:${a.id}`} a={a} ordonner={(o) => ordonner(l, a, o)} />)}</div>
       ) : <p className="nc-discret">Aucun appareil trouvé sur tes comptes.</p>}
 
-      {tele && <Tele {...tele} client={client} relais={relais} sources={maBox?.a.sources ?? []} fermer={() => setTele(null)}
-        garder={async (s) => !!maBox && ordonner(maBox.l, maBox.a, { quoi: 'sources', sources: s })} />}
       {comptes && <Comptes feuille {...comptesProps} fermer={() => setComptes(false)} retirer={(m) => setVues((v) => v?.filter((x) => x.marque !== m || x.proprietaire !== uid) ?? v)} />}
     </div>
   )

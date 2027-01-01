@@ -1,6 +1,6 @@
 /** Parler à la box TV : messages chiffrés par Supabase Realtime, compris seulement par l'appli Nido Box (Chiffre.java). */
 import type { RealtimeChannel, SupabaseClient } from '@supabase/supabase-js'
-import { Erreur, type Seance } from './connect'
+import { Erreur, type Seance } from './relais'
 
 export type Message =
   | { q: 'salut' }
