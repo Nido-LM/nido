@@ -8,7 +8,7 @@ _(rien)_
 
 ## Mise en prod
 
-- **Pad de la télécommande** : les bords font les flèches, le milieu valide, un balayage déplace. La page derrière reste figée.
+- **Télé Samsung** : un onglet « Télé » dans la télécommande, par l’appli de la box. Et un bouton pour mettre la box à jour à distance.
 
 ## À faire
 
@@ -31,3 +31,4 @@ _(rien)_
 - **Cercle de couleurs des lampes** : un bouton « Couleur » ouvre la roue, et la lampe suit le doigt en direct.
 - **Style iPhone** : Connect prend l’air de l’accueil quand le mode iPhone est coché dans les Réglages de Nido.
 - **Télécommande plus simple** : l’essentiel à l’ouverture, le reste derrière « Plus d’options » ; ce qu’on tape s’écrit en direct sur la télé.
+- **Pad de la télécommande** : les bords font les flèches, le milieu valide, un balayage déplace. La page derrière reste figée.

@@ -10,7 +10,7 @@ import java.security.spec.X509EncodedKeySpec;
 import java.util.Base64;
 
 /** Ce que la box garde, dans le dossier privé de l'appli. */
-final class Reglages {
+final class Reglages implements Tele.Memoire {
   private final SharedPreferences p;
 
   Reglages(Context c) {
@@ -26,6 +26,9 @@ final class Reglages {
     p.edit().putString("secret", s).putBoolean("relie", false).commit();
     return s;
   }
+
+  @Override public String lire(String nom) { return p.getString(nom, null); }
+  @Override public void garder(String nom, String v) { p.edit().putString(nom, v).apply(); }
 
   boolean relie() { return p.getBoolean("relie", false); }
   void relie(boolean v) { if (v != relie()) p.edit().putBoolean("relie", v).apply(); }

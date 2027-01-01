@@ -22,7 +22,7 @@ import java.util.Base64;
  * contre une seconde environ pour la commande « input » lancée à chaque fois. Il survit à un plantage de l'appli, qui le
  * retrouve sans repasser par le débogage. Il n'écoute que la box elle-même, et seulement qui connaît le jeton de l'appli.
  *
- * Une ligne par ordre : « t 23 » touche · « c 100 200 » clic · « l 100 200 » clic long · « d 100 200 -1 » défiler · « e base64 » écrire · « fin » s'arrêter.
+ * Une ligne par ordre : « t 23 » touche · « c 100 200 » clic · « l 100 200 » clic long · « d 100 200 -1 » défiler · « e base64 » écrire · « i fichier » installer · « fin » s'arrêter.
  */
 public final class Injecteur {
   static final int PORT = 47625;
@@ -64,6 +64,7 @@ public final class Injecteur {
             String t = new String(Base64.getDecoder().decode(m[1]), StandardCharsets.UTF_8);
             if (!ecrire(t)) sortie.println("coller " + m[1]);
             break;
+          case "i": installer(new java.io.File(l.trim().substring(2))); break;
           case "fin": System.exit(0);
           default:
         }
@@ -71,6 +72,17 @@ public final class Injecteur {
         sortie.println("erreur " + e);
       }
     }
+  }
+
+  /** Installe par-dessus l'appli. Le fichier passe par l'entrée : le système n'a pas le droit de le lire lui-même. */
+  private static void installer(java.io.File f) throws Exception {
+    Process p = new ProcessBuilder("pm", "install", "-r", "-S", String.valueOf(f.length())).redirectErrorStream(true).redirectInput(f).start();
+    String r = new BufferedReader(new InputStreamReader(p.getInputStream(), StandardCharsets.UTF_8)).readLine();
+    f.delete();
+    sortie.println("installer " + r);
+    // Android prévient l'appli remplacée, mais derrière tous ses autres messages : on la relance par la file prioritaire.
+    new ProcessBuilder("am", "broadcast", "-f", "0x10000000", "-n", "fr.nido.box/.Demarrage").redirectErrorStream(true)
+        .redirectOutput(new java.io.File("/dev/null")).start();
   }
 
   private static void envoyer(InputEvent e) throws Exception {

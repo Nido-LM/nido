@@ -1,12 +1,17 @@
 import { useEffect, useRef, useState, type KeyboardEvent as Clavier, type PointerEvent as Pointeur, type ReactNode } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { type EtatBox, type Message, ouvrirBox, TOUCHES as T, chiffre, ecart } from './box'
+import { type EtatBox, type EtatTele, type Fiche, type Message, ouvrirBox, pourLaTele, TOUCHES as T, chiffre, ecart, VERSION_BOX } from './box'
 import { type Cote, coteAu, sensDe } from './pad'
 import type { Relais } from './connect'
 
 type Envoyer = (m: Message) => void
 const ETATS: Record<EtatBox, string> = {
   attente: 'Connexion…', absente: 'La box ne répond pas', touches: 'Ouvre Nido Box sur la télé', prete: 'Connectée',
+}
+
+const ETATS_TELE: Record<EtatTele, string> = {
+  AUCUNE: 'Pas encore reliée', CHERCHE: 'Recherche de la télé…', INTROUVABLE: 'Télé introuvable', ACCORD: 'En attente de ton accord',
+  REFUSEE: 'Accord à donner', ALLUMEE: 'Allumée', ETEINTE: 'Éteinte',
 }
 
 /** Ces touches ne changent pas de champ sur la télé : on peut continuer à écrire. */
@@ -55,7 +60,8 @@ export function Tele({ nom, client, relais, proprietaire, fermer }: { nom: strin
   const lien = useRef<ReturnType<typeof ouvrirBox>>(undefined)
   const [etat, setEtat] = useState<EtatBox>('attente')
   const [souci, setSouci] = useState('')
-  const [mode, setMode] = useState<'touches' | 'souris'>('touches')
+  const [mode, setMode] = useState<'touches' | 'souris' | 'tele'>('touches')
+  const [fiche, setFiche] = useState<Fiche>()
   const dehors = useRef(false)
   useEffect(() => {
     const b = boite.current!
@@ -73,14 +79,23 @@ export function Tele({ nom, client, relais, proprietaire, fermer }: { nom: strin
     return () => { page.style.cssText = avant; b.removeEventListener('touchmove', retenir) }
   }, [])
   useEffect(() => {
-    const l = ouvrirBox(client, () => relais.seance(proprietaire), (e, s) => { setEtat(e); setSouci(s ?? '') })
+    const l = ouvrirBox(client, () => relais.seance(proprietaire), (e, s, f) => { setEtat(e); setSouci(s ?? ''); if (f) setFiche(f) })
     lien.current = l
     return () => l.fermer()
   }, [client, relais, proprietaire])
   const [options, setOptions] = useState(false)
   const direct: Envoyer = (m) => lien.current?.envoyer(m)
   const ecriture = useEcriture(direct, etat === 'prete')
+  const tele = mode === 'tele'
+  // La télé ne passe pas par les touches d'Android : il suffit que la box réponde.
+  const teleReliee = fiche?.tele === 'ALLUMEE' || fiche?.tele === 'ETEINTE'
+  const jointe = etat === 'prete' || etat === 'touches'
   const envoyer: Envoyer = (m) => {
+    if (tele) {
+      const t = pourLaTele(m)
+      if (t) direct(t)
+      return
+    }
     if (m.q === 'clic' || (m.q === 'touche' && !SANS_BOUGER.includes(m.v))) ecriture.finir()
     direct(m)
   }
@@ -92,14 +107,19 @@ export function Tele({ nom, client, relais, proprietaire, fermer }: { nom: strin
       <div className="nc-feuille-corps">
         <div className="nc-titre">
           <Touche code={T.marche} nom="Allumer ou éteindre" envoyer={envoyer} classe="nc-rond nc-veille">⏻</Touche>
-          <div className="nc-mots"><h2>{nom}</h2><p className="nc-discret" role="status"><i className="nc-voyant" data-etat={etat} />{souci || ETATS[etat]}</p></div>
+          <div className="nc-mots"><h2>{tele ? 'Télé' : nom}</h2><p className="nc-discret" role="status">{tele && jointe
+            ? <><i className="nc-voyant" data-etat={fiche?.tele === 'ALLUMEE' ? 'prete' : undefined} />{ETATS_TELE[fiche?.tele ?? 'AUCUNE']}</>
+            : <><i className="nc-voyant" data-etat={etat} />{souci || ETATS[etat]}</>}</p></div>
           <button className="nc-rond" aria-label="Fermer" onClick={() => boite.current?.close()}>✕</button>
         </div>
         <div className="nc-modes" role="radiogroup" aria-label="Mode">
-          <button role="radio" aria-checked={mode === 'touches'} onClick={() => setMode('touches')}>Télécommande</button>
+          <button role="radio" aria-checked={mode === 'touches'} onClick={() => setMode('touches')}>Box</button>
           <button role="radio" aria-checked={mode === 'souris'} onClick={() => setMode('souris')}>Souris</button>
+          <button role="radio" aria-checked={tele} onClick={() => { ecriture.finir(); setMode('tele') }}>Télé</button>
         </div>
-        {mode === 'touches' ? <Pad envoyer={envoyer} /> : <Souris envoyer={envoyer} />}
+        {fiche && fiche.version >= 2 && fiche.version < VERSION_BOX && <MiseAJour envoyer={direct} />}
+        {tele && !teleReliee ? <RelierTele fiche={fiche} jointe={jointe} envoyer={direct} /> : <>
+        {mode === 'souris' ? <Souris envoyer={envoyer} /> : <Pad envoyer={envoyer} />}
         <div className="nc-quatre">
           <Touche code={T.retour} nom="Retour" envoyer={envoyer}>Retour</Touche>
           <Touche code={T.accueil} nom="Accueil" envoyer={envoyer}>Accueil</Touche>
@@ -109,13 +129,14 @@ export function Tele({ nom, client, relais, proprietaire, fermer }: { nom: strin
         <label className="nc-plus">Plus d’options
           <button className="nc-marche" role="switch" aria-checked={options} onClick={() => setOptions(!options)}><i /></button>
         </label>
-        {options && <Options envoyer={envoyer} />}
-        <form className="nc-ecrire" onSubmit={(e) => { e.preventDefault(); envoyer({ q: 'touche', v: T.ok }) }}>
+        {options && <Options envoyer={envoyer} tele={tele} />}
+        {tele ? <i className="nc-pied" /> : <form className="nc-ecrire" onSubmit={(e) => { e.preventDefault(); envoyer({ q: 'touche', v: T.ok }) }}>
           <input value={ecriture.texte} maxLength={500} placeholder="Écrire sur la télé" aria-label="Écrire sur la télé" autoCapitalize="none" autoCorrect="off" autoComplete="off" spellCheck={false} enterKeyHint="go"
             onChange={(e) => ecriture.changer(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Backspace' && !ecriture.texte) direct({ q: 'touche', v: T.effacer }) }} />
           <button className="nc-touche" aria-label="Valider">⏎</button>
-        </form>
+        </form>}
+        </>}
       </div>
     </dialog>
   )
@@ -204,14 +225,50 @@ function Pad({ envoyer }: { envoyer: Envoyer }) {
   )
 }
 
+/** Nido Box sait se remplacer toute seule : Android vérifie que le fichier vient bien de nous. */
+function MiseAJour({ envoyer }: { envoyer: Envoyer }) {
+  const [partie, setPartie] = useState(false)
+  return (
+    <button className="nc-doux" disabled={partie} onClick={() => { envoyer({ q: 'majour' }); setPartie(true) }}>
+      {partie ? 'Mise à jour de la box en cours…' : 'Mettre à jour la box'}
+    </button>
+  )
+}
+
+/** La première fois : trouver la télé, puis lui faire accepter Nido. */
+function RelierTele({ fiche, jointe, envoyer }: { fiche?: Fiche; jointe: boolean; envoyer: Envoyer }) {
+  if (!fiche || !jointe) return <p className="nc-relier nc-discret">La box doit être allumée : c’est elle qui parle à la télé.</p>
+  if (fiche.version < 2) {
+    return (
+      <div className="nc-relier">
+        <p>Il faut d’abord mettre à jour Nido Box. Sur la Formuler, ouvre le navigateur à cette adresse, puis installe :</p>
+        <b>diay-ten.vercel.app/box</b>
+        <p className="nc-discret">C’est la dernière fois à la main : ensuite, un bouton suffira ici.</p>
+      </div>
+    )
+  }
+  const e = fiche.tele ?? 'AUCUNE'
+  if (e === 'CHERCHE') return <p className="nc-relier">Je cherche la télé sur ton Wi-Fi…</p>
+  if (e === 'ACCORD') return <div className="nc-relier"><p>Sur la télé, choisis <b>Autoriser</b> avec sa télécommande.</p><p className="nc-discret">La question reste affichée quelques secondes.</p></div>
+  return (
+    <div className="nc-relier">
+      <p>{e === 'INTROUVABLE' ? 'Aucune télé Samsung trouvée. Vérifie qu’elle est allumée et sur le même Wi-Fi que la box.'
+        : e === 'REFUSEE' ? 'La télé n’a pas donné son accord. Réessaie, et choisis « Autoriser » sur son écran.'
+          : 'Allume ta télé Samsung et garde sa télécommande à portée de main.'}</p>
+      <button className="nc-principal" onClick={() => envoyer({ q: 'tele', v: 'relier' })}>{e === 'AUCUNE' ? 'Relier la télé' : 'Réessayer'}</button>
+      {e === 'REFUSEE' && <p className="nc-discret">Si rien ne s’affiche : sur la télé, Paramètres, Connexion, Gestionnaire de connexion des périphériques, et autorise « Nido ».</p>}
+    </div>
+  )
+}
+
 /** Les touches moins courantes. */
-function Options({ envoyer }: { envoyer: Envoyer }) {
+function Options({ envoyer, tele }: { envoyer: Envoyer; tele: boolean }) {
   const t = (code: number, nom: string, signe: ReactNode, repete = false) =>
     <Touche key={code} code={code} nom={nom} envoyer={envoyer} repete={repete}>{signe}</Touche>
   return (
     <div className="nc-trio">
-      {t(T.menu, 'Menu', '☰ Menu')}{t(T.guide, 'Guide des programmes', 'Guide')}{t(T.muet, 'Couper le son', '🔇')}
-      {t(T.reculer, 'Reculer', '⏪︎')}{t(T.lecture, 'Lecture ou pause', '⏯︎')}{t(T.avancer, 'Avancer', '⏩︎')}
+      {t(T.menu, 'Menu', '☰ Menu')}{tele ? t(T.source, 'Source', 'Source') : t(T.guide, 'Guide des programmes', 'Guide')}{t(T.muet, 'Couper le son', '🔇')}
+      {!tele && <>{t(T.reculer, 'Reculer', '⏪︎')}{t(T.lecture, 'Lecture ou pause', '⏯︎')}{t(T.avancer, 'Avancer', '⏩︎')}</>}
       {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => t(chiffre(n), String(n), n))}
       {t(T.chaineMoins, 'Chaîne précédente', 'CH −', true)}{t(chiffre(0), '0', '0')}{t(T.chainePlus, 'Chaîne suivante', 'CH +', true)}
     </div>

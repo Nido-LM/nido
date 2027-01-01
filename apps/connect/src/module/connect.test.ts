@@ -1,7 +1,7 @@
 // @ts-expect-error : les types de Node ne sont pas installés, seul le test s'en sert.
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { chiffrer, dechiffrer, ecart, ouvrirCle } from './box'
+import { chiffre, chiffrer, dechiffrer, ecart, ouvrirCle, pourLaTele, TOUCHES, VERSION_BOX } from './box'
 import { coteAu, sensDe } from './pad'
 import { direct, placeDe, teinteAu } from './direct'
 import { appliquer, assembler, duree, motsMachine } from './connect'
@@ -103,4 +103,17 @@ it('le pad : les bords font leur flèche, le milieu valide, le balayage donne so
   expect([coteAu(0.5, 0.5), coteAu(0.17, 0.25), coteAu(0.83, 0.75)]).toEqual(['ok', 'ok', 'ok'])
   expect([coteAu(0.08, 0.02), coteAu(0.01, 0.12)]).toEqual(['haut', 'gauche'])
   expect([sensDe(5, -30), sensDe(-40, 10), sensDe(8, 8)]).toEqual(['haut', 'gauche', null])
+})
+
+it('les touches de la télé sont celles que Nido Box accepte, et les versions vont ensemble', () => {
+  expect(pourLaTele({ q: 'touche', v: TOUCHES.haut })).toEqual({ q: 'tele', v: 'KEY_UP' })
+  expect(pourLaTele({ q: 'touche', v: chiffre(0) })).toEqual({ q: 'tele', v: 'KEY_0' })
+  expect([pourLaTele({ q: 'touche', v: TOUCHES.lecture }), pourLaTele({ q: 'clic' })]).toEqual([null, null])
+  const java = readFileSync('box/src/fr/nido/box/Tele.java', 'utf8')
+  for (const v of Object.values(TOUCHES)) {
+    const t = pourLaTele({ q: 'touche', v })
+    if (t?.q === 'tele') expect(java).toContain(`"${t.v}"`)
+  }
+  expect(readFileSync('box/src/fr/nido/box/Veilleur.java', 'utf8')).toContain(`VERSION = ${VERSION_BOX};`)
+  expect(readFileSync('box/AndroidManifest.xml', 'utf8')).toContain(`versionCode="${VERSION_BOX}"`)
 })

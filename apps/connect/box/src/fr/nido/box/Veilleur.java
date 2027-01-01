@@ -33,7 +33,8 @@ public final class Veilleur extends Service {
   static final String HOTE = "xekskwmyyafnjuumunqc.supabase.co";
   /** Clé publique, la même que dans le site : elle n'ouvre rien sans le secret de la box. */
   static final String CLE = "sb_publishable_lQ8LRXqUnlJ9HbBnIBHbtw_36nQ3XPq";
-  static final int VERSION = 1;
+  static final int VERSION = 2;
+  private static final String MISE_A_JOUR = "https://diay-ten.vercel.app/connect/nido-box.apk";
   private static final long REVEIL = 10 * 60_000;
 
   enum Touches { ABSENT, A_AUTORISER, QUESTION, PRET }
@@ -49,6 +50,7 @@ public final class Veilleur extends Service {
 
   private Reglages reglages;
   private Curseur curseur;
+  private Tele tele;
   private volatile Chiffre chiffre;
   private volatile Canal canal;
   private volatile PrintStream injecteur;
@@ -96,6 +98,7 @@ public final class Veilleur extends Service {
     reglages = new Reglages(this);
     curseur = new Curseur(this);
     chiffre = new Chiffre(reglages.secret());
+    tele = new Tele(reglages, this::prevenir);
     tourner("reseau", this::reseau, 30_000);
     tourner("touches", this::clavier, 15_000);
   }
@@ -170,6 +173,13 @@ public final class Veilleur extends Service {
     switch (o.getString("q")) {
       case "salut":
         repondre(c, k, seance, o.getLong("n"));
+        tele.regarder();
+        break;
+      case "tele":
+        tele.ordre(o.getString("v"));
+        break;
+      case "majour":
+        new Thread(this::mettreAJour, "majour").start();
         break;
       case "touche":
         int code = o.getInt("v");
@@ -195,12 +205,33 @@ public final class Veilleur extends Service {
 
   private void repondre(Chiffre c, Canal k, String seance, long n) throws Exception {
     k.diffuser("r", new JSONObject().put("s", seance).put("d", c.fermer(seance, new JSONObject().put("n", n)
-        .put("touches", touches.name()).put("version", VERSION).put("nom", Build.MODEL).toString())));
+        .put("touches", touches.name()).put("version", VERSION).put("nom", Build.MODEL).put("tele", tele.dire()).toString())));
   }
 
   private void injecter(String l) throws Exception {
     PrintStream f = injecteur;
     if (f != null) f.println(l);
+  }
+
+  /**
+   * Sur demande depuis la télécommande : prend la dernière version sur le site de Nido et la donne à l'injecteur.
+   * Android refuse tout fichier qui n'est pas signé avec la même clé que cette appli.
+   */
+  private synchronized void mettreAJour() {
+    java.io.File f = new java.io.File(getExternalFilesDir(null), "nido-box.apk");
+    try {
+      java.net.HttpURLConnection h = (java.net.HttpURLConnection) new java.net.URL(MISE_A_JOUR).openConnection();
+      h.setConnectTimeout(15_000);
+      h.setReadTimeout(30_000);
+      try (java.io.InputStream e = h.getInputStream(); java.io.FileOutputStream s = new java.io.FileOutputStream(f)) {
+        byte[] b = new byte[16384];
+        long total = 0;
+        for (int n; (n = e.read(b)) > 0; s.write(b, 0, n)) if ((total += n) > 20_000_000) throw new IOException("trop gros");
+      }
+      injecter("i " + f.getPath());
+    } catch (Exception e) {
+      Log.i("nido", "mise à jour : " + e);
+    }
   }
 
   /* ---------- Débogage de la box ---------- */

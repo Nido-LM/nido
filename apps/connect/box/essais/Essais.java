@@ -5,7 +5,7 @@ import java.security.KeyPairGenerator;
 import java.security.interfaces.RSAPublicKey;
 import org.json.JSONObject;
 
-/** Essais sur ordinateur des parties qui ne dépendent pas d'Android. « qr <texte> » · « cle » · « chiffre <secret> » */
+/** Essais sur ordinateur des parties qui ne dépendent pas d'Android. « qr <texte> » · « cle » · « chiffre <secret> » · « tele <adresse> » */
 public final class Essais {
   public static void main(String[] a) throws Exception {
     if (a[0].equals("qr")) {
@@ -38,6 +38,12 @@ public final class Essais {
       refuse(() -> c.ouvrir("abd" + s.substring(3), d, t));
       if (!c.neuf(s, 5, t) || c.neuf(s, 5, t) || c.neuf(s, 4, t) || !c.neuf(s, 6, t)) throw new AssertionError("numéros");
       System.out.println(c.canal());
+    } else if (a[0].equals("tele")) {
+      // « tele <adresse> » : une télé (vraie ou fausse) à cette adresse ; les ordres arrivent par l'entrée, un par ligne.
+      Tele[] t = new Tele[1];
+      t[0] = tele(a[1], () -> { try { System.out.println("etat " + t[0].dire()); } catch (Exception e) { throw new RuntimeException(e); } });
+      java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(System.in));
+      for (String l; (l = r.readLine()) != null; ) if (l.equals("regarder")) t[0].regarder(); else t[0].ordre(l);
     } else if (a[0].equals("canal")) {
       // Aller-retour par le vrai Supabase, en passant par le proxy local s'il y en a un.
       java.net.URI p = new java.net.URI(System.getenv("HTTPS_PROXY"));
@@ -49,17 +55,41 @@ public final class Essais {
       if (!r.toString().contains(" 200")) throw new Exception(r.toString());
       Chiffre c = new Chiffre(a[3]);
       Canal k = new Canal(s, a[1], a[2], c.canal());
+      // « canal … <version> <adresse> » : joue aussi la télé, avec la vraie classe.
+      String[] derniere = new String[1];
+      Tele[] tt = new Tele[1];
+      Runnable dire = () -> {
+        try {
+          k.diffuser("r", new JSONObject().put("s", derniere[0]).put("d", c.fermer(derniere[0], new JSONObject().put("n", 1).put("touches", "PRET")
+              .put("version", a.length > 4 ? Integer.parseInt(a[4]) : 1).put("tele", tt[0].dire()).toString())));
+        } catch (Exception e) { System.out.println("raté " + e); }
+      };
+      Tele t = tt[0] = tele(a.length > 5 ? a[5] : "127.0.0.9", dire);
       k.ecouter(new Canal.Oreille() {
         public void joint() { System.out.println("joint"); }
         public void recu(JSONObject m) {
           try {
             String seance = m.getString("s");
-            System.out.println("ordre " + c.ouvrir(seance, m.getString("d"), System.currentTimeMillis()));
-            k.diffuser("r", new JSONObject().put("s", seance).put("d", c.fermer(seance, "{\"n\":1,\"touches\":\"PRET\"}")));
+            JSONObject o = new JSONObject(c.ouvrir(seance, m.getString("d"), System.currentTimeMillis()));
+            System.out.println("ordre " + o);
+            if (o.getString("q").equals("tele")) t.ordre(o.getString("v"));
+            if (!o.getString("q").equals("salut")) return;
+            derniere[0] = seance;
+            dire.run();
+            t.regarder();
           } catch (Exception e) { System.out.println("refus " + e); }
         }
       });
     }
+  }
+  private static Tele tele(String adresse, Runnable prevenir) {
+    java.util.Map<String, String> m = new java.util.concurrent.ConcurrentHashMap<>();
+    return new Tele(new Tele.Memoire() {
+      public String lire(String n) { return m.get(n); }
+      public void garder(String n, String v) { if (v == null) m.remove(n); else m.put(n, v); }
+    }, prevenir) {
+      @Override java.util.List<String> adresses() { return java.util.Arrays.asList("127.0.0.9", adresse); }
+    };
   }
   private interface Acte { Object faire() throws Exception; }
   private static void refuse(Acte a) {
