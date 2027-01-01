@@ -8,7 +8,9 @@ _(rien)_
 
 ## Mise en prod
 
-_(rien)_
+- **Comptes, soldes et dépenses classées, prêts pour Homy** (demande de Max, 01/01) : catégories corrigeables, soldes, partage chiffré
+  choisi compte par compte, retrait complet, fonction de lecture avec Face ID et guide pour Léa. Avant la fusion : migration
+  `20270101230000_banque_partages`, puis fonction `banque-relais`. Après : renouveler l’autorisation des banques pour les soldes.
 
 ## À faire
 
@@ -16,9 +18,8 @@ _(rien)_
 - **Essai avec de vrais fichiers** Caisse d’Épargne et LCL : les formats ont été reconstitués d’après des descriptions publiques.
 - **Essai sur iPhone** : Face ID, l’appli posée sur l’écran d’accueil, puis le retour depuis l’appli de la banque.
 - **Connexion directe du compte joint** : vérifier d’abord que sa banque est proposée par Enable Banking et que les conditions l’autorisent.
-- **Intégration dans Homy**, seulement avec l’accord de Léa sur un périmètre précis. Marche à suivre dans le README de l’appli.
-- **Bouton « Envoyer à Homy »**, côté Banque seulement (idée de Max, 23/12) : la personne choisit ce qui part, et l’appli prévient
-  que ces données ne seront plus chiffrées. La réception dans Homy dépend de l’accord de Léa.
+- **Branchement dans Homy** : par Léa, quand elle veut, avec [le guide](../banque/homy.md). Chacun décide pour ses comptes.
+- **Essai de Face ID dans Homy** sur un vrai iPad en version 17 et sur un PC Windows, une fois le branchement fait.
 
 ## Terminé
 

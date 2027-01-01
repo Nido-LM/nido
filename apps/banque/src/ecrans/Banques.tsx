@@ -87,6 +87,8 @@ function UneBanque({ lien, session, donnees, relais, onVoir }: { lien: Lien; ses
   )
   const reste = joursRestants(lien)
   const active = lien.session !== undefined && (reste ?? 0) >= 0
+  // Les autorisations données avant l'arrivée des soldes ne les couvrent pas.
+  const sansSolde = active && aSuivre(donnees, lien).some((c) => c.dernier && !donnees.comptes.find((x) => x.id === c.compte)?.solde)
   const renouveler = () => void action.lancer(async () => partir(await demander(session, relais, { nom: lien.banque, duree: lien.duree })))
   return (
     <article className="bq-banque">
@@ -105,7 +107,8 @@ function UneBanque({ lien, session, donnees, relais, onVoir }: { lien: Lien; ses
         )}
       {ennuis.map((e) => <Erreur key={e} texte={e} />)}
       {action.erreur && <Erreur texte={action.erreur} />}
-      {(!active || (reste ?? 99) <= 14) && (
+      {sansSolde && <p className="bq-note">Le solde n’est pas encore connu. Renouvelle l’autorisation pour que ta banque le donne, si elle le permet.</p>}
+      {(!active || sansSolde || (reste ?? 99) <= 14) && (
         <button type="button" className="bq-bouton" disabled={action.occupe} onClick={renouveler}>
           {active ? 'Renouveler l’autorisation' : lien.comptes.length ? 'Reconnecter' : 'Reprendre la connexion'}
         </button>
