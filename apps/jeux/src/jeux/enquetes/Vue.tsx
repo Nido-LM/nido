@@ -78,7 +78,7 @@ export function VueEnquete({ depart, sauver, quitter, fini, suivante, reglages, 
   const toucher = (c: number) => {
     setIndice(null)
     const la = p.poses.indexOf(c)
-    if (la >= 0 && la !== qui) { setQui(la); jouer('clic'); return }
+    if (la >= 0 && la !== qui) { setQui(la); jouer('clic'); montrer(document.getElementById(`hc-${la}`)); return }
     if (qui === null) { if (geo(e.plan).libres.includes(c)) dire('Choisis d’abord un suspect, plus bas.'); return }
     if (outil === 'placer') { if (changer((x) => placer(x, qui, c))) jouer(la === qui ? 'clic' : 'poser') }
     else if (changer((x) => noter(x, qui, c))) jouer('clic')
@@ -111,7 +111,6 @@ export function VueEnquete({ depart, sauver, quitter, fini, suivante, reglages, 
     setIndice({ a, pas: 0 })
     setQui(a.q)
     setOutil('placer')
-    document.getElementById(`hc-${a.q}`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
     jouer('mot')
   }
   const juger = (q: number) => {
@@ -122,6 +121,11 @@ export function VueEnquete({ depart, sauver, quitter, fini, suivante, reglages, 
     jouer(r.v.t === 'gagne' ? 'gagne' : 'faux')
     if (r.v.t === 'gagne') fini(r.p)
   }
+
+  // Le texte à lire vient sous les yeux : le coup de pouce, le verdict, ou la fiche de la personne touchée sur le plan.
+  const message = useRef<HTMLDivElement>(null)
+  const montrer = (x: Element | null | undefined) => x?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+  useEffect(() => { if (indice || (verdict && verdict.t !== 'gagne')) montrer(message.current) }, [indice, verdict])
 
   const fermes = fermees(p), rouges = new Set(chocs(p))
   const faux = verdict?.t === 'indices' ? new Set(verdict.faux.map((i) => i.q)) : null
@@ -170,6 +174,7 @@ export function VueEnquete({ depart, sauver, quitter, fini, suivante, reglages, 
         </section>
 
         <section className="hc-droite" aria-label="Suspects et indices">
+          <div ref={message} className="hc-message">
           {indice && (
             <div className="hc-aide" role="status">
               <button className="hc-fermer" aria-label="Fermer" onClick={() => setIndice(null)}>×</button>
@@ -191,8 +196,9 @@ export function VueEnquete({ depart, sauver, quitter, fini, suivante, reglages, 
                   : verdict.faux.length === 1 ? 'Ça ne colle pas : un indice est contredit. Il est marqué en rouge.' : `Ça ne colle pas : ${verdict.faux.length} indices sont contredits. Ils sont marqués en rouge.`}</p>
             </div>
           )}
+          </div>
           <p className="hc-accroche">{p.recit.accroche}</p>
-          <ul className="hc-gens">
+          <ul className={`hc-gens${pret ? ' tous' : ''}`}>
             {e.gens.map((g, q) => {
               const l = indicesDe(e, q)
               return (

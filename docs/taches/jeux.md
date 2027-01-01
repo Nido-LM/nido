@@ -8,10 +8,9 @@ _(rien)_
 
 ## Mise en prod
 
-- **Huis clos, vraies règles et plus joli** (demande de Max le 31/12) : indices alignés sur son cahier (« avec », diagonale à toute
-  distance, directions doubles comme « au sud-est », « devant une porte », « la seule personne à côté d'une table »), portes entre les
-  zones, lits de deux cases, dix objets dont trois occupables. Dessins refaits, fiches façon photo, règles avec exemple pas à pas et
-  glossaire illustré. Trente nouveaux dossiers ; les enquêtes commencées avec les anciennes règles ne sont pas reprises. Aucune migration.
+- **Huis clos, niveaux progressifs** (retour de Max le 01/01) : la difficulté vient des indices. En débutant, chacun donne sa zone, sa
+  ligne ou sa colonne ; les liens entre suspects arrivent peu à peu, et les indices vagues seulement à partir de « Difficile ». Fiches grisées
+  une fois la personne placée, défilement jusqu'au coup de pouce. 25 dossiers refaits, les 5 « Expert » gardés. Aucune migration.
 
 - **Ambrelune, jeu de rôle tactique original** (PR 103, demande de Max le 31/12) : zone de départ de 16 cartes en 3D au style
   dessin animé, quatre classes, quêtes avec boussole, butin, métiers, donjon de quatre salles, seul ou à deux, épouvantail
@@ -32,6 +31,10 @@ _(rien)_
 
 ## Terminé
 
+- **Huis clos, vraies règles et plus joli** (en ligne le 31/12, PR 106) : indices alignés sur son cahier (« avec », diagonale à toute
+  distance, directions doubles comme « au sud-est », « devant une porte », « la seule personne à côté d'une table »), portes entre les
+  zones, lits de deux cases, dix objets dont trois occupables. Dessins refaits, fiches façon photo, règles avec exemple pas à pas et
+  glossaire illustré. Trente nouveaux dossiers ; les enquêtes commencées avec les anciennes règles ne sont pas reprises. Aucune migration.
 - **Huis clos, des enquêtes sur un plan** (en ligne le 31/12, PR 105) : une personne par ligne et par colonne, un indice par suspect,
   30 dossiers, une enquête du jour, des enquêtes neuves à volonté sur cinq niveaux, histoire écrite par l'IA si une clé existe.
 - **Tarot, trois règles de Max** (en ligne le 29/12, PR 87) : avec le 21 et la main, on chasse le Petit ; en défense, on n'ouvre pas une couleur par

@@ -396,8 +396,8 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Nido Connect](docs/taches/connect.md) | · | 1 | 6 | 7 |
 | [Nido Drive (les fichiers sur la tour)](docs/taches/drive.md) | · | 1 | 6 | · |
 | [Nido IA (discuter avec des agents qui se relaient)](docs/taches/ia.md) | · | 3 | 5 | · |
-| [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 2 | 8 | 18 |
-| **Total** | **0** | **9** | **85** | **127** |
+| [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 2 | 8 | 19 |
+| **Total** | **0** | **9** | **85** | **128** |
 
 ### 🔨 En cours
 
@@ -439,10 +439,9 @@ _Rien pour l’instant._
 
 **Nido Jeux (jeux à deux)**
 
-- **Huis clos, vraies règles et plus joli** (demande de Max le 31/12) : indices alignés sur son cahier (« avec », diagonale à toute
-  distance, directions doubles comme « au sud-est », « devant une porte », « la seule personne à côté d'une table »), portes entre les
-  zones, lits de deux cases, dix objets dont trois occupables. Dessins refaits, fiches façon photo, règles avec exemple pas à pas et
-  glossaire illustré. Trente nouveaux dossiers ; les enquêtes commencées avec les anciennes règles ne sont pas reprises. Aucune migration.
+- **Huis clos, niveaux progressifs** (retour de Max le 01/01) : la difficulté vient des indices. En débutant, chacun donne sa zone, sa
+  ligne ou sa colonne ; les liens entre suspects arrivent peu à peu, et les indices vagues seulement à partir de « Difficile ». Fiches grisées
+  une fois la personne placée, défilement jusqu'au coup de pouce. 25 dossiers refaits, les 5 « Expert » gardés. Aucune migration.
 - **Ambrelune, jeu de rôle tactique original** (PR 103, demande de Max le 31/12) : zone de départ de 16 cartes en 3D au style
   dessin animé, quatre classes, quêtes avec boussole, butin, métiers, donjon de quatre salles, seul ou à deux, épouvantail
   d'entraînement, mode tactique en combat, mode admin vérifié par le serveur. Les personnages passent du téléphone au compte

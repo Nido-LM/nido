@@ -127,6 +127,22 @@ export function autreSolution(e: Enquete, connue: number[] | null, melange?: (l:
   }
   return suivre(depart(e))
 }
+/**
+ * La façon la plus simple de chercher : placer qui n'a plus qu'une case, barrer sa ligne et sa colonne, relire les indices qui parlent de lui.
+ * Dit si cela suffit pour tout placer, et combien de cases chaque suspect a au départ.
+ */
+export function direct(e: Enquete): { fini: boolean; cases: number[] } {
+  const n = e.plan.n, { libres } = geo(e.plan)
+  const poses: (number | null)[] = e.gens.map(() => null)
+  const cases = (q: number) => libres.filter((c) => !poses.some((d) => d !== null && (d % n === c % n || L(n, d) === L(n, c)))
+    && e.indices.every((i) => i.q !== q || ('p' in i ? poses[i.p] === null || i.t === 'duoAvec' || possible(e, i, e.gens.map((_, k) => (k === q ? [c] : k === i.p ? [poses[i.p]!] : libres))) : !limiteCase(i) || seulCase(e.plan, i, c))))
+  const debut = e.gens.map((_, q) => cases(q).length)
+  for (let avance = true; avance; ) {
+    avance = false
+    for (let q = 0; q < e.gens.length; q++) if (poses[q] === null) { const l = cases(q); if (l.length === 1) { poses[q] = l[0]; avance = true } }
+  }
+  return { fini: poses.every((c) => c !== null), cases: debut }
+}
 export const indicesDe = (e: Enquete, q: number): Indice[] => e.indices.filter((i) => i.q === q)
 /** Qui était seul avec la victime. */
 export const coupable = (e: Enquete) => e.solution.findIndex((c, q) => q !== e.victime && e.plan.zones[c] === e.plan.zones[e.solution[e.victime]])

@@ -7,7 +7,7 @@ import { duJour } from './fabrique'
 import { nouvelleEnquete } from './generateur'
 import { GENS, lettre, PAR_NOM } from './gens'
 import { phrase, type Enquete, type Indice } from './indices'
-import { autreSolution, coupable, raisonner } from './logique'
+import { direct, autreSolution, coupable, raisonner } from './logique'
 import { NIVEAUX } from './niveaux'
 import { accuser, aide, croiser, fermees, noter, nouvelle, placer, type Partie } from './partie'
 import { MEUBLES } from './plan'
@@ -105,6 +105,20 @@ describe('les enquêtes', () => {
     expect(EXEMPLE.indices.filter((i) => !juste(EXEMPLE, i, EXEMPLE.solution))).toEqual([])
     expect(toutes(EXEMPLE)).toEqual([EXEMPLE.solution])
     expect(EXEMPLE.gens[coupable(EXEMPLE)]).toBe('Basile')
+  })
+  it('les premiers niveaux ont des indices clairs et se résolvent une personne à la fois', () => {
+    const pre = [...DOSSIERS.map((d) => d.e), ...[...Array(20).keys()].map((g) => nouvelleEnquete(g * 53 + 5, g % 2))]
+    for (const e of pre) {
+      const N = NIVEAUX[e.niveau], types = e.indices.map((i) => i.t).filter((t) => t !== 'victime')
+      if (N.types) expect(types.filter((t) => !N.types!.includes(t))).toEqual([])
+      if (N.vagues) for (let q = 0; q < e.gens.length; q++) expect(e.indices.filter((i) => i.q === q).every((i) => N.vagues!.includes(i.t))).toBe(false)
+      const s = direct(e)
+      if (N.direct) expect(s.fini).toBe(true)
+      if (e.niveau === 0) {
+        expect(e.indices.some((i) => 'p' in i)).toBe(false)
+        e.gens.forEach((_, q) => { if (q !== e.victime) { expect(s.cases[q]).toBeLessThanOrEqual(4); expect(e.indices.some((i) => i.q === q && ['zone', 'ligne', 'colonne'].includes(i.t))).toBe(true) } })
+      }
+    }
   })
   it('chaque phrase est complète', () => {
     for (const d of DOSSIERS) for (const i of d.e.indices) {

@@ -60,7 +60,8 @@ de ses groupes. S'y ajoutent les **échecs**, l'un contre l'autre ou seul contre
   plan et ajoute des indices jusqu'à ce qu'il ne reste qu'une solution, dans un worker. Même graine = même enquête, d'où
   l'enquête du jour identique pour tous : **changer le générateur, les lieux ou les personnages change celle du jour en cours**.
   Les trente dossiers sont figés dans `dossiers.json`. Si le sens d'un indice change, augmenter `VERSION` (`partie.ts`) et refaire les
-  dossiers avec d'autres numéros. `Regles.tsx` = exemple pas à pas et glossaire. Une IA (clé de la personne, par `ia-relais`) n'écrit que le titre,
+  dossiers avec d'autres numéros. `Regles.tsx` = exemple pas à pas et glossaire. `niveaux.ts` dit quels
+  indices chaque niveau permet ; `direct` (`logique.ts`) vérifie que les deux premiers se résolvent une personne à la fois. Une IA (clé de la personne, par `ia-relais`) n'écrit que le titre,
   l'accroche, les métiers et l'aveu ; `lireReponse` écarte ce qui vend la mèche et garde sinon les textes de `recit.ts`. Les noms
   des personnages et du lieu sont les seules données envoyées. Étoiles : `portail_profiles.preferences.jeux_huisclos` ;
   enquêtes en cours : sur l'appareil. Lieux, personnages, dessins et textes sont originaux.
