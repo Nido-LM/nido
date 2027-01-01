@@ -7,6 +7,7 @@ import { openAtelier } from './apps';
 import { AdminPanel } from './admin/AdminPanel';
 import { AnalyticsPage } from './admin/Analytics';
 import { ReglageDoubleAuth } from './DoubleAuth';
+import { pontAndroid, ReglagesAndroid } from './AppliAndroid';
 import { DemandesConnexion, EcranPorte, ReglagesPorte } from './Porte';
 import { EVT_FERMEE, etatPorte, ouvrirAvecCle, surveillerActivite, type EtatPorte } from './porte';
 import { Confidentialite } from './Groupes';
@@ -1111,6 +1112,12 @@ function SettingsPage(props: {
       <Section title="Sécurité" hint="Nido s’ouvre avec la clé de chaque appareil (Face ID, Windows Hello) et se verrouille tout seul.">
         <ReglagesPorte />
       </Section>
+
+      {pontAndroid() && (
+        <Section title="Appli Android" hint="Version de cet appareil, mises à jour et mode tablette d’entrée.">
+          <ReglagesAndroid />
+        </Section>
+      )}
 
       <Section title="Compte">
         <Row label="E-mail">
