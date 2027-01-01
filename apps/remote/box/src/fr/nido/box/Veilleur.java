@@ -205,7 +205,7 @@ public final class Veilleur extends Service {
     reglages.relie(true);
     derniereSeance = seance;
     String q = o.getString("q");
-    if (!q.equals("salut")) dernierOrdre = SystemClock.elapsedRealtime();
+    if (!q.equals("salut") && !q.equals("lecture")) dernierOrdre = SystemClock.elapsedRealtime();
     switch (q) {
       case "salut":
         repondre(c, k, seance, o.getLong("n"));
@@ -219,6 +219,9 @@ public final class Veilleur extends Service {
         break;
       case "regarder":
         regie.execute(() -> regarder(seance, o));
+        break;
+      case "lecture":
+        regie.execute(() -> lecture(seance, o));
         break;
       case "quitter":
         String parti = o.getString("id");
@@ -278,6 +281,21 @@ public final class Veilleur extends Service {
     } catch (Exception e) {
       Log.i("nido", "direct : " + e);
       if (id != null) dire(seance, souciDe(id, "image"));
+    }
+  }
+
+  /** Le lecteur de la page demande où en est le programme, ou lui donne un ordre. */
+  private void lecture(String seance, JSONObject o) {
+    try {
+      String id = o.getString("id"), v = o.optString("v");
+      spectateurs.replace(id, seance);
+      if (!v.isEmpty()) {
+        if (!Lecture.faire(this, v, o.optLong("ms")) && !v.equals("aller")) injecter("t 85");
+        Thread.sleep(250); // le temps que l'appli le fasse, pour répondre juste
+      }
+      dire(seance, new JSONObject().put("id", id).put("lecture", Lecture.dire(this)));
+    } catch (Exception e) {
+      Log.i("nido", "lecture : " + e);
     }
   }
 
@@ -469,16 +487,7 @@ public final class Veilleur extends Service {
     redemande = redemande || !ecranOuvert;
     try (Adb a = new Adb(5555, reglages.cleAdb(), demander, () -> touches = Touches.QUESTION)) {
       reglages.autorise(true);
-      // Dessiner la flèche par-dessus les applis, ne pas être endormi par Android, et garder l'autorisation
-      // (Android 11 et plus oublie sinon une clé restée sept jours sans servir, par exemple box débranchée).
-      String moi = getPackageName();
-      // Un injecteur resté bloqué garderait la place : on l'arrête avant de lancer le nouveau.
-      a.resultat("pkill -f 'nido.box.[I]njecteur'");
-      // Filmer l'écran et copier le son, sans question sur la télé : c'est la télécommande qui le demande, parfois d'une autre pièce.
-      a.resultat("appops set " + moi + " PROJECT_MEDIA allow; pm grant " + moi + " android.permission.RECORD_AUDIO; appops set " + moi + " RECORD_AUDIO allow");
-      a.resultat("appops set " + moi + " SYSTEM_ALERT_WINDOW allow; dumpsys deviceidle whitelist +" + moi
-          + "; settings put global adb_allowed_connection_time 0; CLASSPATH=" + getPackageCodePath() + " setsid app_process / "
-          + Injecteur.class.getName() + " " + reglages.jeton() + " </dev/null >/dev/null 2>&1 &");
+      for (String c : Adb.commandes(getPackageName(), getPackageCodePath(), reglages.jeton())) a.resultat(c);
     }
   }
 

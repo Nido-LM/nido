@@ -111,8 +111,12 @@ final class Direct implements Closeable {
     }
   }
 
+  /** Le son part deux fois, la copie avec le paquet suivant : un navigateur ne redemande pas un bout de son perdu, on l'entendrait. */
   void son(byte[] paquet, long quand) {
-    for (Spectateur s : parNom.values()) s.son.envoyer(paquet, 0, paquet.length, null, (int) (quand * 48 / 1000), quand, false);
+    for (Spectateur s : parNom.values()) {
+      s.son.envoyer(paquet, 0, paquet.length, null, (int) (quand * 48 / 1000), quand, false);
+      s.son.renvoyer((int) (s.son.numero - 2) & 0xffff);
+    }
   }
 
   /** Début du contenu qui suit le prochain 00 00 01, ou la fin. */
@@ -342,7 +346,8 @@ final class Direct implements Closeable {
     private final int type, rythme;
     private final byte[][] gardes = new byte[GARDES][];
     private final byte[] p = new byte[12 + 2 + MORCEAU + 100];
-    private long numero = HASARD.nextInt(1000), paquets, octets;
+    private volatile long numero = 2 + HASARD.nextInt(1000);
+    private long paquets, octets;
     private long dernier;
     private int dernierTs, rafale;
 
@@ -393,7 +398,7 @@ final class Direct implements Closeable {
     void renvoyer(int n) {
       byte[] x;
       synchronized (this) { x = gardes[n % GARDES]; }
-      if (x != null && court(x, 2) == n) lui.poster(x);
+      if (x != null && court(x, 2) == (n & 0xffff)) lui.poster(x);
     }
 
     /** L'heure commune au son et à l'image, pour que le navigateur les accorde. */

@@ -1,5 +1,5 @@
 /** Parler à la box TV : messages chiffrés par Supabase Realtime, compris seulement par l'appli Nido Box (Chiffre.java). */
-import type { Demande, Reponse } from './direct'
+import type { Demande, Ordre, Reponse } from './direct'
 import type { RealtimeChannel, SupabaseClient } from '@supabase/supabase-js'
 import { Erreur, type Seance } from './relais'
 
@@ -13,6 +13,7 @@ export type Message =
   | { q: 'tele'; v: string }
   | { q: 'majour' }
   | Demande
+  | Ordre
   | { q: 'quitter'; id: string }
 /** « attente » : pas encore de réponse. « touches » : la box répond, mais Android ne laisse pas encore appuyer. */
 export type EtatBox = 'attente' | 'absente' | 'touches' | 'prete'

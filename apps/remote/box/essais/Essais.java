@@ -41,6 +41,13 @@ public final class Essais {
     } else if (a[0].equals("direct")) {
       // « direct <film.h264> <son.opus> » : envoie un film en boucle à un vrai navigateur. Entrée et sortie : un message JSON par ligne.
       direct(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(a[1])), java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(a[2])), a.length > 3 ? Integer.parseInt(a[3]) : 25);
+    } else if (a[0].equals("adb")) {
+      // « adb <port> <fichier apk sur la box> <jeton> » : lance l'injecteur d'un Android simulé, comme le fait Nido Box.
+      KeyPairGenerator g = KeyPairGenerator.getInstance("RSA");
+      g.initialize(2048);
+      try (Adb b = new Adb(Integer.parseInt(a[1]), g.generateKeyPair(), true, () -> System.out.println("question"))) {
+        for (String c : Adb.commandes("fr.nido.box", a[2], a[3])) System.out.println("> " + b.resultat(c));
+      }
     } else if (a[0].equals("tele")) {
       // « tele <adresse> » : une télé (vraie ou fausse) à cette adresse ; les ordres arrivent par l'entrée, un par ligne.
       Tele[] t = new Tele[1];

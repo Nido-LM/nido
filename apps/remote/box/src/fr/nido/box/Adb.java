@@ -176,7 +176,8 @@ final class Adb implements Closeable {
       } catch (InterruptedException e) {
         throw new IOException(e);
       }
-      if (fini) throw new EOFException("commande finie");
+      // Une commande très courte peut avoir déjà fini : seul un refus n'a jamais donné de numéro.
+      if (autre == 0) throw new EOFException("commande refusée");
     }
 
     /** Ligne suivante, ou null à la fin. */
@@ -209,6 +210,20 @@ final class Adb implements Closeable {
       try { envoyer(CLSE, moi, autre, new byte[0]); } catch (IOException e) { /* connexion perdue */ }
       finir();
     }
+  }
+
+  /** Ce que Nido Box lance avec les droits du débogage, dans l'ordre. */
+  static String[] commandes(String moi, String fichier, String jeton) {
+    return new String[] {
+        // Un injecteur resté bloqué garderait la place. Les crochets : pour que « pkill » ne se trouve pas lui-même.
+        "pkill -f 'nido.box.[I]njecteur'",
+        // Filmer l'écran, copier le son et savoir où en est le programme, sans question sur la télé : on le demande parfois d'une autre pièce.
+        "appops set " + moi + " PROJECT_MEDIA allow; pm grant " + moi + " android.permission.RECORD_AUDIO; appops set " + moi + " RECORD_AUDIO allow; "
+            + "cmd notification allow_listener " + moi + "/.Lecture",
+        // Dessiner la flèche par-dessus les applis, ne pas être endormi par Android, et garder l'autorisation
+        // (Android 11 et plus oublie sinon une clé restée sept jours sans servir, par exemple box débranchée).
+        "appops set " + moi + " SYSTEM_ALERT_WINDOW allow; dumpsys deviceidle whitelist +" + moi + "; settings put global adb_allowed_connection_time 0; "
+            + "CLASSPATH=" + fichier + " setsid app_process / " + moi + ".Injecteur " + jeton + " </dev/null >/dev/null 2>&1 &"};
   }
 
   /* ---------- Clé, au format d'Android ---------- */
