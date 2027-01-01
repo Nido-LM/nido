@@ -405,8 +405,8 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Nido Drive (les fichiers sur la tour)](docs/taches/drive.md) | · | 1 | 6 | · |
 | [Nido IA (discuter avec des agents qui se relaient)](docs/taches/ia.md) | · | 3 | 5 | · |
 | [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 2 | 8 | 19 |
-| [Nido Remote](docs/taches/remote.md) | · | 1 | 3 | 5 |
-| **Total** | **0** | **9** | **86** | **132** |
+| [Nido Remote](docs/taches/remote.md) | · | · | 4 | 7 |
+| **Total** | **0** | **8** | **87** | **134** |
 
 ### 🔨 En cours
 
@@ -451,11 +451,6 @@ _Rien pour l’instant._
   dessin animé, quatre classes, quêtes avec boussole, butin, métiers, donjon de quatre salles, seul ou à deux, épouvantail
   d'entraînement, mode tactique en combat, mode admin vérifié par le serveur. Les personnages passent du téléphone au compte
   dès que la migration `20261231160000_jeux_ambrelune` est appliquée.
-
-**Nido Remote**
-
-- **Une appli à part entière** : la télécommande quitte Nido Connect. Après la fusion, appliquer la migration `20270101170000_remote`
-  (la vignette).
 
 ### 📋 À faire
 
@@ -655,8 +650,10 @@ _Rien pour l’instant._
 </details>
 
 <details>
-<summary><b>Nido Remote</b> · 3</summary>
+<summary><b>Nido Remote</b> · 4</summary>
 
+- **Continuer un programme de la box sur son téléphone** (demande de Max, pour Léa) : d’abord l’essai « Prendre une image » sur la vraie
+  box. Si la vidéo s’y voit, envoyer image et son en direct par WebRTC, dans le Wi-Fi de la maison. Si elle est noire, abandonner.
 - **Essais sur la vraie télé** : liaison, allumage depuis la veille, boutons de source.
 - **Meuble TV motorisé** (vérin qui sort et rentre la télé) : un onglet de plus ici, une fois la carte montée. Piste retenue : une
   carte Wi-Fi ESP32 en passage entre le boîtier et la commande filaire, qui s’arrête à la hauteur choisie. Garder les boutons

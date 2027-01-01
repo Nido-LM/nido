@@ -73,6 +73,7 @@ h2 { font-size: 18px; overflow-wrap: anywhere; }
 .r-pad [data-cote='haut'] { top: 12%; } .r-pad [data-cote='bas'] { top: 88%; } .r-pad [data-cote='gauche'] { left: 8%; } .r-pad [data-cote='droite'] { left: 92%; }
 .r-pave { display: grid; place-items: center; text-align: center; cursor: crosshair; }
 .r-pave p { pointer-events: none; }
+.r-vue { width: 100%; border-radius: 14px; box-shadow: inset 0 0 0 1px var(--r-trait); }
 .r-relier { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 14px; text-align: center; line-height: 1.4; }
 .r-sources .r-touche { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
 .r-sources .r-ajout { background: none; font-weight: 500; color: var(--r-gris); }
