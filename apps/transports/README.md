@@ -19,7 +19,7 @@ Sa ligne marche-t-elle, et quand part le prochain train. Adresse : `/transports/
 Le site est fabriqué par le projet Vercel `nido-connect` (voir `apps/connect/vercel.json`) : pas de projet à créer.
 
 1. Compte gratuit sur PRIM, « Mes jetons d’authentification » › API › générer. Le jeton va dans le secret Supabase `PRIM_CLE`, nulle part ailleurs.
-2. Appliquer `supabase/migrations/20270101193000_transports.sql`, puis déployer `transports-relais`.
+2. Appliquer `supabase/migrations/20270101190228_transports.sql`, puis déployer `transports-relais`.
 3. Essayer avec les vraies données : ligne H, Presles vers Gare du Nord.
 4. Fusionner, puis activer la vignette dans Admin › Applis.
 
