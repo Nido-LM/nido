@@ -22,7 +22,7 @@ const DEPART: Garde = { cours: {}, niveau: 1, ia: true, vu: false, attente: [] }
 function lire(): Garde {
   try {
     const g = { ...DEPART, ...(JSON.parse(localStorage.getItem(CLE) ?? '{}') as Partial<Garde>) }
-    return { ...g, niveau: NIVEAUX[g.niveau] ? g.niveau : 1, cours: Object.fromEntries(Object.entries(g.cours ?? {}).filter(([, p]) => p?.v === VERSION && p.poses?.length === p.e.gens.length)), attente: Array.isArray(g.attente) ? g.attente : [] }
+    return { ...g, niveau: NIVEAUX[g.niveau] ? g.niveau : 1, cours: Object.fromEntries(Object.entries(g.cours ?? {}).filter(([id, p]) => p?.v === VERSION && (id.includes(':') || DOSSIERS.some((d) => d.id === id)) && p.poses?.length === p.e.gens.length)), attente: Array.isArray(g.attente) ? g.attente : [] }
   } catch { return DEPART }
 }
 export type ServeurHuisClos = { lire: () => Promise<Palmares>; noter: (id: string, etoiles: number) => Promise<Palmares>; source: () => Promise<Source | null>; demander: (s: Source, consigne: string, texte: string) => Promise<string> }

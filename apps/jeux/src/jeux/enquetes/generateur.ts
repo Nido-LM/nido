@@ -1,7 +1,7 @@
 import { alea, type Alea } from '../../noyau/alea'
 import { GENS, lettre, PAR_NOM } from './gens'
 import { vrai, type Dir, type Enquete, type Indice } from './indices'
-import { autreSolution, raisonner } from './logique'
+import { autreSolution, direct, raisonner } from './logique'
 import { NIVEAUX } from './niveaux'
 import { geo, occupable, type Meuble, type Plan } from './plan'
 import { PAR_THEME, THEMES } from './themes'
@@ -144,7 +144,8 @@ function vrais(e: Enquete, q: number, niveau: number): { i: Indice; poids: numbe
   }
   ajoute(2, { q, t: 'seul' }); ajoute(1 + dur, { q, t: 'duo' }); ajoute(0.8 + dur, { q, t: 'duoGenre', g: 'f' }); ajoute(0.8 + dur, { q, t: 'duoGenre', g: 'h' }); ajoute(1 + dur, { q, t: 'trio' })
   for (const k of new Set(plan.meubles)) if (k && occupable(k)) ajoute(1 + dur, { q, t: 'avecSur', m: k })
-  return l.filter(({ i }) => vrai(e, i, sol))
+  const { types } = NIVEAUX[niveau]
+  return l.filter(({ i }) => (!types || types.includes(i.t)) && vrai(e, i, sol))
 }
 
 const cle = (i: Indice) => JSON.stringify(i)
@@ -177,7 +178,20 @@ function tenter(graine: number, niveau: number, theme?: string): Enquete | null 
     return l[Math.max(0, pese.findIndex((w) => (r -= w) <= 0))]
   }
   const prendre = (i: Indice) => { garde[i.q].push(i); emplois.set(i.t, (emplois.get(i.t) ?? 0) + 1) }
-  for (let q = 0; q < gens.length; q++) if (catalogue[q].length) prendre(tirer(catalogue[q]).i)
+  // Un indice vague ne vient jamais seul, et on limite les indices qui parlent des autres.
+  const vague = (i: Indice) => !!N.vagues?.includes(i.t)
+  const lies = () => garde.filter((l) => l.some((i) => 'p' in i)).length
+  const admis = (i: Indice) => (!vague(i) || garde[i.q].some((j) => !vague(j))) && (!('p' in i) || garde[i.q].some((j) => 'p' in j) || lies() < Math.round(N.liens * (gens.length - 1)))
+  const SITUE = new Set<Indice['t']>(['zone', 'ligne', 'colonne'])
+  for (const q of h.melange(gens.map((_, k) => k))) {
+    if (q === e.victime) continue
+    // En débutant, chacun sait au moins sa zone, sa ligne ou sa colonne, puis un détail.
+    const l = catalogue[q].filter(({ i }) => admis(i) && (niveau > 0 || SITUE.has(i.t)))
+    if (!l.length) return null
+    prendre(tirer(l).i)
+    const detail = niveau > 0 ? [] : catalogue[q].filter(({ i }) => !SITUE.has(i.t))
+    if (detail.length) prendre(tirer(detail).i)
+  }
   const assembler = () => { e.indices = [...garde.flat(), V] }
   // Tant qu'une autre disposition est possible, on ajoute un indice qui la contredit.
   for (let tour = 0; ; tour++) {
@@ -185,25 +199,31 @@ function tenter(graine: number, niveau: number, theme?: string): Enquete | null 
     const autre = autreSolution(e, e.solution, h.melange)
     if (autre === null) break
     if (autre === 'trop long' || tour > 40) return null
-    const utiles = catalogue.flat().filter(({ i }) => garde[i.q].length < 2 && !garde[i.q].some((j) => famille(j) === famille(i)) && !vrai(e, i, autre))
+    const utiles = catalogue.flat().filter(({ i }) => garde[i.q].length < 2 && admis(i) && !garde[i.q].some((j) => famille(j) === famille(i)) && !vrai(e, i, autre))
     if (!utiles.length) {
       // Plus de place : on remplace un indice par un autre qui contredit cette disposition.
-      const rempl = catalogue.flat().filter(({ i }) => !garde[i.q].some((j) => cle(j) === cle(i)) && !vrai(e, i, autre))
+      const rempl = catalogue.flat().filter(({ i }) => !garde[i.q].some((j) => cle(j) === cle(i)) && !vague(i) && admis(i) && !vrai(e, i, autre))
       if (!rempl.length) return null
       const { i } = tirer(rempl)
       garde[i.q] = []
       prendre(i)
     } else prendre(tirer(utiles).i)
   }
-  // Puis on retire ce qui ne sert à rien.
-  for (const i of h.melange(garde.flat())) {
-    if (garde[i.q].length < 2) continue
+  // Puis on retire ce qui ne sert à rien, sauf aux deux premiers niveaux, où un indice de trop aide à démarrer.
+  if (!N.direct) for (const i of h.melange(garde.flat())) {
+    if (garde[i.q].length < 2 || garde[i.q].every((j) => j === i || vague(j))) continue
     garde[i.q] = garde[i.q].filter((j) => j !== i)
     assembler()
     if (autreSolution(e, e.solution) !== null) garde[i.q].push(i)
   }
   assembler()
+  // L'indice qui situe se lit en premier.
+  e.indices = [...garde.flatMap((l) => [...l].sort((a, b) => +SITUE.has(b.t) - +SITUE.has(a.t))), V]
+  if (niveau === 0 && garde.some((l, q) => q !== e.victime && !l.some((i) => SITUE.has(i.t)))) return null
+  const s = direct(e), suspects = s.cases.filter((_, q) => q !== e.victime)
+  if ((N.direct && !s.fini) || suspects.filter((k) => k === 1).length < N.surs || Math.max(...suspects) > (N.large ?? 99)) return null
   const b = raisonner(e)
+  if (b.etapes.filter((x) => x.r.t === 'essai').length > N.essais) return null
   if (!b.fini || b.forts > N.forts || b.effort < N.effort[0] || b.effort > N.effort[1]) return null
   e.effort = b.effort
   return e
