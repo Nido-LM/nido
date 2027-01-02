@@ -80,7 +80,7 @@ export function App() {
     }
   }, [recharger])
 
-  const acces = useComptes(etat, recharger)
+  const acces = useComptes(etat, recharger, session?.user.id)
 
   const aller = (e: Ecran) => {
     if (e.nom === 'maison') setMois(moisDe(new Date())) // l'accueil parle toujours du mois en cours

@@ -35,7 +35,7 @@ Les comptes du coffre commun (`proprietaire: null`) remplissent les cases de l�
 
 - **Le solde** s’affiche dans Commun, pas encore dans les onglets perso. Il peut être absent.
 - **Les rangements et les catégories créées** sont maintenant gardés (demande de Léa, 2 janvier). Ils sont en clair,
-  sans montant, date ni commerçant ; tout le foyer peut les lire, et qui a accès à la base verrait la catégorie d’une opération anonyme.
+  sans montant, date ni commerçant. Ceux d’un onglet perso ne sont lisibles que par la personne (migration `20270102161000`), et qui a accès à la base verrait la catégorie d’une opération anonyme.
 
 ### À faire 2 : rafraîchir tout seul (idée de Max, pas décidée)
 
@@ -80,7 +80,8 @@ Les montants sont en **centimes** et les dépenses sont **négatives**. `enEuros
 ## Ouvrir : un code une fois, puis Face ID
 
 Les données sont chiffrées. Chaque appareil reçoit le code **une fois** ; ensuite, Face ID, Touch ID ou Windows Hello suffit.
-Le code s’affiche dans Nido Banque, Réglages, « Partager avec Homy ». C’est le même pour tout le foyer.
+Le code s’affiche dans Nido Banque, Réglages, « Partager avec Homy ». C’est le même pour tout le foyer, mais chacun ne lit que **ses** comptes
+et ceux du coffre commun : la règle est sur le serveur (migration `20270102160000`).
 
 | `etatPartage(supabase)` | À afficher | À appeler depuis le bouton |
 | --- | --- | --- |

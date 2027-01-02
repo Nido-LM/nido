@@ -79,6 +79,17 @@ select test.egal(test.lignes(format($$delete from public.homy_foyers where id = 
 select test.refuse(format($$update public.homy_depenses set user_id = test.id('lea') where foyer_id = %L$$, :'f'), 'l''auteur d''une dépense ne se change pas');
 reset role;
 
+-- 3 bis. Onglets perso : les rangements et les catégories de l'un sont invisibles pour l'autre, pas ceux du compte commun.
+select test.en_tant_que('lea');
+select test.egal((select count(*) from public.homy_classements where sous is not null), 0::bigint, 'rangement perso de l''autre invisible');
+select test.egal((select count(*) from public.homy_rubriques), 0::bigint, 'catégorie perso de l''autre invisible');
+select test.egal((select count(*) from public.homy_classements where operation in ('op-1', 'op-2')), 2::bigint, 'rangements du compte commun partagés');
+select test.egal(test.lignes($$delete from public.homy_rubriques$$), 0, 'catégorie perso de l''autre : pas de suppression');
+select test.refuse(format($$insert into public.homy_classements (foyer_id, operation, sous) values (%L, 'op-4', 'loisirs-sport') on conflict (foyer_id, operation) do update set sous = excluded.sous$$, :'f'), 'rangement perso de l''autre : pas de remplacement');
+insert into public.homy_classements (foyer_id, operation, sous, personne) values (:'f', 'op-5', 'loisirs-sport', test.id('partenaire'));
+select test.egal((select personne from public.homy_classements where operation = 'op-5'), test.id('lea'), 'le serveur note qui range');
+reset role;
+
 -- 4. Une personne extérieure ne voit et ne touche rien.
 select test.en_tant_que('intrus');
 select test.egal((select count(*) from public.homy_foyers), 0::bigint, 'intrus : aucun foyer');

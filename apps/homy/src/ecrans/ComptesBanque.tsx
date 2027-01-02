@@ -11,7 +11,7 @@ import { Accueil } from './Accueil'
 
 // Le raccord entre Nido Banque et Homy. Mode d'emploi : docs/banque/homy.md.
 // - Compte du coffre commun : ses dépenses entrent dans les catégories de l'onglet Commun (lib/commun.ts).
-// - Comptes de Léa et de Max : l'écran « Analyse » de leur onglet (Suivi.tsx).
+// - Comptes de Léa et de Max : l'écran « Analyse » de leur onglet (Suivi.tsx), visible seulement par la personne à qui ils sont.
 // Tant que rien n'est partagé, Homy reste exactement comme avant. Les comptes ne vivent qu'en mémoire, jusqu'à la fermeture.
 // `choix` : null tant que la table homy_classements n'existe pas ; ils restent alors dans `essais`, le temps de la visite.
 const memoire: { partage: Partage | null; choix: Choix[] | null; essais: Choix[] } =
@@ -24,35 +24,38 @@ const remplacer = (l: Choix[], n: Choix[]) => [...l.filter((c) => !n.some((x) =>
 export type Acces = ReturnType<typeof useComptes>
 
 /** L'accès aux comptes, pour toute l'appli : `etat` est le budget avec le compte commun compté dedans, s'il est ouvert. */
-export function useComptes(budget: Etat | null, recharger: () => Promise<void>) {
+export function useComptes(budget: Etat | null, recharger: () => Promise<void>, moi: string | undefined) {
   const [partage, setPartage] = useState(memoire.partage)
   const [statut, setStatut] = useState<Awaited<ReturnType<typeof etatPartage>> | null>(null)
-  const [partages, setPartages] = useState<string[]>([]) // 'commun' et les personnes qui partagent au moins un compte
+  const [partages, setPartages] = useState<string[]>([]) // 'commun' et soi-même, quand au moins un compte est partagé
   const [choix, setChoix] = useState(memoire.choix)
   const [essais, setEssais] = useState(memoire.essais)
   const foyer = budget?.foyer.id
-  const personnes = budget?.membres.map((m) => m.user_id).join() ?? ''
 
+  // Chacun ne voit que ses comptes et ceux du coffre commun. Le serveur ne donne déjà rien d'autre ; l'écran ne l'afficherait pas non plus.
   const relire = useCallback(async () => {
-    const lu = await lirePartage(supabase)
+    const tout = await lirePartage(supabase)
+    const comptes = tout?.comptes.filter((c) => c.proprietaire === null || c.proprietaire === moi)
+    const lu = tout && comptes ? { ...tout, comptes, operations: tout.operations.filter((o) => comptes.some((c) => c.id === o.compte)) } : null
     if (lu && foyer) { memoire.choix = await chargerChoix(foyer); setChoix(memoire.choix) }
     const e = await etatPartage(supabase) // relu après : l'accès a pu se refermer pendant la lecture
     memoire.partage = e === 'ouvert' ? lu : null
     setStatut(e)
     setPartage(memoire.partage)
-  }, [foyer])
+  }, [foyer, moi])
 
   useEffect(() => {
-    if (!foyer) return
+    if (!foyer || !moi) return
     let vivant = true
     // En cas de panne, on ne montre rien de plus : le budget reste utilisable.
     const verifier = () => {
       if (document.hidden) return
       const table = () => supabase.from('banque_partages').select('id').limit(1)
-      Promise.all(['commun', ...personnes.split(',')].map(async (qui) => {
+      const qui = ['commun', moi]
+      Promise.all(qui.map(async (qui) => {
         const { data } = await (qui === 'commun' ? table().is('user_id', null) : table().eq('user_id', qui))
-        return data && { qui, oui: data.length > 0 }
-      })).then((l) => { if (vivant) setPartages((avant) => l.flatMap((x, i) => { const qui = ['commun', ...personnes.split(',')][i]; return (x ? x.oui : avant.includes(qui)) ? [qui] : [] })) }, () => {})
+        return data && { oui: data.length > 0 }
+      })).then((l) => { if (vivant) setPartages((avant) => qui.filter((x, i) => l[i]?.oui ?? avant.includes(x))) }, () => {})
       relire().catch(() => etatPartage(supabase).then((e) => { if (vivant) setStatut(e) }, () => {}))
     }
     verifier()
@@ -60,7 +63,7 @@ export function useComptes(budget: Etat | null, recharger: () => Promise<void>) 
     document.addEventListener('visibilitychange', verifier)
     const arreter = surFermeture(() => { setPartage(null); relire().catch(() => {}) })
     return () => { vivant = false; clearInterval(minuteur); document.removeEventListener('visibilitychange', verifier); arreter() }
-  }, [foyer, personnes, relire])
+  }, [foyer, moi, relire])
 
   const noter = useCallback(async (n: Choix[]) => {
     if (!foyer || !choix) { memoire.essais = remplacer(memoire.essais, n); setEssais(memoire.essais); return }

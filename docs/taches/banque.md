@@ -4,7 +4,8 @@
 
 ## En cours
 
-_(rien)_
+- **Comptes personnels privés dans Homy** (demande de Léa, 02/01) : la copie d’un compte personnel n’est lisible que par sa personne. Migration
+  `20270102160000_banque_partages_prives` et texte des réglages, à valider par Max.
 
 ## Mise en prod
 
