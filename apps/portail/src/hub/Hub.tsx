@@ -9,7 +9,7 @@ import { AnalyticsPage } from './admin/Analytics';
 import { ReglageDoubleAuth } from './DoubleAuth';
 import { pontAndroid, ReglagesAndroid } from './AppliAndroid';
 import { DemandesConnexion, EcranPorte, ReglagesPorte } from './Porte';
-import { EVT_FERMEE, etatPorte, ouvrirAvecCle, surveillerActivite, type EtatPorte } from './porte';
+import { EVT_FERMEE, etatPorte, ouvrirAvecCle, surveillerActivite, type EtatPorte } from './acces';
 import { Confidentialite } from './Groupes';
 import { BandeauJeux } from './Jeux';
 import { Bulles, notifActive, prefsNotifs, ReglagesNotifications, useNotifications } from './Notifications';
