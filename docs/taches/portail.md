@@ -17,6 +17,8 @@ _(rien)_
 - **Écran d'entrée pour tablette** (demande de Max, 01/01) : page `/entree/` en ligne, au design de Homy et sans exemples depuis le
   02/01. Reste : l'essayer sur la Galaxy Tab A11.
 
+- **Écran d'entrée : widgets et couleur au choix** (demandes de Max, 02/01) : afficher, cacher et ranger chaque bloc, une photo en
+  widget, cercle de couleurs pour la teinte dominante. À essayer par Max sur la tablette.
 - **Écran d'entrée : photos partagées, agenda et sortie** (demandes de Max, 02/01) : tablette reliée par un code dans Réglages ›
   Écran d'entrée, photos du téléphone, quatre modes d'affichage, rappels du jour de Google Agenda, blocs vides cachés, bouton
   « Revenir au Nido normal ». Avant la fusion : migration `20270102190000_entree_ecrans` et Edge Function `entree`
