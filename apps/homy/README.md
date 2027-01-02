@@ -12,7 +12,7 @@ La maison de Léa et Max. Première rubrique : **le budget du mois**.
   nouvelle estimation). On peut y changer la fréquence d'une charge, ajouter un frais ou en supprimer un à partir de cette année-là, sans toucher à l'année d'avant.
   Le formulaire reste accessible dans les réglages.
 - **Répartition** en camembert, par mois (dépensé) et par année (prévu) ; chaque thème se déplie sur ses dépenses.
-- **Compte commun de la banque** : ouvert avec le code puis Face ID, le compte du coffre commun de Nido Banque remplit l'onglet Commun.
+- **Compte commun de la banque** : ouvert avec le code une fois, puis avec Face ID à chaque ouverture de Homy, le compte du coffre commun de Nido Banque remplit l'onglet Commun.
   Homy range chaque dépense dans une catégorie (`src/lib/commun.ts`), demande quand il hésite, et retient la réponse.
   Dans les trois onglets, les dépenses identiques ou similaires (même enseigne) vont ensuite au même endroit, les mois suivants aussi (`src/lib/apprendre.ts`).
   Une dépense aussi saisie à la main compte une fois ; une charge fixe prend le vrai montant prélevé. Homy ne lit que Nido Banque, jamais la banque.

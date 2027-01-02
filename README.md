@@ -325,8 +325,8 @@ Version de test, séparée des autres applis, à sa propre adresse : <https://ni
 - **Import** des fichiers Caisse d’Épargne et LCL (CSV, OFX, QIF), sans doublon.
 - **Connexion aux banques** en lecture seule (Enable Banking), avec un bouton « Actualiser ». Une inscription gratuite par personne.
 - **Opérations par mois**, soldes, dépenses classées par catégorie et recherche.
-- **Partage avec Homy**, compte par compte et au choix de chacun : une copie chiffrée, lisible par les seules personnes du coffre
-  commun, que l’on peut retirer à tout moment. L’écran « Analyse » de Homy les lit, après Face ID : [le guide](docs/banque/homy.md).
+- **Partage avec Homy**, compte par compte et au choix de chacun : une copie chiffrée, que l’on peut retirer à tout moment. Un compte du coffre commun est lisible
+  par ses membres, un compte personnel par sa seule personne. L’écran « Analyse » de Homy les lit, après Face ID : [le guide](docs/banque/homy.md).
 
 Pour connecter sa banque : [le tutoriel pas à pas (PDF)](docs/banque/connecter-sa-banque.pdf).
 Détail, limites et intégration dans une autre appli : [Nido Banque](apps/banque/README.md).
@@ -426,20 +426,28 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Nido Courses](docs/taches/courses.md) | · | · | 5 | 4 |
 | [Appli mère (Windows, Mac, Linux, Android)](docs/taches/appli-mere.md) | · | 1 | 4 | 10 |
 | [Futures applis](docs/taches/futures-applis.md) | · | · | 6 | 1 |
-| [Nido Banque (version de test)](docs/taches/banque.md) | · | 5 | 6 | 6 |
+| [Nido Banque (version de test)](docs/taches/banque.md) | 1 | 5 | 6 | 6 |
 | [Nido Connect](docs/taches/connect.md) | · | · | 3 | 7 |
 | [Nido Drive (les fichiers sur la tour)](docs/taches/drive.md) | · | 1 | 6 | · |
-| [Homy](docs/taches/homy.md) | 4 | · | 3 | 5 |
+| [Homy](docs/taches/homy.md) | 6 | · | 3 | 5 |
 | [Nido IA (discuter avec des agents qui se relaient)](docs/taches/ia.md) | · | 3 | 5 | · |
 | [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 2 | 8 | 19 |
 | [Nido Remote](docs/taches/remote.md) | · | 2 | 5 | 9 |
 | [Nido Transports](docs/taches/transports.md) | · | · | 4 | 2 |
-| **Total** | **4** | **18** | **96** | **147** |
+| **Total** | **7** | **18** | **96** | **147** |
 
 ### 🔨 En cours
 
+**Nido Banque (version de test)**
+
+- **Comptes personnels privés dans Homy** (demande de Léa, 02/01) : la copie d’un compte personnel n’est lisible que par sa personne. Migration
+  `20270102160000_banque_partages_prives` et texte des réglages, à valider par Max.
+
 **Homy**
 
+- **Face ID à l’ouverture, puis tout reste affiché** (demande de Léa, 02/01) : à essayer sur un vrai iPhone et un vrai Mac.
+- **Comptes perso privés** (demande de Léa, 02/01) : le compte commun visible par les deux, chaque compte perso par sa seule personne.
+  Migrations `20270102160000_banque_partages_prives` et `20270102161000_homy_suivi_prive`, à valider par Max et à appliquer avant la mise en ligne.
 - **À lire en premier : le branchement avec Nido Banque** ([état et suite](/docs/banque/homy.md#où-on-en-est-et-la-suite-2-janvier-2027), passé
   par Max à Léa le 02/01) : compte commun dans l’onglet Commun, solde, rangements à enregistrer, rafraîchissement automatique.
 - **Essayer le compte commun avec de vraies données** (PR 130) : code puis Face ID, dépenses « à classer », rangement automatique des dépenses
