@@ -1,15 +1,16 @@
 import { useEffect, useMemo, useState } from 'react'
 import { ArrowLeftIcon, CalendarCheckIcon, CaretRightIcon, PlusIcon } from '@phosphor-icons/react'
-import { anneeAPreparer, budgetMensuel, convertir, dansPortee, debut, euros, finCategorie, lireMontant, pourAnnee, reelMoyen, type Budget, type Categorie, type Depense, type Genre, type Periodicite, type Portee, type Reel } from '../lib/budget'
+import { anneeAPreparer, budgetMensuel, convertir, dansPortee, debut, euros, finCategorie, lireBudget, pourAnnee, reelMoyen, type Budget, type Categorie, type Depense, type Genre, type Periodicite, type Portee, type Reel } from '../lib/budget'
 import { ajouterCategories, annuelComplet, chargerAnnee, enregistrerBudgets, enregistrerCategorie, supprimerCategorie, type Etat, type NouvelleCategorie } from '../lib/donnees'
 import { Icone } from '../icones'
 import { caseTheme, theme, tousThemes } from '../themes'
 import { Recherche } from './ChoixCategorie'
 import { trouve } from '../lib/recherche'
+import { Faux, montrerFaux } from './Faux'
 import { onglets, UNITES, unite, type Ctx, type Ecran, type Membre } from '../contexte'
 
 const texte = (n: number) => (n ? String(n).replace('.', ',') : '')
-const lire = (s: string) => (['', '0'].includes(s.trim()) ? 0 : lireMontant(s))
+const lire = lireBudget
 
 // Les frais perso de l'autre personne ne se voient pas : on n'y touche donc pas non plus.
 const aMoi = (c: Categorie, moi: Membre) => c.portee === 'commun' || c.personne === moi.user_id
@@ -80,7 +81,12 @@ export function Revision({ etat, moi, aller, recharger, an, donnees }: Ctx & { a
   const valider = async () => {
     const lignes = maintenant.filter((c) => !retires.has(c.id)).map((c) => ({ categorie_id: c.id, annee: an, montant: lire(valeur(c)), periodicite: frequence(c), parts: c.parts ?? null }))
     const faux = lignes.findIndex((l) => l.montant === null)
-    if (faux >= 0) return setErreur(`${actives.find((c) => c.id === lignes[faux].categorie_id)!.nom} : montant invalide, par exemple 400 ou 29,99.`)
+    if (faux >= 0) {
+      const c = maintenant.find((x) => x.id === lignes[faux].categorie_id)!
+      setQ('') // la ligne peut être cachée par la recherche
+      montrerFaux(c.id)
+      return setErreur(`${c.nom} : « ${valeur(c).trim()} » n'est pas un montant. Écris par exemple 400 ou 29,99.`)
+    }
     const incomplet = ajouts.find((a) => !a.nom.trim() || lire(a.montant) === null)
     if (incomplet) return setErreur(incomplet.nom.trim() ? `${incomplet.nom} : montant invalide, par exemple 400 ou 29,99.` : 'Donne un nom au nouveau frais, ou retire-le.')
     setEnCours(true)
@@ -154,9 +160,10 @@ export function Revision({ etat, moi, aller, recharger, an, donnees }: Ctx & { a
                       </span>
                     </span>
                     <span className="saisie-frequence">
-                      <span><input className="montant-ligne" inputMode="decimal" placeholder="0" value={valeur(c)}
+                      <span><input id={`montant-${c.id}`} aria-invalid={lire(valeur(c)) === null} className="montant-ligne" inputMode="decimal" placeholder="0" value={valeur(c)}
                         aria-label={`${c.nom}, ${an}, en euros ${unite(choisie)}`}
                         onChange={(e) => { setValeurs({ ...valeurs, [c.id]: e.target.value }); setErreur('') }} /> €</span>
+                      <Faux si={lire(valeur(c)) === null} />
                       {c.genre !== 'cagnotte' ? (
                         <select value={frequence(c)} aria-label={`${c.nom}, fréquence`}
                           onChange={(e) => { setFrequences({ ...frequences, [c.id]: e.target.value as Periodicite }); setErreur('') }}>

@@ -1,16 +1,17 @@
 import { useState } from 'react'
 import { ArrowLeftIcon, CaretRightIcon } from '@phosphor-icons/react'
-import { arrondi, budgetReel, euros, lireMontant, prevuAnnuel, vueAnnee, type Categorie } from '../lib/budget'
+import { arrondi, budgetReel, euros, lireBudget, prevuAnnuel, vueAnnee, type Categorie } from '../lib/budget'
 import { enregistrerBudgets } from '../lib/donnees'
 import { trouve } from '../lib/recherche'
 import { unite, type Ctx } from '../contexte'
 import { Icone } from '../icones'
 import { caseTheme, theme } from '../themes'
 import { useAnnuel } from './Annee'
+import { Faux, montrerFaux } from './Faux'
 import { Recherche } from './ChoixCategorie'
 
 const texte = (n: number) => String(n).replace('.', ',')
-const lire = (s: string) => (['', '0'].includes(s.trim()) ? 0 : lireMontant(s))
+const lire = lireBudget
 
 // Mettre le budget commun d'une année au niveau de ce qui a vraiment été dépensé (demande de Léa) : tout est prérempli, rien n'est enregistré sans relecture.
 export function Ajuster({ etat, aller, recharger, an }: Ctx & { an: number }) {
@@ -32,7 +33,11 @@ export function Ajuster({ etat, aller, recharger, an }: Ctx & { an: number }) {
 
   const valider = async () => {
     const faux = cats.find((c) => lire(valeur(c)) === null)
-    if (faux) return setErreur(`${faux.nom} : montant invalide, par exemple 400 ou 29,99.`)
+    if (faux) {
+      setQ('')
+      montrerFaux(faux.id)
+      return setErreur(`${faux.nom} : « ${valeur(faux).trim()} » n'est pas un montant. Écris par exemple 400 ou 29,99.`)
+    }
     const changees = apres.filter((c, i) => c.montant !== cats[i].montant)
     setEnCours(true); setErreur('')
     try {
@@ -76,8 +81,9 @@ export function Ajuster({ etat, aller, recharger, an }: Ctx & { an: number }) {
                     <button className="lien" onClick={() => setValeurs({ ...valeurs, [c.id]: texte(lire(valeur(c)) === c.montant ? r : c.montant) })}>{lire(valeur(c)) === c.montant ? `Prendre ${euros(r)}` : `Garder ${euros(c.montant)}`}</button></span>}
                 </span>
                 <span className="saisie-frequence">
-                  <span><input className="montant-ligne" inputMode="decimal" placeholder="0" value={valeur(c)} aria-label={`${c.nom}, ${an}, en euros ${unite(c)}`}
+                  <span><input id={`montant-${c.id}`} aria-invalid={lire(valeur(c)) === null} className="montant-ligne" inputMode="decimal" placeholder="0" value={valeur(c)} aria-label={`${c.nom}, ${an}, en euros ${unite(c)}`}
                     onChange={(e) => { setValeurs({ ...valeurs, [c.id]: e.target.value }); setErreur('') }} /> €</span>
+                  <Faux si={lire(valeur(c)) === null} />
                   <span className="sous">{unite(c)}</span>
                 </span>
               </div>

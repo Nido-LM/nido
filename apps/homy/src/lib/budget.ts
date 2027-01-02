@@ -296,6 +296,13 @@ export const euros = (n: number) => (Number.isInteger(arrondi(n)) ? entier : cen
 
 // « 12,5 » ou « 12.50 » → 12.5 ; null si ce n'est pas un montant valable.
 export function lireMontant(s: string): number | null {
-  const n = Number(s.replace(/\s/g, '').replace(',', '.'))
+  const n = Number(chiffres(s))
   return Number.isFinite(n) && n > 0 && n < 1_000_000 ? arrondi(n) : null
 }
+// « 40 € », « 29,99 euros » et « 1.200,50 » se lisent comme 40, 29.99 et 1200.50.
+const chiffres = (s: string) => {
+  const t = s.replace(/\s/g, '').replace(/(€|euros?|eur)$/i, '')
+  return (/\..*,/.test(t) ? t.replace(/\./g, '') : t).replace(',', '.')
+}
+/** Le montant d'un budget : vide ou zéro (« 0,00 ») veut dire pas de budget. null si ça ne se lit pas. */
+export const lireBudget = (s: string) => (/^0*(\.0*)?$/.test(chiffres(s)) ? 0 : lireMontant(s))
