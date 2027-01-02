@@ -59,6 +59,9 @@
     // thème, applis masquées et clé API soient identiques partout.
     const PORTAIL = 'https://diay-ten.vercel.app/';
 
+    let TABLETTE = false;
+    try { TABLETTE = !!window.NidoAndroid?.tablette(); } catch {}
+
     const chargement = document.getElementById('chargement');
     const horsligne = document.getElementById('horsligne');
 
@@ -71,7 +74,8 @@
         const minuteur = setTimeout(() => ctrl.abort(), 8000);
         await fetch(PORTAIL + 'manifest.webmanifest', { mode: 'no-cors', cache: 'no-store', signal: ctrl.signal });
         clearTimeout(minuteur);
-        location.replace(PORTAIL);
+        // Android, mode tablette d'entrée : on ouvre directement l'écran d'entrée.
+        location.replace(TABLETTE ? PORTAIL + 'entree/' : PORTAIL);
       } catch {
         chargement.hidden = true;
         horsligne.hidden = false;
@@ -80,6 +84,8 @@
 
     document.getElementById('reessayer').addEventListener('click', ouvrir);
     window.addEventListener('online', ouvrir);
+    // Tablette qui redémarre : le Wi-Fi arrive souvent après Nido, on réessaie toutes les 15 s.
+    if (TABLETTE) setInterval(() => { if (!horsligne.hidden) ouvrir(); }, 15000);
     ouvrir();
   </script>
 </body>

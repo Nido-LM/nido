@@ -91,7 +91,7 @@ export function preparer(d: Record<string, unknown>, maintenant = Date.now()): D
         chemin: "/auth",
         corps: {
           // Une minute de marge : la banque refuse une date au-delà de sa durée maximale.
-          access: { valid_until: new Date(maintenant + (duree - 60) * 1000).toISOString(), transactions: true, balances: false },
+          access: { valid_until: new Date(maintenant + (duree - 60) * 1000).toISOString(), transactions: true, balances: true },
           aspsp: { name: texte(d.banque, 200), country: "FR" },
           state: d.etat,
           redirect_url: RETOUR,
@@ -112,6 +112,9 @@ export function preparer(d: Record<string, unknown>, maintenant = Date.now()): D
       if (d.suite !== undefined) p.set("continuation_key", texte(d.suite, 5000));
       return { methode: "GET", chemin: `/accounts/${d.compte}/transactions?${p}`, enLigne: true };
     }
+    case "solde":
+      if (!estUuid(d.compte)) throw mauvaise();
+      return { methode: "GET", chemin: `/accounts/${d.compte}/balances`, enLigne: true };
     case "fermer":
       if (!estUuid(d.session)) throw mauvaise();
       return { methode: "DELETE", chemin: `/sessions/${d.session}`, enLigne: true };
@@ -146,6 +149,19 @@ export function centimes(s: unknown): number | null {
 }
 
 const propre = (s: unknown) => (typeof s === "string" ? s.replace(/\s+/g, " ").trim() : "");
+
+// Le solde comptable d'abord : c'est celui qui correspond aux opérations lues. Un solde « disponible » peut inclure un découvert.
+const SOLDES = ["CLBD", "ITBD", "XPCD", "VALU", "CLAV", "ITAV"];
+
+function solde(r: Brut): { montant: number; date: string | null } | null {
+  const rang = (b: Brut) => SOLDES.indexOf(b?.balance_type);
+  const l = (r?.balances ?? []).filter((b: Brut) => rang(b) >= 0 && b.balance_amount?.currency === "EUR");
+  const b = l.sort((a: Brut, c: Brut) => rang(a) - rang(c))[0];
+  const n = centimes(b?.balance_amount?.amount);
+  if (n === null) return null;
+  const date = String(b.reference_date ?? b.last_change_date_time ?? "").slice(0, 10);
+  return { montant: String(b.balance_amount.amount).trim().startsWith("-") ? -n || 0 : n, date: /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : null };
+}
 
 type Operation = { date: string; montant: number; libelle: string; detail?: string; virement?: true };
 
@@ -191,6 +207,8 @@ export function reduire(action: string, r: Brut): unknown {
           devise: c.currency,
         })),
       };
+    case "solde":
+      return { solde: solde(r) };
     case "operations": {
       let ignorees = 0;
       const operations = [];

@@ -2,11 +2,15 @@ import { describe, expect, it } from 'vitest'
 import { actualiser, conclure, deconnecter, demander, modifierLien } from './banques'
 import * as c from './coffre'
 import { creerCommun, inviter, quitter, rejoindre, sessionCommune } from './commun'
-import { ajouterCompte, importer, lire, nouvelles, operationsDe, supprimerCompte, type Session } from './depot'
+import { ajouterCompte, choisirTheme, importer, lire, noterSolde, nouvelles, operationsDe, supprimerCompte, type Session } from './depot'
 import { lireDate, lireFichier, lireMontant } from './lecture'
 import { Conflit, type Communs, type Magasin } from './magasin'
 import { ErreurRelais, type Relais } from './relais'
 import { nettoyer, sansNumeros } from './nettoyage'
+import { classer, marchand } from './classer'
+import { codePartage, partagerCompte, publier, toutRetirer } from './partage'
+import { assembler, chargesRegulieres, cleDuCode, filtrer, grouper, ouvrirPartage, trier, type LignePartage } from '../partage/lecteur'
+import { partageExemple } from '../partage/exemple'
 import type { Bloc, Coffre, Enveloppe, OperationLue } from './types'
 
 const octets = (s: string) => new TextEncoder().encode(s)
@@ -190,8 +194,8 @@ describe('banques', () => {
   const page = (o: OperationLue[], suite: string | null = null) => ({ operations: o, ignorees: 0, suite })
   function fauxRelais() {
     const appels: unknown[][] = []
-    const r: Relais & { appels: unknown[][]; etat: string; pages: Relais['operations'] } = {
-      appels, etat: '',
+    const r: Relais & { appels: unknown[][]; etat: string; pages: Relais['operations']; leSolde: Awaited<ReturnType<Relais['solde']>> } = {
+      appels, etat: '', leSolde: null,
       pages: async () => page([]),
       banques: async () => [],
       autoriser: async (_b, _d, etat) => { r.etat = etat; return 'https://auth.enablebanking.com/x' },
@@ -200,6 +204,7 @@ describe('banques', () => {
         comptes: [{ uid: `uid-${appels.length}`, cle: 'empreinte', nom: 'Compte', fin: '0189', devise: 'EUR' }],
       }),
       operations: (...a) => { appels.push(a); return r.pages(...a) },
+      solde: async () => r.leSolde,
       fermer: async (x) => void appels.push(['fermer', x]),
     }
     return r
@@ -226,6 +231,19 @@ describe('banques', () => {
     expect(r.appels.at(-1)![1]).toMatch(/^\d{4}-\d{2}-\d{2}$/)
     expect(operationsDe(await lire(s), compte.id)).toHaveLength(2)
     expect([...s.magasin.blocs.values()].map((b) => atob(b.donnees)).join()).not.toMatch(/SESSION|LCL|PAIN/)
+  })
+  it('garde le solde de la banque, et s’en passe si elle ne le donne pas', async () => {
+    const { s, r, compte } = await connecte()
+    await actualiser(s, r)
+    expect((await lire(s)).comptes[0]).not.toHaveProperty('solde')
+    r.leSolde = { montant: 12345, date: '2026-12-31' }
+    await actualiser(s, r)
+    await noterSolde(s, compte.id, { montant: 1, date: '2026-12-01' }) // un vieux fichier
+    expect((await lire(s)).comptes[0].solde).toEqual({ montant: 12345, date: '2026-12-31' })
+    const { solde } = r
+    r.solde = async () => { throw new ErreurRelais('acces', 'refusé') }
+    expect((await actualiser(s, r)).erreurs).toEqual([])
+    r.solde = solde
   })
   it('période refusée : relit sans date', async () => {
     const { s, r } = await connecte()
@@ -305,6 +323,7 @@ describe('coffre commun', () => {
         membres.get(x!.commun)!.add(qui)
       },
       quitter: async (id) => void membres.get(id)?.delete(qui),
+      partages: () => { throw new Error('pas utilisé ici') },
     })
     return { etat, pour }
   }
@@ -355,5 +374,139 @@ describe('coffre commun', () => {
     etat.invitations.set('piege', i)
     await expect(rejoindre(lea, pour('lea'), code)).rejects.toThrow('modifiée')
     expect(lea.magasin.blocs.size).toBe(0)
+  })
+})
+
+describe('solde dans les fichiers', () => {
+  it('OFX et LCL', () => {
+    const ofx = '<OFX><STMTRS><BANKTRANLIST><STMTTRN><DTPOSTED>20261215<TRNAMT>-5.00<NAME>PAIN</STMTTRN></BANKTRANLIST><LEDGERBAL><BALAMT>-12.30<DTASOF>20261231120000</LEDGERBAL><AVAILBAL><BALAMT>500<DTASOF>20261231</AVAILBAL></STMTRS></OFX>'
+    expect(lireFichier(octets(ofx)).solde).toEqual({ montant: -1230, date: '2026-12-31' })
+    expect(lireFichier(octets(ofx.replace(/<LEDGERBAL>.*<\/LEDGERBAL>/, ''))).solde).toBeUndefined()
+    expect(lireFichier(latin('01/12/2026;-12,34;Carte;;CB CINEMA;;0;Divers\r\n04/12/2026;1234,56;;;00123 123456X\r\n')).solde).toEqual({ montant: 123456, date: '2026-12-04' })
+  })
+})
+
+describe('classement', () => {
+  const o = (id: string, compte: string, date: string, montant: number, libelle: string, plus = {}) => ({ id, compte, ...op(date, montant, libelle), ...plus })
+  it('un même marchand garde le même nom', () => {
+    expect(marchand('CB BOULANGERIE DU PORT FACT 191226')).toBe(marchand('BOULANGERIE DU PORT 05/01/27'))
+    expect(marchand('PRLV SEPA EDF 123456')).toBe('Edf')
+    expect(marchand('123')).toBe('Sans libelle')
+  })
+  it('thèmes : libellé, puis banque, puis choix à la main', () => {
+    const l = classer([
+      o('1', 'a', '2026-12-01', -100, 'CB CARREFOUR CITY'), o('2', 'a', '2026-12-01', -100, 'XYZ', { categorie: 'Transports' }),
+      o('3', 'a', '2026-12-01', -100, 'INCONNU'), o('4', 'a', '2026-12-01', 200000, 'VIR SEPA SOCIETE'),
+      o('5', 'a', '2026-12-01', -100, 'PRLV ASSURANCE HABITATION'), o('6', 'a', '2026-12-01', -500, 'VIREMENT M DUPONT'),
+    ], { Inconnu: 'sante' })
+    expect(l.map((x) => x.theme)).toEqual(['alimentation', 'transport', 'sante', 'revenus', 'logement', 'virements'])
+  })
+  it('un virement entre ses comptes n’est ni une dépense ni un revenu, chacun une seule fois', () => {
+    const l = classer([
+      o('1', 'a', '2026-12-01', -5000, 'VIR VERS LIVRET'), o('2', 'b', '2026-12-02', 5000, 'VIREMENT RECU'),
+      o('3', 'a', '2026-12-03', -5000, 'VIR LOYER'), o('4', 'b', '2026-12-20', 5000, 'VIR AUTRE'), o('5', 'b', '2026-12-01', 5000, 'REMBOURSEMENT'),
+    ])
+    expect(l.map((x) => x.nature)).toEqual(['interne', 'interne', 'depense', 'revenu', 'revenu'])
+  })
+  it('charges régulières', () => {
+    const mois = (n: number, pas: number, f: (i: number) => number) => Array.from({ length: n }, (_, i) =>
+      o(`${pas}-${i}`, 'a', new Date(Date.UTC(2026, i * pas, 5)).toISOString().slice(0, 10), f(i), `PRLV C${'ABCDEFGHIJKLM'[pas]}X`))
+    const l = classer([...mois(4, 1, (i) => -1000 - i), ...mois(3, 3, () => -3000), ...mois(2, 12, () => -9000), ...mois(4, 2, () => -100)])
+    const r = (p: string) => [...new Set(l.filter((x) => x.id.startsWith(p)).map((x) => x.rythme))]
+    expect([r('1-'), r('3-'), r('12-'), r('2-')]).toEqual([['mensuel'], ['trimestriel'], ['annuel'], [undefined]])
+  })
+})
+
+describe('partage avec Homy', () => {
+  async function foyer() {
+    const lignes = new Map<string, Omit<LignePartage, 'maj'>>()
+    const ecrits: number[] = []
+    const communs = {
+      partages: (commun: string, qui: string | null) => ({
+        lire: async () => [...lignes.values()].filter((l) => l.commun_id === commun && l.user_id === qui),
+        ecrire: async (l: Omit<LignePartage, 'maj'>[]) => { ecrits.push(l.length); l.forEach((x) => lignes.set(x.id, x)) },
+        supprimer: async (ids: string[]) => ids.forEach((i) => lignes.delete(i)),
+      }),
+    } as unknown as Communs
+    const commun = { id: 'commun-1', cle: c.versB64(c.hasard(32)) }
+    const s = await ouvrirSession()
+    const [a, b] = [await ajouterCompte(s, 'Courant'), await ajouterCompte(s, 'Secret')]
+    await noterSolde(s, a.id, { montant: 99900, date: '2026-12-31' })
+    await importer(s, a.id, [{ ...op('2026-11-05', -350, 'CB BOULANGERIE'), detail: 'DU PORT' }, op('2026-12-05', -700, 'CB BOULANGERIE')])
+    await importer(s, b.id, [op('2026-12-06', -900, 'CADEAU SURPRISE')])
+    const voir = async () => {
+      const cle = await cleDuCode(await codePartage(commun))
+      return assembler(await Promise.all([...lignes.values()].map(async (l) => ({ proprietaire: l.user_id, maj: '', contenu: await ouvrirPartage(cle, l) }))))
+    }
+    return { s, communs, commun, a, b, lignes, ecrits, voir }
+  }
+  it('seul le compte choisi sort, chiffré, et rien n’est réécrit sans changement', async () => {
+    const f = await foyer()
+    await publier(f.s, f.communs, f.commun, U)
+    expect(f.lignes.size).toBe(0)
+    await partagerCompte(f.s, f.communs, f.commun, U, f.a.id, { libelles: true })
+    const p = await f.voir()
+    expect(p.comptes).toEqual([{ id: f.a.id, nom: 'Courant', libelles: true, proprietaire: U, solde: { montant: 99900, date: '2026-12-31' } }])
+    expect(p.operations.map((o) => [o.date, o.montant, o.theme, o.marchand, o.detail])).toEqual([
+      ['2026-12-05', -700, 'alimentation', 'Boulangerie', undefined], ['2026-11-05', -350, 'alimentation', 'Boulangerie', 'DU PORT']])
+    expect(JSON.stringify(p)).not.toMatch(/CADEAU|Secret/)
+    expect([...f.lignes.values()].map((l) => atob(l.donnees)).join()).not.toMatch(/BOULANG|Courant|2026/)
+    const n = f.ecrits.reduce((x, y) => x + y)
+    await publier(f.s, f.communs, f.commun, U)
+    expect(f.ecrits.reduce((x, y) => x + y)).toBe(n)
+    await choisirTheme(f.s, 'Boulangerie', 'loisirs')
+    await publier(f.s, f.communs, f.commun, U)
+    expect((await f.voir()).operations.map((o) => o.theme)).toEqual(['loisirs', 'loisirs'])
+  })
+  it('sans libellés et depuis un mois : le reste est retiré, puis tout', async () => {
+    const f = await foyer()
+    await partagerCompte(f.s, f.communs, f.commun, U, f.a.id, { libelles: true })
+    await partagerCompte(f.s, f.communs, f.commun, U, f.a.id, { libelles: false, depuis: '2026-12' })
+    const p = await f.voir()
+    expect(p.operations).toHaveLength(1)
+    expect(JSON.stringify(p)).not.toMatch(/boulang|port/i)
+    await partagerCompte(f.s, f.communs, f.commun, U, f.b.id, { libelles: true })
+    await partagerCompte(f.s, f.communs, f.commun, U, f.a.id, null)
+    expect((await f.voir()).comptes.map((x) => x.nom)).toEqual(['Secret'])
+    const enCours = publier(f.s, f.communs, f.commun, U)
+    await Promise.all([toutRetirer(f.s, f.communs, f.commun, U), enCours])
+    await publier(f.s, f.communs, f.commun, U)
+    expect(f.lignes.size).toBe(0)
+  })
+  it('un compte supprimé disparaît ; un autre coffre commun ne reçoit rien ; un morceau déplacé ne s’ouvre pas', async () => {
+    const f = await foyer()
+    await partagerCompte(f.s, f.communs, f.commun, U, f.a.id, { libelles: true })
+    const l = [...f.lignes.values()][0]
+    const cle = await cleDuCode(await codePartage(f.commun))
+    await expect(ouvrirPartage(cle, { ...l, user_id: 'autre' })).rejects.toThrow()
+    await expect(cleDuCode('ABC')).rejects.toThrow('32')
+    await publier(f.s, f.communs, { ...f.commun, id: 'commun-2' }, U)
+    expect([...f.lignes.values()].every((x) => x.commun_id === 'commun-1')).toBe(true)
+    await supprimerCompte(f.s, f.a.id)
+    await publier(f.s, f.communs, f.commun, U)
+    expect(f.lignes.size).toBe(0)
+  })
+  it('un coffre abîmé ne remplace pas la copie', async () => {
+    const f = await foyer()
+    await partagerCompte(f.s, f.communs, f.commun, U, f.a.id, { libelles: true })
+    const n = f.lignes.size
+    f.s.magasin.blocs.set('z', { id: 'z', revision: 1, donnees: btoa('x'.repeat(60)) })
+    await expect(publier(f.s, f.communs, f.commun, U)).rejects.toThrow('illisible')
+    expect(f.lignes.size).toBe(n)
+  })
+  it('foyer d’exemple : filtres, tri, groupes, charges', () => {
+    const p = partageExemple('m', 'l', new Date(2026, 11, 31))
+    const dec = { du: '2026-12-01', au: '2026-12-31' }
+    expect(p.comptes.map((x) => x.proprietaire).sort()).toEqual(['l', 'm', null].sort())
+    expect(filtrer(p, { ...dec, natures: ['interne'] })).toHaveLength(4)
+    expect(filtrer(p, { ...dec, proprietaires: [null], natures: ['depense'] })).toHaveLength(5)
+    expect(filtrer(p, { ...dec, texte: 'electricite' })).toHaveLength(1)
+    expect(filtrer(p, { ...dec, min: 9000, max: 10000, natures: ['depense'] })).toHaveLength(1)
+    const depenses = filtrer(p, { ...dec, natures: ['depense'] })
+    expect(trier(depenses, 'montant')[0].marchand).toBe('Crédit Exemple')
+    expect(grouper(depenses, 'theme')[0].cle).toBe('banque')
+    expect(grouper(depenses, 'theme').reduce((t, g) => t + g.total, 0)).toBe(depenses.reduce((t, o) => t + o.montant, 0))
+    expect(grouper(p.operations, 'mois').map((g) => g.cle)).toHaveLength(12)
+    expect(chargesRegulieres(p).find((x) => x.marchand === 'Électricité Exemple')).toMatchObject({ montant: 9430, jour: 12, rythme: 'mensuel', theme: 'energie' })
   })
 })
