@@ -38,7 +38,7 @@ Le script même origine `/portail-presence.js` envoie un signe de vie toutes les
 ## Synchronisation en direct
 `portail_profiles`, `portail_app_prefs` et `portail_api_keys` sont dans la publication `supabase_realtime` : s'abonner à `postgres_changes` filtré sur `user_id=eq.<id>`. Le thème choisi sur un appareil s'applique tout de suite sur les autres.
 
-Dans le navigateur, le portail recopie aussi le thème effectif dans `localStorage['portail.theme']` (`clair` / `sombre`) et les préférences dans `localStorage['portail.prefs']`, pour que les sous-applis du même site puissent les lire sans requête.
+Dans le navigateur, le portail recopie aussi le thème choisi dans `localStorage['portail.theme']` (`clair`, `sombre` ou `systeme` en mode Auto) et les préférences dans `localStorage['portail.prefs']`, pour que les sous-applis du même site puissent les lire sans requête.
 
 ## Panel admin avancé (migration `20261220162303_portail_admin_panel.sql`)
 

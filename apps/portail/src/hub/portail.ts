@@ -91,7 +91,7 @@ export function applyPrefs(p: Preferences) {
   root.style.colorScheme = dark ? 'dark' : 'light';
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#0b0b10' : '#f6f6f9');
   localStorage.setItem(CACHE_KEY, JSON.stringify(p));
-  localStorage.setItem('portail.theme', dark ? 'sombre' : 'clair');
+  localStorage.setItem('portail.theme', p.theme); // « systeme » compris : voir applyTheme dans /ateliers/kit.js
 }
 
 /**

@@ -4,7 +4,8 @@
 
 ## En cours
 
-_(rien)_
+- **Thème « Auto » dans l'appli Mac** (retour de Léa, 02/01) : une fois la fenêtre passée en sombre le soir, tout Nido y restait en sombre le jour.
+  Le portail et le kit disent maintenant « systeme » à l'appli, sans nouvelle version à installer. Reproduit et corrigé dans une simulation ; à relire par Max.
 
 ## Mise en prod
 
