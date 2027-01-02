@@ -8,8 +8,6 @@ _(rien)_
 
 ## Mise en prod
 
-- **Logiciel Windows et Mac qui ne se construisait plus** (01/01) : `Porte.tsx` et `porte.ts` ne se distinguaient que par une majuscule.
-  `porte.ts` devient `acces.ts`, et un test empêche que ça revienne. Prêt, à fusionner avec la prochaine mise en ligne groupée
 - Mansarde vers l'arrière (pente du mur du fond), crayon sur la vue de face (glisser les étagères, toucher une cote pour la changer), panneau « Arrondis » (portes, tiroirs, côtés, dessus, étagères, arêtes), sections repliables et écran Conception réordonné : PR 60 prête, à fusionner
 
 ## À faire
@@ -30,6 +28,8 @@ _(rien)_
 
 ## Terminé
 
+- **Logiciel Windows et Mac réparé** (PR 126, 02/01) : `Porte.tsx` et `porte.ts` ne se distinguaient que par une majuscule.
+  `porte.ts` devient `acces.ts`, et un test empêche que ça revienne.
 - **En ligne le 23/12** : PR 55, avec la mise en prod groupée du 23/12 ; détail dans les lignes qui suivent.
 - Plans cotés pièce par pièce avec perçages au système 32, exports DXF et SVG (pièces et panneaux calepinés), feuille de route en vrai PDF ; nouveaux meubles : table, banc, établi, dressing (penderies), meuble d'angle en L ; fond coupé en plusieurs parties quand il dépasse un panneau (PR 55)
 - Version de base : meuble aux cotes ou niche entre deux murs, caisson paramétrique, contrôles (flèche, fixation murale…)

@@ -418,7 +418,7 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | Liste | 🔨 En cours | 🚀 Mise en prod | 📋 À faire | ✅ Terminé |
 | --- | :-: | :-: | :-: | :-: |
 | [Portail et Nido Core](docs/taches/portail.md) | · | 2 | 11 | 31 |
-| [dIAy (menuiserie)](docs/taches/diay.md) | · | 2 | 13 | 20 |
+| [dIAy (menuiserie)](docs/taches/diay.md) | · | 1 | 13 | 21 |
 | [Auto dIAg (auto et moto)](docs/taches/auto-diag.md) | · | · | 2 | 11 |
 | [Parley (anglais)](docs/taches/parley.md) | · | · | 4 | 8 |
 | [Nido Loisirs (balades moto)](docs/taches/loisirs.md) | · | · | 6 | 7 |
@@ -429,15 +429,23 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Nido Banque (version de test)](docs/taches/banque.md) | · | 1 | 6 | 6 |
 | [Nido Connect](docs/taches/connect.md) | · | · | 3 | 7 |
 | [Nido Drive (les fichiers sur la tour)](docs/taches/drive.md) | · | 1 | 6 | · |
+| [Homy](docs/taches/homy.md) | 2 | · | 3 | 4 |
 | [Nido IA (discuter avec des agents qui se relaient)](docs/taches/ia.md) | · | 3 | 5 | · |
 | [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 2 | 8 | 19 |
 | [Nido Remote](docs/taches/remote.md) | · | 2 | 5 | 9 |
 | [Nido Transports](docs/taches/transports.md) | · | · | 4 | 2 |
-| **Total** | **0** | **14** | **93** | **141** |
+| **Total** | **2** | **13** | **96** | **146** |
 
 ### 🔨 En cours
 
-_Rien pour l’instant._
+**Homy**
+
+- **Retours de Léa** : tous les 6 mois, fréquence des budgets de dépenses, versement au compte commun, simulateur selon les salaires,
+  supprimer ou créer une catégorie, icônes ton sur ton et camembert aux coins arrondis. À fusionner après la PR 120. Migration `20270102120000_homy_frequence_semestrielle` à appliquer par Max.
+- **Suivi des comptes de Léa et de Max** (`apps/homy/src/ecrans/Suivi.tsx`) : dépenses mois par mois, à ranger par catégorie. L’écran
+  existe avec des données inventées, visibles seulement en local. À brancher sur le partage de Nido Banque (PR 122), puis décider
+  avec Max où enregistrer le classement des dépenses, ainsi que les catégories et sous-catégories créées : ce partage est en
+  lecture seule, et rien n’est encore prévu en base.
 
 ### 🚀 Mise en prod
 
@@ -451,8 +459,6 @@ _Rien pour l’instant._
 
 **dIAy (menuiserie)**
 
-- **Logiciel Windows et Mac qui ne se construisait plus** (01/01) : `Porte.tsx` et `porte.ts` ne se distinguaient que par une majuscule.
-  `porte.ts` devient `acces.ts`, et un test empêche que ça revienne. Prêt, à fusionner avec la prochaine mise en ligne groupée
 - Mansarde vers l'arrière (pente du mur du fond), crayon sur la vue de face (glisser les étagères, toucher une cote pour la changer), panneau « Arrondis » (portes, tiroirs, côtés, dessus, étagères, arêtes), sections repliables et écran Conception réordonné : PR 60 prête, à fusionner
 
 **Appli mère (Windows, Mac, Linux, Android)**
@@ -670,6 +676,17 @@ _Rien pour l’instant._
 - **Se connecter avec le compte Nido** au lieu d’un mot de passe à part.
 - **Miniatures des vidéos** : demande ffmpeg, absent de l’image officielle.
 - **Recherche de photos par lieu et par visage** (Immich) : idée à part, elle pourrait lire les photos du Drive.
+
+</details>
+
+<details>
+<summary><b>Homy</b> · 3</summary>
+
+- **Essayer la nouvelle DA avec de vraies données** : ajouter une dépense, modifier une catégorie, l’archiver puis la réactiver,
+  renommer le foyer.
+- **Regarder deux écrans dans la nouvelle DA** : Bienvenue, et Mon groupe avec des membres. La démo ne les montre pas.
+- **Les autres rubriques**, une à la fois : courses, repas, recettes, lessives, ménage, travaux, rangement.
+  Leurs couleurs sont prévues dans `apps/homy/DESIGN.md`.
 
 </details>
 

@@ -1,6 +1,6 @@
 // Lecture et écriture dans Supabase (tables homy_*, protégées par RLS ; voir la migration homy_budget).
 import { supabase } from './supabase'
-import { debutMois, pourAnnee, type Budget, type Categorie, type Depense, type Reel } from './budget'
+import { debutMois, pourMois, type Budget, type Categorie, type Depense, type Reel } from './budget'
 
 export type Foyer = { id: string; user_id: string; nom: string }
 export type Membre = { user_id: string; nom: string }
@@ -43,7 +43,7 @@ export async function charger(foyer: Foyer, m: number, moi: Membre): Promise<Eta
   ])
   const brutes = nombres(ok(cats)) as Categorie[]
   const budgets = nombres(ok(annuels)) as Budget[]
-  const categories = pourAnnee(brutes, budgets, Math.floor(m / 12))
+  const categories = pourMois(brutes, budgets, m)
   const ids = categories.filter((c) => c.genre === 'cagnotte').map((c) => c.id)
   const verse = ids.length
     ? ok(await supabase.from('homy_depenses').select('categorie_id,montant').in('categorie_id', ids))
@@ -62,7 +62,7 @@ export async function charger(foyer: Foyer, m: number, moi: Membre): Promise<Eta
   return { foyer, categories, brutes, budgets, depenses: nombres(ok(deps)) as Depense[], cagnottes, reels: nombres(ok(reels)) as Reel[], membres, partageGroupe }
 }
 
-type NouvelleCategorie = Omit<Categorie, 'id' | 'foyer_id' | 'archivee' | 'ordre'>
+export type NouvelleCategorie = Omit<Categorie, 'id' | 'foyer_id' | 'archivee' | 'ordre'> & { id?: string }
 
 const commun = (nom: string, genre: Categorie['genre'], icone: string, couleur: string, theme: string, extra: Partial<Categorie> = {}) =>
   ({ nom, genre, icone, couleur, theme, portee: 'commun', personne: null, montant: 0, periodicite: 'mensuel', jour: null, ...extra }) as NouvelleCategorie
@@ -105,7 +105,7 @@ export const CATEGORIES_PERSO: NouvelleCategorie[] = [
 ]
 
 export async function ajouterCategories(foyer: string, l: NouvelleCategorie[], personne: string | null, depart = 0) {
-  const lignes = l.map((c, i) => ({ ...c, foyer_id: foyer, personne: c.portee === 'perso' ? personne : null, ordre: depart + i }))
+  const lignes = l.map((c, i) => ({ ...c, foyer_id: foyer, personne: c.portee === 'perso' ? c.personne ?? personne : null, ordre: depart + i }))
   ok(await supabase.from('homy_categories').insert(lignes))
 }
 
@@ -119,6 +119,11 @@ export async function enregistrerCategorie(c: Partial<Categorie> & { foyer_id: s
   const { id, foyer_id, ...champs } = c
   if (id) ok(await supabase.from('homy_categories').update(champs).eq('id', id))
   else ok(await supabase.from('homy_categories').insert({ foyer_id, ...champs }))
+}
+
+// Seulement pour un frais prévu l'an prochain et abandonné avant d'avoir servi : ses dépenses partiraient avec.
+export async function supprimerCategorie(id: string) {
+  ok(await supabase.from('homy_categories').delete().eq('id', id))
 }
 
 export async function enregistrerDepense(d: Omit<Depense, 'id'> & { id?: string }) {

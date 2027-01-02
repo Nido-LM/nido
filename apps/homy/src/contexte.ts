@@ -1,14 +1,13 @@
-import type { Categorie, Depense, Portee } from './lib/budget'
+import type { Categorie, Depense, Periodicite, Portee } from './lib/budget'
 import type { Etat, Membre } from './lib/donnees'
 
 export type Ecran =
   | { nom: 'maison' }
-  | { nom: 'budget' }
+  | { nom: 'budget'; vue?: 'mois' | 'annee'; an?: number }
   | { nom: 'categorie'; id: string }
   | { nom: 'saisie'; categorie?: string; depense?: Depense }
   | { nom: 'reels'; id: string; an: number }
   | { nom: 'revision'; an: number }
-  | { nom: 'historique' }
   | { nom: 'reglages' }
   | { nom: 'groupe' }
   | { nom: 'editer'; id?: string; portee: Portee }
@@ -25,10 +24,12 @@ export type Ctx = {
   recharger(): Promise<void>
 }
 
-const TEINTES = ['lilas', 'menthe', 'peche', 'glacier', 'rose']
+// Lilas pour qui a créé le foyer (Léa), vert pour la deuxième personne (Max) : l'ordre du groupe Nido peut varier, pas ça.
+const TEINTES = ['sauge', 'peche', 'glacier']
 export const teinteMembre = (etat: Etat, id: string | null) => {
-  const i = etat.membres.findIndex((m) => m.user_id === id)
-  return TEINTES[(i < 0 ? 4 : i) % TEINTES.length]
+  if (id === etat.foyer.user_id) return 'lilas'
+  const i = etat.membres.filter((m) => m.user_id !== etat.foyer.user_id).findIndex((m) => m.user_id === id)
+  return i < 0 ? 'rose' : TEINTES[i % TEINTES.length]
 }
 export const nomMembre = (etat: Etat, id: string | null) => etat.membres.find((m) => m.user_id === id)?.nom ?? '?'
 
@@ -36,9 +37,9 @@ export const nomMembre = (etat: Etat, id: string | null) => etat.membres.find((m
 export const sections = (etat: Etat): { portee: Portee; titre: string }[] =>
   [{ portee: 'commun', titre: 'Commun' }, ...etat.membres.map((m) => ({ portee: m.user_id, titre: `Perso ${m.nom}` }))]
 
+export const UNITES: Record<Periodicite, string> = { mensuel: 'par mois', trimestriel: 'tous les 3 mois', semestriel: 'tous les 6 mois', annuel: 'par an' }
 export const unite = (c: Pick<Categorie, 'genre' | 'periodicite'>) =>
-  c.genre === 'cagnotte' ? 'd’objectif' : c.genre === 'variable' ? 'par mois'
-    : { mensuel: 'par mois', trimestriel: 'tous les 3 mois', annuel: 'par an' }[c.periodicite]
+  c.genre === 'cagnotte' ? 'd’objectif' : UNITES[c.periodicite]
 
 // « Moitié-moitié », « Léa paye tout » ou « Léa 60 %, Max 40 % ».
 export function quiPaye(etat: Etat, parts: Categorie['parts']) {
@@ -50,5 +51,5 @@ export function quiPaye(etat: Etat, parts: Categorie['parts']) {
 
 export const NOMS_MOIS = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre']
 export const nomMois = (m: number) => NOMS_MOIS[m % 12]
-export const dateCourte = (le: string) => new Date(le + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
+export const dateLongue = (le: string) => new Date(le + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
 export type { Membre }
