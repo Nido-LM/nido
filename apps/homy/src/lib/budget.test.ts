@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { annee, anneeAPreparer, anneesConnues, budgetMensuel, convertir, euros, historique, lignesModifiees, lireMontant, mois, partsDuMois, pourAnnee, prevuAnnuel, reelMoyen, resume, type Categorie, type Depense, type Reel } from './budget.ts'
+import { annee, anneeAPreparer, anneesConnues, budgetMensuel, convertir, depensesParTheme, euros, lignesModifiees, lireMontant, mois, partsAnnee, partsDuMois, pourAnnee, prochainsPrelevements, prevuAnnuel, reelMoyen, resume, vueAnnee, type Categorie, type Depense, type Reel } from './budget.ts'
+import { couleurTheme, parOrdre } from '../themes.ts'
 
 const cat = (o: Partial<Categorie>): Categorie => ({
   id: 'x', foyer_id: 'f', nom: 'x', portee: 'commun', personne: null, genre: 'variable', montant: 0,
@@ -131,11 +132,52 @@ test('historique : chaque année garde ses montants, ses catégories et sa fréq
   ]
   const b = [{ categorie_id: 'courses', annee: 2026, montant: 400, periodicite: 'mensuel' as const },
     { categorie_id: 'eau', annee: 2026, montant: 105, periodicite: 'trimestriel' as const }]
-  const en = (an: number) => historique(l, b, [...deps, dep('courses', 80, '2025-03-01')], [], 'commun', an, le18dec)
-  assert.deepEqual(en(2025).lignes.map((x) => x.c.id), ['courses', 'eau', 'canal', 'vacances'])
-  assert.deepEqual([en(2025).prevu, en(2025).reel, en(2025).avant], [4800, 80 + 360 + 240, null])
-  assert.deepEqual(en(2026).lignes.map((x) => x.c.id), ['courses', 'eau', 'chat', 'vacances'])
-  assert.deepEqual([en(2026).prevu, en(2026).avant], [4800 + 420 + 480, 4800])
-  assert.equal(en(2026).lignes[3].reel, 100)  // versé dans la cagnotte, hors total
+  const en = (an: number) => annee(vueAnnee(l, b, an, 2026), [...deps, dep('courses', 80, '2025-03-01')], [], 'commun', an, le18dec)
+  const noms = (an: number) => en(an).themes.flatMap((t) => t.lignes).map((x) => x.c.id)
+  assert.deepEqual(noms(2025), ['courses', 'eau', 'canal'])
+  assert.deepEqual([en(2025).prevu, en(2025).reelADate], [4800, 80 + 360 + 240])
+  assert.deepEqual(noms(2026), ['courses', 'eau', 'chat'])
+  assert.equal(en(2026).prevu, 4800 + 420 + 480)
   assert.deepEqual(anneesConnues(l, [...b, { ...b[0], annee: 2027 }], 2026), [2027, 2026, 2025])
+})
+
+test('prochains prélèvements : dans l’ordre, au montant de l’année où ils tombent', () => {
+  const l = [cat({ id: 'internet', genre: 'fixe', montant: 30, jour: 5 }), cat({ id: 'elec', genre: 'fixe', montant: 78, jour: 25 }),
+    cat({ id: 'jour', genre: 'fixe', montant: 10, jour: 18 }), cat({ id: 'taxe', genre: 'fixe', montant: 1200, periodicite: 'annuel', jour: 20 }),
+    cat({ id: 'perso', genre: 'fixe', montant: 9, jour: 19, portee: 'perso', personne: 'lea' }), cat({ id: 'zero', genre: 'fixe', jour: 20 })]
+  const b = [{ categorie_id: 'internet', annee: 2027, montant: 32, periodicite: 'mensuel' as const }]
+  assert.deepEqual(prochainsPrelevements(l, b, le18dec).map(({ c, le }) => [c.id, c.montant, le.getDate(), le.getMonth()]),
+    [['elec', 78, 25, 11], ['internet', 32, 5, 0], ['jour', 10, 18, 0]])
+  const fin = prochainsPrelevements([cat({ id: 'loyer', genre: 'fixe', montant: 1, jour: 31 })], [], new Date(2027, 0, 31))
+  assert.deepEqual([fin[0].le.getDate(), fin[0].le.getMonth()], [28, 1])
+})
+
+test('préparer 2027 : un frais supprimé ou ajouté ne change rien à 2026', () => {
+  const l = [cat({ id: 'courses', montant: 400, cree_le: '2025-01-01' }),
+    cat({ id: 'iptv', genre: 'fixe', montant: 10, jour: 25, cree_le: '2025-01-01', archivee_le: '2026-12-31' }),
+    cat({ id: 'netflix', genre: 'fixe', montant: 15, jour: 3, cree_le: '2027-01-01T12:00:00+00:00' })]
+  const noms = (an: number) => pourAnnee(l, [], an).filter((c) => !c.archivee).map((c) => c.id)
+  assert.deepEqual(noms(2026), ['courses', 'iptv'])
+  assert.deepEqual(noms(2027), ['courses', 'netflix'])
+  assert.equal(resume(pourAnnee(l, [], 2026), [], 'commun', dec, le18dec).budget, 410)
+  assert.deepEqual(prochainsPrelevements(l, [], new Date(2026, 11, 28)).map((x) => x.c.id), ['netflix'])
+})
+
+test('dépenses du mois par thème, avec le détail', () => {
+  const l = [cat({ id: 'courses', montant: 400, theme: 'alimentation' }), cat({ id: 'internet', genre: 'fixe', montant: 30, jour: 5, theme: 'abonnements' }),
+    cat({ id: 'elec', genre: 'fixe', montant: 78, jour: 25, theme: 'energie' })]
+  const t = depensesParTheme(l, deps, 'commun', dec, le18dec)
+  assert.deepEqual(t.map((x) => [x.theme, x.reel, x.lignes.length]), [['alimentation', 87.7, 1], ['abonnements', 30, 1]])
+})
+
+test('qui paye quoi sur l’année', () => {
+  const l = [cat({ id: 'courses', montant: 400 }), cat({ id: 'internet', genre: 'fixe', montant: 30, parts: { lea: 100 } })]
+  const p = partsAnnee(annee(l, [], [], 'commun', 2026, le18dec).themes, ['lea', 'max'])
+  assert.deepEqual(p.map((x) => [x.id, x.prevu, x.lignes.map((y) => y.c.id)]), [['lea', 2760, ['courses', 'internet']], ['max', 2400, ['courses']]])
+})
+
+test('camembert : ordre fixe (verts, violets, neutres) et couleur fixe, quel que soit le montant', () => {
+  const l = ['autres', 'inconnu', 'transport', 'banque', 'energie', 'logement'].map((theme) => ({ theme }))
+  assert.deepEqual(parOrdre(l).map((t) => t.theme), ['logement', 'energie', 'banque', 'transport', 'autres', 'inconnu'])
+  assert.deepEqual([couleurTheme('animaux'), couleurTheme('inconnu')], ['var(--t-animaux)', 'var(--t-autres)'])
 })

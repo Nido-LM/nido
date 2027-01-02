@@ -1,6 +1,7 @@
-import { IconArrowLeft, IconPencil, IconPlus } from '@tabler/icons-react'
+import { ArrowLeftIcon, GearSixIcon } from '@phosphor-icons/react'
 import { depenseCategorie, euros, moisDe } from '../lib/budget'
-import { dateCourte, nomMembre, nomMois, teinteMembre, type Ctx } from '../contexte'
+import { dateLongue, nomMembre, nomMois, teinteMembre, type Ctx } from '../contexte'
+import { Montant } from '../Montant'
 
 export function Categorie({ etat, mois, aller, id }: Ctx & { id: string }) {
   const c = etat.categories.find((x) => x.id === id)
@@ -8,46 +9,49 @@ export function Categorie({ etat, mois, aller, id }: Ctx & { id: string }) {
   const auj = new Date()
   const d = depenseCategorie(c, etat.depenses, mois, auj, etat.reels)
   const avant = depenseCategorie(c, etat.depenses, mois - 1, auj, etat.reels)
+  const sansBudget = c.montant === 0
   const reste = c.montant - d
+  const part = sansBudget ? 0 : Math.round((d / c.montant) * 100)
   const lignes = etat.depenses.filter((x) => x.categorie_id === c.id && moisDe(x.le) === mois)
-  const quoi = c.portee === 'commun' ? 'Commun' : nomMembre(etat, c.personne)
+  const quand = nomMois(mois).toLowerCase()
 
   return (
-    <div className={`plein c-${c.couleur}`}>
-      <main className="page etroite">
-        <div className="ligne">
-          <button className="retour" aria-label="Retour" onClick={() => aller({ nom: 'budget' })}><IconArrowLeft size={18} /></button>
-          <span className="muted">{quoi} en {nomMois(mois).toLowerCase()}</span>
-          <button className="retour" aria-label="Modifier la catégorie" onClick={() => aller({ nom: 'editer', id: c.id, portee: c.personne ?? 'commun' })}><IconPencil size={18} /></button>
-        </div>
-        <h1 className="titre" style={{ marginTop: 10 }}>{c.nom}</h1>
-        <div className="gros" style={{ fontSize: 'clamp(52px, 15vw, 72px)' }}>{euros(d)}</div>
-        <div className="muted">
-          {c.montant === 0 ? 'Pas encore de budget' : `sur ${euros(c.montant)}, ${reste >= 0 ? `il reste ${euros(reste)}` : `dépassé de ${euros(-reste)}`}`}
-        </div>
-        {c.montant > 0 && <div className={`barre${reste < 0 ? ' depasse' : ''}`}><i style={{ width: `${Math.min(100, (d / c.montant) * 100)}%` }} /></div>}
+    <main className="page etroite">
+      <div className="ligne entete">
+        <button className="retour" aria-label="Retour" onClick={() => aller({ nom: 'budget' })}><ArrowLeftIcon weight="bold" size={18} /></button>
+        <div><h1>{c.nom}</h1><span className="sous">{c.portee === 'commun' ? 'Budget commun' : `Perso ${nomMembre(etat, c.personne)}`}</span></div>
+        <button className="retour" aria-label="Régler cette catégorie" onClick={() => aller({ nom: 'editer', id: c.id, portee: c.personne ?? 'commun' })}><GearSixIcon weight="fill" size={18} /></button>
+      </div>
 
-        <div className="feuille" style={{ marginTop: 10 }}>
-          <div className="liste">
-            {lignes.map((x) => (
-              <button key={x.id} className="item" onClick={() => aller({ nom: 'saisie', depense: x })}>
-                <span className={`av c-${teinteMembre(etat, x.paye_par)}`} aria-label={`Payé par ${nomMembre(etat, x.paye_par)}`}>
-                  {nomMembre(etat, x.paye_par).slice(0, 1).toUpperCase()}
-                </span>
-                <span>{x.note || c.nom}<br /><span className="muted" style={{ fontSize: 13 }}>{dateCourte(x.le)}</span></span>
-                <span className="droite">{euros(x.montant)}</span>
-              </button>
-            ))}
-            {lignes.length === 0 && <p className="muted">Aucune dépense ce mois-ci.</p>}
-            <button className="item" onClick={() => aller({ nom: 'saisie', categorie: c.id })}>
-              <span className="rond"><IconPlus size={16} /></span><span>Ajouter une dépense</span>
+      <div className="vedette vert">
+        <span>{sansBudget ? 'Dépensé' : reste < 0 ? 'Dépassé' : 'Il reste'} en {quand}</span>
+        <Montant v={sansBudget ? d : Math.abs(reste)} className="grand-chiffre" />
+        <span className="muted">{sansBudget ? 'Pas encore de budget' : `${euros(d)} dépensés sur ${euros(c.montant)}`}</span>
+      </div>
+
+      <div className="tuile">
+        {!sansBudget && <>
+          <div className="ligne"><span>Dépensé</span><b>{part} %</b></div>
+          <div className={`barre${reste < 0 ? ' depasse' : ''}`}><i style={{ width: `${Math.min(100, part)}%` }} /></div>
+        </>}
+        <span className="sous">{nomMois(mois - 1)} : {euros(avant)}{!sansBudget && ` sur ${euros(c.montant)}`}</span>
+      </div>
+
+      <h2 className="h2">Dépenses</h2>
+      {lignes.length === 0 ? <p className="muted">Aucune dépense en {quand}.</p> : (
+        <div className="groupe">
+          {lignes.map((x) => (
+            <button key={x.id} className="item" onClick={() => aller({ nom: 'saisie', depense: x })}>
+              <span className={`av personne c-${teinteMembre(etat, x.paye_par)}`} role="img" aria-label={`Payé par ${nomMembre(etat, x.paye_par)}`}>
+                {nomMembre(etat, x.paye_par).slice(0, 1).toUpperCase()}
+              </span>
+              <span className="nom">{x.note || c.nom}<br /><span className="sous date">{dateLongue(x.le)}</span></span>
+              <span className="droite">{euros(x.montant)}</span>
             </button>
-          </div>
-          <p className="muted" style={{ textAlign: 'center' }}>
-            {nomMois(mois - 1)} : {euros(avant)}{c.montant ? ` sur ${euros(c.montant)}` : ''}
-          </p>
+          ))}
         </div>
-      </main>
-    </div>
+      )}
+      <button className="bouton" onClick={() => aller({ nom: 'saisie', categorie: c.id })}>Ajouter une dépense</button>
+    </main>
   )
 }
