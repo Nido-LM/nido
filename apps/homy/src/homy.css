@@ -11,7 +11,8 @@
   --t-logement: #1c3306; --t-alimentation: #657b27; --t-animaux: #9cb45a; --t-energie: #c3d99a; --t-banque: #56264f;
   --t-abonnements: #94699f; --t-loisirs: #c995d6; --t-transport: #efcbdc; --t-epargne: #c9ab7c; --t-autres: #cfd0c8;
   --t-achats: #c07a35; --t-sante: #4f86ad; --t-impots: #85705e;
-  --t-revenus: #9cb45a; --t-scolarite: #3f8f86;
+  --t-revenus: #9cb45a; --t-scolarite: #3f8f86; --t-foret: #3b4f1e; --t-sauge: #8ca34c; --t-tilleul: #dbe6bd;
+  --ti-foret: #3b4f1e; --ti-sauge: #51650f; --ti-tilleul: #5f7237; --tp-foret: #9cb45a; --tp-sauge: #3b4a00; --tp-tilleul: #6f8347;
   /* icône ton sur ton : --ti dans une case, --tp sur une part du camembert */
   --ti-logement: #35511e; --ti-alimentation: #4b6000; --ti-animaux: #576b00; --ti-energie: #5f7237; --ti-banque: #6b3a63;
   --ti-abonnements: #734a7e; --ti-loisirs: #81518d; --ti-transport: #935a78; --ti-epargne: #805f26; --ti-autres: #6b6c65;
@@ -35,7 +36,8 @@
   --t-logement: #e3eecb; --t-alimentation: #b9cd84; --t-animaux: #8ca34c; --t-energie: #657b27; --t-banque: #efcbdc;
   --t-abonnements: #d3a0e0; --t-loisirs: #a474b2; --t-transport: #94547f; --t-epargne: #c9ab7c; --t-autres: #80857a;
   --t-achats: #c07a35; --t-sante: #4f86ad; --t-impots: #85705e;
-  --t-revenus: #8ca34c; --t-scolarite: #3f8f86;
+  --t-revenus: #8ca34c; --t-scolarite: #3f8f86; --t-foret: #c3d99a; --t-sauge: #3b4f1e; --t-tilleul: #9cb45a;
+  --ti-foret: #c3d99a; --ti-sauge: #98b05e; --ti-tilleul: #b9cd84; --tp-foret: #6f8347; --tp-sauge: #b9cd84; --tp-tilleul: #3b4a00;
   /* icône ton sur ton : --ti dans une case, --tp sur une part du camembert */
   --ti-logement: #d6e8a9; --ti-alimentation: #c2d68d; --ti-animaux: #abc36b; --ti-energie: #98b05e; --ti-banque: #ffc4e1;
   --ti-abonnements: #e6b2f3; --ti-loisirs: #cf9ddd; --ti-transport: #d28dba; --ti-epargne: #e1bd84; --ti-autres: #acb1a6;
@@ -150,6 +152,9 @@ b { font-weight: 600; }
 .segment .pill { padding: 8px 16px; font-weight: 600; }
 .segment.egal { margin-top: 12px; }
 .segment.egal .pill { flex: 1; }
+.clarte { flex-wrap: wrap; }
+.clarte .segment { background: var(--h-bg); }
+@media (max-width: 719px) { .clarte .segment { flex-basis: 100%; } .clarte .segment .pill { flex: 1; } }
 .icones { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 8px; }
 .icones .pill { height: 44px; padding: 0; border-radius: 12px; display: grid; place-items: center; }
 .lien { display: block; border: 0; background: none; padding: 8px 0 0; font-size: 13px; font-weight: 600; text-align: left; color: var(--h-noir);
@@ -300,7 +305,7 @@ button.item:active, .item.survol { background: var(--h-line); }
 .creation .pill { background: var(--h-chip); }
 .creation .pill[aria-pressed='true'] { background: var(--h-noir); color: var(--h-sur-noir); }
 .creation .champ input { background: var(--h-chip); }
-.creation .icones { max-height: 200px; overflow-y: auto; padding: 4px; margin: 0 -4px; }
+.creation .icones, .fiche > .icones { max-height: 200px; overflow-y: auto; padding: 4px; margin: 0 -4px; }
 .teintes { display: grid; grid-template-columns: repeat(auto-fill, 44px); gap: 4px; }
 .teintes button { width: 44px; height: 44px; border: 0; background: none; border-radius: 50%; display: grid; place-items: center; }
 .teintes i { width: 28px; height: 28px; border-radius: 50%; }
@@ -309,7 +314,18 @@ button.item:active, .item.survol { background: var(--h-line); }
 .detail.plein > :first-child { border-top: 0; }
 .titre-panneau { display: flex; align-items: center; gap: 12px; }
 .titre-panneau h2 { margin: 0; flex: 1; min-width: 0; }
-@media (max-width: 719px) { .suivi-compte.ouverte .camembert-compte { display: none; } }
+/* Un détail plus court que la liste ne doit pas faire remonter la page (voir ecrans/place.ts). */
+.suivi-compte.ouverte > .panneau { min-height: 100vh; }
+.suivi-compte.ouverte > .panneau > .groupe { flex: none; }
+.panneau { scroll-margin-top: 88px; }
+.trouvees { border-top: 1px solid var(--h-line); }
+.trouvees:first-child { border-top: 0; }
+.trouvees > .sous { margin: 0; padding: 12px 16px 4px; }
+.note-operation { overflow-wrap: anywhere; }
+.note-saisie { gap: 8px; }
+.note-saisie input { background: var(--h-chip); }
+.apparence .creation { border: 0; padding: 0; }
+.carte .ligne.sous { gap: 12px; }
 .a-classer { flex-direction: row; align-items: center; }
 .a-classer .nom { flex: 1; }
 .classer { padding: 4px 0 16px; display: flex; flex-direction: column; gap: 12px; }
