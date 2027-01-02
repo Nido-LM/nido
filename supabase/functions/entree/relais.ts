@@ -3,8 +3,11 @@
 // Demandes (POST) :
 //   { action: "code", jeton }        → { code }                     la tablette demande un code à saisir dans Nido
 //   { action: "etat", jeton, ai }    → { relie, mode, fixe, photos, liens, agenda }   « ai » = les photos qu'elle a déjà
+//   { action: "train", jeton }       → { trajet, trains, etat }    prochains trains du trajet choisi dans Nido Transports
 //   { action: "essai", url }         → { rappels }                  vérifie une adresse d'agenda (session Nido obligatoire)
 // Le jeton n'est gardé nulle part en clair, et l'adresse de l'agenda ne sort jamais d'ici.
+import { etatDe, trains } from "../transports-relais/relais.ts";
+import { estGare, estLigne } from "../transports-relais/logique.ts";
 import { ADRESSE, jourParis, type Rappel, rappels } from "./logique.ts";
 
 const CORS = { "access-control-allow-origin": "*", "access-control-allow-headers": "authorization, apikey, content-type, x-client-info", "access-control-allow-methods": "POST, OPTIONS" };
@@ -19,6 +22,30 @@ async function base(chemin: string, corps: unknown): Promise<unknown> {
   const t = await r.text();
   if (!r.ok) throw new Error(`${chemin} ${r.status}`);
   return t ? JSON.parse(t) : null;
+}
+
+async function lire(chemin: string): Promise<unknown> {
+  const cle = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+  const r = await fetch(`${Deno.env.get("SUPABASE_URL")}/rest/v1/${chemin}`, { headers: { apikey: cle, authorization: `Bearer ${cle}` }, signal: AbortSignal.timeout(15_000) });
+  if (!r.ok) { await r.body?.cancel(); throw new Error(`lecture ${r.status}`); }
+  return await r.json();
+}
+
+type Gare = { id: string; nom: string; ville: string };
+/** Depuis l'entrée de la maison, c'est toujours l'aller : le trajet de la personne qui a relié la tablette. */
+async function train(hash: string): Promise<unknown> {
+  const [e] = await lire(`entree_ecrans?jeton_hash=eq.${hash}&select=user_id`) as { user_id: string }[];
+  if (!e) return { trajet: null };
+  const [r] = await lire(`transports_reglages?user_id=eq.${e.user_id}&select=lignes,trajet`) as { lignes: { id: string; code: string; couleur: string; encre: string }[]; trajet: { ligne: string; de: Gare; vers: Gare } | null }[];
+  const t = r?.trajet;
+  if (!t || !estLigne(t.ligne) || !estGare(t.de?.id) || !estGare(t.vers?.id)) return { trajet: null };
+  const l = r.lignes.find((x) => x.id === t.ligne);
+  const [a, b] = await Promise.allSettled([trains(t.ligne, t.de.id, t.vers.id), etatDe(t.ligne)]);
+  return {
+    trajet: { pour: /^Paris/.test(t.vers.ville) ? "Paris" : t.vers.nom.split(" - ")[0], code: l?.code ?? "", couleur: l?.couleur ?? "", encre: l?.encre ?? "" },
+    trains: a.status === "fulfilled" ? a.value.trains : null,
+    etat: b.status === "fulfilled" ? { etat: b.value.valeur.etat, titre: b.value.valeur.infos[0]?.titre ?? "" } : null,
+  };
 }
 
 async function agenda(url: string): Promise<Rappel[]> {
@@ -49,6 +76,7 @@ export async function repondre(req: Request): Promise<Response> {
       await base("/rest/v1/rpc/entree_code", { p_hash: hash, p_code: code });
       return json(200, { code });
     }
+    if (c.action === "train") return json(200, await train(hash));
     if (c.action !== "etat") return json(400, { erreur: "action" });
 
     const [e] = await base("/rest/v1/rpc/entree_etat", { p_hash: hash }) as { id: string; mode: string; fixe: string | null; agenda: string; url: string | null }[];

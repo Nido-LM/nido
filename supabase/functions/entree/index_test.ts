@@ -1,5 +1,6 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import { ADRESSE, jourParis, rappels } from "./logique.ts";
+import { repondre } from "./relais.ts";
 
 const ZONE = `BEGIN:VTIMEZONE
 TZID:Europe/Paris
@@ -55,4 +56,31 @@ Deno.test("le jour et l'adresse", () => {
   assertEquals(jourParis(new Date("2027-07-01T21:59:00Z")), "2027-07-01");
   assertEquals(ADRESSE.test("https://calendar.google.com/calendar/ical/abc%40group.calendar.google.com/private-0123456789abcdef/basic.ics"), true);
   for (const u of ["http://calendar.google.com/calendar/ical/abc/public/basic.ics", "https://calendar.google.com.exemple.test/calendar/ical/abc/public/basic.ics", "https://calendar.google.com/calendar/ical/../public/basic.ics?x=http://interne"]) assertEquals(ADRESSE.test(u), false, u);
+});
+
+Deno.test("train : le trajet de la personne qui a relié la tablette, et rien pour un jeton inconnu", async () => {
+  const env: Record<string, string> = { SUPABASE_URL: "https://base.test", SUPABASE_SERVICE_ROLE_KEY: "sr", PRIM_CLE: "p" };
+  const vraiEnv = Deno.env.get, vrai = globalThis.fetch;
+  Deno.env.get = (n: string) => env[n];
+  const gare = (id: string, nom: string, ville: string) => ({ id, nom, ville });
+  const dans = (min: number) => new Date(Date.now() + min * 60_000).toISOString();
+  let connu = true, prim = 0;
+  globalThis.fetch = ((u: string, init: RequestInit = {}) => {
+    const url = new URL(u), t = url.pathname.split("/").pop(), cle = url.searchParams.get("cle") ?? "";
+    if (url.host !== "base.test") { prim++; return Promise.resolve(new Response("", { status: 503 })); }
+    if (init.method === "POST") return Promise.resolve(new Response(null, { status: 201 }));
+    if (t === "entree_ecrans") return Promise.resolve(Response.json(connu ? [{ user_id: "u1" }] : []));
+    if (t === "transports_reglages") return Promise.resolve(Response.json(url.searchParams.get("user_id") === "eq.u1" ? [{ lignes: [{ id: "C01737", code: "H", couleur: "#8d5e2a", encre: "#ffffff" }], trajet: { ligne: "C01737", de: gare("1", "Ici", "Ici"), vers: gare("2", "Gare du Nord", "Paris 10e") } }] : []));
+    const valeur = cle.includes("trajet") ? [10, 40, 70, 100].map((m) => ({ depart: dans(m), arrivee: dans(m + 40), destination: "Gare du Nord" })) : cle.includes("passages") ? [] : { etat: "perturbe", infos: [{ titre: "Ralenti" }], avenir: [] };
+    return Promise.resolve(Response.json([{ valeur, lu_le: new Date().toISOString() }]));
+  }) as typeof fetch;
+  const demander = async () => (await repondre(new Request("https://f.test", { method: "POST", body: JSON.stringify({ action: "train", jeton: "a".repeat(64) }) }))).json();
+  try {
+    const r = await demander();
+    assertEquals([r.trajet.pour, r.trajet.code, r.trains.length, r.etat, prim], ["Paris", "H", 4, { etat: "perturbe", titre: "Ralenti" }, 0]);
+    connu = false;
+    assertEquals(await demander(), { trajet: null });
+  } finally {
+    globalThis.fetch = vrai; Deno.env.get = vraiEnv;
+  }
 });
