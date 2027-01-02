@@ -3,7 +3,9 @@ import { PlusIcon, XIcon } from '@phosphor-icons/react'
 import { dansPortee, lireMontant, type Depense, type Portee } from '../lib/budget'
 import { ajouterCategories, enregistrerDepense, supprimerDepense } from '../lib/donnees'
 import { type Ctx } from '../contexte'
-import { THEMES } from '../themes'
+import { theme, tousThemes } from '../themes'
+import { Recherche } from './ChoixCategorie'
+import { trouve } from '../lib/recherche'
 
 const aujourdhui = () => {
   const d = new Date()
@@ -19,6 +21,7 @@ export function Saisie({ etat, moi, portee: porteeAccueil, aller, recharger, cat
   const [le, setLe] = useState(depense?.le ?? aujourdhui())
   const [note, setNote] = useState(depense?.note ?? '')
   const [nouvelle, setNouvelle] = useState<{ nom: string; theme: string } | null>(null) // catégorie à créer avec la dépense
+  const [q, setQ] = useState('')
   const [erreur, setErreur] = useState('')
   const [enCours, setEnCours] = useState(false)
 
@@ -40,7 +43,7 @@ export function Saisie({ etat, moi, portee: porteeAccueil, aller, recharger, cat
       if (nouvelle) {
         id = crypto.randomUUID()
         await ajouterCategories(etat.foyer.id, [{ id, nom: nouvelle.nom.trim(), genre: 'variable', montant: 0, periodicite: 'mensuel', jour: null,
-          icone: 'circle', theme: nouvelle.theme, couleur: THEMES[nouvelle.theme].couleur, portee: portee === 'commun' ? 'commun' : 'perso', personne: portee === 'commun' ? null : portee,
+          icone: 'circle', theme: nouvelle.theme, couleur: theme(nouvelle.theme).couleur, portee: portee === 'commun' ? 'commun' : 'perso', personne: portee === 'commun' ? null : portee,
           ...(le < `${new Date().getFullYear()}` && { cree_le: `${le.slice(0, 4)}-01-01T12:00:00Z` }) }], null, Math.max(0, ...etat.brutes.map((c) => c.ordre)) + 1)
         // Elle existe : si la dépense échoue ensuite, un nouvel essai ne la crée pas deux fois.
         setCat(id); setNouvelle(null)
@@ -89,13 +92,14 @@ export function Saisie({ etat, moi, portee: porteeAccueil, aller, recharger, cat
       </div>
 
       <div className="champ">Catégorie
+        <Recherche q={q} chercher={setQ} />
         <div className="pills" role="group" aria-label="Catégorie">
-          {choix.map((c) => (
+          {choix.filter((c) => trouve(q, c.nom, theme(c.theme).nom)).map((c) => (
             <button key={c.id} className="pill" aria-pressed={!nouvelle && cat === c.id} onClick={() => { setCat(c.id); setNouvelle(null); setErreur('') }}>
               {c.nom}
             </button>
           ))}
-          <button className="pill" aria-pressed={!!nouvelle} onClick={() => { setNouvelle(nouvelle ?? { nom: '', theme: 'autres' }); setErreur('') }}>
+          <button className="pill" aria-pressed={!!nouvelle} onClick={() => { setNouvelle(nouvelle ?? { nom: q.trim().slice(0, 40), theme: 'autres' }); setErreur('') }}>
             <PlusIcon weight="bold" size={14} aria-hidden /> Nouvelle catégorie
           </button>
         </div>
@@ -106,7 +110,7 @@ export function Saisie({ etat, moi, portee: porteeAccueil, aller, recharger, cat
             onChange={(e) => { setNouvelle({ ...nouvelle, nom: e.target.value }); setErreur('') }} /></label>
           <label className="champ">Thème
             <select value={nouvelle.theme} onChange={(e) => setNouvelle({ ...nouvelle, theme: e.target.value })}>
-              {Object.entries(THEMES).map(([k, t]) => <option key={k} value={k}>{t.nom}</option>)}</select></label>
+              {tousThemes().map(([k, nom]) => <option key={k} value={k}>{nom}</option>)}</select></label>
         </div>
       )}
 

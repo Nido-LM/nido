@@ -19,36 +19,25 @@ les leur présenter avant de coder. Le reste de ce document explique comment lir
 Pour voir quelque chose : dans Nido Banque, Réglages, créer un coffre commun, y inviter l’autre personne, puis « Partager avec
 Homy » compte par compte. Ensuite, dans Homy : Budget, son onglet, saisir le code.
 
-### À faire 1 : le compte commun dans l’onglet Commun (à décider)
+### Fait : le compte commun dans l’onglet Commun (choix de Léa, 2 janvier 2027)
 
-Un compte du coffre commun arrive avec `proprietaire: null`. `Suivi.tsx` et `analyse` (`lib/suivi.ts`) ne gardent que
-`proprietaire === personne`, et `Accueil.tsx` n’affiche `Suivi` que si `portee !== 'commun'` : il n’apparaît donc nulle part.
-Les cases de Commun viennent des saisies à la main (`homy_depenses`, `homy_reels`, `homy_categories`). Deux pistes :
+Les comptes du coffre commun (`proprietaire: null`) remplissent les cases de l’onglet Commun. Calculs : `apps/homy/src/lib/commun.ts`.
 
-| | Remplir les cases existantes | Ajouter une analyse sous le budget |
-| --- | --- | --- |
-| **Résultat** | « Dépenses du mois » et « Charges fixes » viennent de la banque | Le budget reste saisi à la main, l’analyse du compte s’affiche dessous |
-| **Code** | `Accueil`, `Categorie`, `Reels` et les calculs de `lib/budget.ts` | `ComptesBanque.tsx` seul : rendre `Suivi` après `Accueil`, avec `proprietaire: null` remplacé par `'commun'` et `personne="commun"` |
-| **Difficulté** | Voir ci-dessous | Deux cartes vertes sur la même page, les cases du haut restent vides sans saisie |
+- **Classement** : un choix fait à la main, sinon celui d’une dépense identique, sinon le nom de la catégorie, une dépense de la même enseigne
+  et du même thème, un commerçant connu, puis le thème. Dans le doute, la dépense reste « à classer » et n’est pas comptée.
+- **Doubles comptes** : même montant qu’une dépense saisie, de 2 jours avant à 6 jours après : la saisie compte, une fois.
+- **Charges fixes** : le prélèvement devient le vrai montant du mois, sauf s’il est déjà saisi.
+- **Partage fermé** : Homy dit que seules les saisies et les estimations comptent.
+- **Trois tables**, dans la migration `20270102150000`, appliquée le 2 janvier 2027 : `homy_classements` (numéro de l’opération et catégorie, aussi pour
+  les onglets perso), `homy_themes` et `homy_rubriques` (catégories créées, dans Commun et dans les onglets perso).
 
-Max penche pour voir les vraies données à la place des cases vides, mais n’a pas tranché. Pour remplir les cases, il faut régler :
+### À faire 1 : ce qui manque dans « Analyse »
 
-- **Les doubles comptes** : une dépense déjà saisie à la main peut aussi être dans la banque. Choisir laquelle compte.
-- **Le détail d’une catégorie** : `Categorie.tsx` ouvre chaque dépense dans `Saisie` pour la modifier ou la supprimer. Une opération
-  de la banque n’existe pas dans `homy_depenses` : elle doit être en lecture seule.
-- **La correspondance** : une opération a un `theme`, pas une catégorie de Homy. Plusieurs catégories peuvent avoir le même thème.
-- **Qui a payé** : `paye_par` n’a pas de sens pour un compte commun, mais `partsDuMois` s’en sert.
-- **Les unités** : centimes négatifs dans la banque, euros positifs dans Homy (`enEuros`). Ignorer `nature: 'interne'`.
-- **Partage fermé** : sans Face ID, les montants de la banque disparaissent. Le dire, plutôt que d’afficher 0 €.
+- **Le solde** s’affiche dans Commun, pas encore dans les onglets perso. Il peut être absent.
+- **Les rangements et les catégories créées** sont maintenant gardés (demande de Léa, 2 janvier). Ils sont en clair,
+  sans montant, date ni commerçant ; tout le foyer peut les lire, et qui a accès à la base verrait la catégorie d’une opération anonyme.
 
-### À faire 2 : ce qui manque dans « Analyse »
-
-- **Le solde** : `comptes[].solde` est lu, mais aucun écran de Homy ne l’affiche. Il peut être absent.
-- **Les rangements et les catégories créées** ne vivent qu’en mémoire et se perdent en quittant Homy (un message le dit).
-  Les garder demande une table. **À décider** : en clair, elle révélerait une partie des dépenses ; chiffrée, elle demande une
-  écriture que le partage n’a pas, car il est en lecture seule.
-
-### À faire 3 : rafraîchir tout seul (idée de Max, pas décidée)
+### À faire 2 : rafraîchir tout seul (idée de Max, pas décidée)
 
 Aujourd’hui, Nido Banque relit les banques à la première ouverture du coffre de la journée, ou avec « Actualiser ». Max voudrait
 ne pas avoir à l’ouvrir. L’obstacle : l’autorisation de la banque est chiffrée dans le coffre, et être connecté à Nido ne l’ouvre pas.

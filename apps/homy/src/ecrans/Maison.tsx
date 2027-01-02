@@ -1,4 +1,4 @@
-import { ArrowRightIcon, CaretRightIcon, WalletIcon } from '@phosphor-icons/react'
+import { ArrowRightIcon, CaretRightIcon, LockSimpleIcon, WalletIcon } from '@phosphor-icons/react'
 import { budgetMensuel, dansPortee, depenseCategorie, euros, mois as moisDe, partsDuMois, prochainsPrelevements, resume, type Categorie } from '../lib/budget'
 import { nomMembre, teinteMembre, nomMois, type Ctx } from '../contexte'
 import { BIENTOT, BoutonAjouter, BoutonReglages, useOrdi } from '../cadre'
@@ -7,8 +7,10 @@ import { Montant } from '../Montant'
 import { caseTheme, couleurTheme, parOrdre, theme } from '../themes'
 import { calculAnnee, Camembert, useAnnuel, type Annuel } from './Annee'
 import { RappelRevision } from './Revision'
+import { BoutonAClasser } from './Classer'
 
-type Props = Ctx & { annuel?: Annuel }
+// `ferme` : le compte commun est partagé, mais son accès n'est pas ouvert sur cet appareil.
+type Props = Ctx & { annuel?: Annuel; ferme?: boolean }
 
 export function Maison(p: Props) {
   return useOrdi() ? <TableauDeBord {...p} /> : <AccueilTelephone {...p} />
@@ -31,6 +33,18 @@ function Reste({ etat, aller, setPortee }: Ctx) {
   )
 }
 
+// Le compte commun de la banque : à ouvrir, ou ses dépenses à classer.
+function RappelBanque({ etat, aller, setPortee, mois, ferme }: Props) {
+  if (!ferme) return <BoutonAClasser etat={etat} mois={mois} aller={aller} />
+  return (
+    <button className="tuile a-classer" onClick={() => { setPortee('commun'); aller({ nom: 'budget' }) }}>
+      <span className="av"><LockSimpleIcon weight="fill" size={20} aria-hidden /></span>
+      <span className="nom"><b>Compte commun fermé</b><br /><span className="sous">Ouvre-le pour compter les dépenses de la banque</span></span>
+      <CaretRightIcon weight="bold" size={16} className="chevron" aria-hidden />
+    </button>
+  )
+}
+
 // Téléphone : le quotidien d'abord, puis les rubriques en raccourcis.
 function AccueilTelephone(ctx: Props) {
   const { etat, moi, aller } = ctx
@@ -44,6 +58,7 @@ function AccueilTelephone(ctx: Props) {
         <BoutonReglages aller={aller} />
       </div>
       <Reste {...ctx} />
+      <RappelBanque {...ctx} />
       <RappelRevision etat={etat} aller={aller} />
       {suite.length > 0 && (
         <section className="pile">
@@ -95,6 +110,7 @@ function TableauDeBord({ annuel, ...ctx }: Props) {
         <h1 className="titre">{etat.foyer.nom}, {nomMois(m).toLowerCase()}</h1>
         <div className="ligne"><BoutonAjouter aller={aller} /><BoutonReglages aller={aller} /></div>
       </div>
+      <RappelBanque {...ctx} />
       <RappelRevision etat={etat} aller={aller} />
       <div className="tableau">
         <Reste {...ctx} />
