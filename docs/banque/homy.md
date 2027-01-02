@@ -1,7 +1,7 @@
 # Lire les comptes de Nido Banque depuis Homy
 
 Pour Léa, et pour son IA. Nido Banque prépare les comptes, les soldes et les opérations classées ; Homy n’a qu’à les lire.
-**Rien n’est modifié dans Homy** : le branchement est à faire par elle, quand elle veut.
+Le premier branchement est fait : `apps/homy/src/ecrans/ComptesBanque.tsx` remplit l’écran « Analyse » des onglets perso. La suite est à elle.
 
 ## En deux minutes
 

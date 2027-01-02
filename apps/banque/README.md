@@ -3,7 +3,7 @@
 > 🏠 Vue d’ensemble de Nido, toutes les applis et toutes les tâches : [README principal](../../README.md). Ici : le module bancaire.
 
 Ses opérations bancaires dans un coffre que personne d’autre ne peut ouvrir. Chacun a le sien, avec son compte Nido.
-Module **séparé et temporaire** : il est fait pour être branché dans Homy plus tard, si Léa est d’accord. Homy n’est pas modifiée.
+Module **séparé et temporaire** : il est fait pour être branché dans Homy plus tard, si Léa est d’accord. Homy lit déjà les comptes partagés, dans son écran « Analyse ».
 
 ## Ce qu’il fait
 
