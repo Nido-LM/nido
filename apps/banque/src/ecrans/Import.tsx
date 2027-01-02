@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { SUJET } from '../Banque'
-import { ajouterCompte, importer, nouvelles, operationsDe, type Donnees, type Session } from '../coeur/depot'
+import { ajouterCompte, importer, noterSolde, nouvelles, operationsDe, type Donnees, type Session } from '../coeur/depot'
 import { lireFichier, type Lecture } from '../coeur/lecture'
 import { nettoyer } from '../coeur/nettoyage'
 import { apresEcriture } from '../lib/serveur'
@@ -52,7 +52,11 @@ export function Import({ session, donnees, onFini }: { session: Session; donnees
         id = (await ajouterCompte(session, propre)).id
         setCompte(id) // si la suite échoue, on ne recrée pas le compte
       }
-      setBilan(await apresEcriture(() => importer(session, id, ops), SUJET))
+      setBilan(await apresEcriture(async () => {
+        const n = await importer(session, id, ops)
+        if (lecture?.solde) await noterSolde(session, id, lecture.solde)
+        return n
+      }, SUJET))
     })
   }
 
@@ -76,6 +80,7 @@ export function Import({ session, donnees, onFini }: { session: Session; donnees
           <h3>{ops.length} opérations, du {jourCourt(dates[0])} au {jourCourt(dates.at(-1)!)}</h3>
           <p className="bq-note">
             Format : {lecture.format}. {ops.length - aAjouter.length > 0 ? `${ops.length - aAjouter.length} déjà dans ton coffre.` : ''}
+            {lecture.solde ? ` Solde au ${jourCourt(lecture.solde.date)} : ${euros(lecture.solde.montant)}.` : ''}
           </p>
           {lecture.illisibles.length > 0 && (
             <Erreur texte={`${lecture.illisibles.length} ligne(s) illisible(s), qui ne seront pas importées : ${lecture.illisibles.slice(0, 8).join(', ')}${lecture.illisibles.length > 8 ? '…' : ''}.`} />

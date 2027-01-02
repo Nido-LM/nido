@@ -1,7 +1,6 @@
 /** Les banques connectées : l'autorisation de chacune est chiffrée dans le coffre, comme les opérations. */
 import { chiffrer } from './coffre'
-import { importer, lire, type Donnees, type Session } from './depot'
-import { Conflit } from './magasin'
+import { ecrireBloc, importer, lire, noterSolde, type Donnees, type Session } from './depot'
 import { nettoyer } from './nettoyage'
 import { ErreurRelais, type BanqueProposee, type OperationBanque, type Relais } from './relais'
 import type { Lien, OperationLue } from './types'
@@ -34,17 +33,10 @@ async function ajouterLien(s: Session, lien: Lien) {
 
 /** Relit le lien puis l'écrit ; recommence si un autre appareil l'a changé entre-temps. */
 export async function modifierLien(s: Session, id: string, f: (l: Lien) => Lien): Promise<void> {
-  for (let essai = 0; ; essai++) {
-    const range = (await lire(s)).liens.find((x) => x.contenu.lien.id === id)
-    if (!range) return
-    const { bloc, contenu } = range
-    try {
-      return await s.magasin.remplacerBloc(
-        await chiffrer(s.cle, s.utilisateur, bloc.id, bloc.revision + 1, { genre: 'lien', lien: f(contenu.lien) }))
-    } catch (e) {
-      if (!(e instanceof Conflit) || essai >= 2) throw e
-    }
-  }
+  await ecrireBloc(s, (d) => {
+    const range = d.liens.find((x) => x.contenu.lien.id === id)
+    return range ? { range, contenu: { genre: 'lien', lien: f(range.contenu.lien) } } : null
+  })
 }
 
 /** Prépare la connexion et rend l'adresse où valider auprès de la banque. */
@@ -106,6 +98,9 @@ export async function actualiser(s: Session, relais: Relais, seulement?: string)
         const { operations, ignorees } = await toutLire(relais, c.uid!, depuis)
         bilan.ajoutees += await importer(s, c.compte!, operations.map((o) => ({ ...(lien.masquer ? sansTiers(o) : nettoyer(o, false)), banque: true as const })))
         bilan.ignorees += ignorees
+        // Une autorisation donnée avant l'arrivée des soldes ne les couvre pas : les opérations, elles, restent lisibles.
+        const solde = await relais.solde(c.uid!).catch(() => null)
+        if (solde) await noterSolde(s, c.compte!, { montant: solde.montant, date: solde.date ?? ilYA(0) })
         await modifierLien(s, lien.id, (l) => ({ ...l, comptes: l.comptes.map((x) => (x.cle === c.cle ? { ...x, dernier: debut } : x)) }))
       } catch (e) {
         bilan.erreurs.push(`${lien.banque} : ${(e as Error).message}`)

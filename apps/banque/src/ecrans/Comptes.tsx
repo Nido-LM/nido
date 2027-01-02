@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { SUJET } from '../Banque'
 import { supprimerCompte, type Donnees, type Session } from '../coeur/depot'
 import { apresEcriture } from '../lib/serveur'
-import { Erreur, useAction } from './commun'
+import { Erreur, euros, jourCourt, useAction } from './commun'
 
 /** Les comptes d'un coffre, avec leur suppression. */
 export function Comptes({ session, donnees }: { session: Session; donnees: Donnees }) {
@@ -14,7 +14,7 @@ export function Comptes({ session, donnees }: { session: Session; donnees: Donne
       <ul className="bq-liste">
         {donnees.comptes.map((c) => (
           <li key={c.id}>
-            <span><b>{c.nom}</b></span>
+            <span><b>{c.nom}</b>{c.solde && <small>{euros(c.solde.montant)} au {jourCourt(c.solde.date)}</small>}</span>
             <button type="button" className="bq-lien danger" disabled={occupe} onClick={() => aConfirmer === c.id
               ? void lancer(async () => { try { await apresEcriture(() => supprimerCompte(session, c.id), SUJET) } finally { setAConfirmer(null) } })
               : setAConfirmer(c.id)}>{aConfirmer === c.id ? 'Confirmer : tout supprimer' : 'Supprimer'}</button>
