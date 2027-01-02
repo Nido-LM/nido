@@ -1,5 +1,5 @@
 import { ArrowLeftIcon, GearSixIcon } from '@phosphor-icons/react'
-import { depenseCategorie, euros, moisDe } from '../lib/budget'
+import { budgetMensuel, depenseCategorie, euros, moisDe } from '../lib/budget'
 import { dateLongue, nomMembre, nomMois, teinteMembre, type Ctx } from '../contexte'
 import { Montant } from '../Montant'
 
@@ -9,9 +9,10 @@ export function Categorie({ etat, mois, aller, id }: Ctx & { id: string }) {
   const auj = new Date()
   const d = depenseCategorie(c, etat.depenses, mois, auj, etat.reels)
   const avant = depenseCategorie(c, etat.depenses, mois - 1, auj, etat.reels)
-  const sansBudget = c.montant === 0
-  const reste = c.montant - d
-  const part = sansBudget ? 0 : Math.round((d / c.montant) * 100)
+  const budget = c.genre === 'cagnotte' ? c.montant : budgetMensuel(c)
+  const sansBudget = budget === 0
+  const reste = budget - d
+  const part = sansBudget ? 0 : Math.round((d / budget) * 100)
   const lignes = etat.depenses.filter((x) => x.categorie_id === c.id && moisDe(x.le) === mois)
   const quand = nomMois(mois).toLowerCase()
 
@@ -26,7 +27,7 @@ export function Categorie({ etat, mois, aller, id }: Ctx & { id: string }) {
       <div className="vedette vert">
         <span>{sansBudget ? 'Dépensé' : reste < 0 ? 'Dépassé' : 'Il reste'} en {quand}</span>
         <Montant v={sansBudget ? d : Math.abs(reste)} className="grand-chiffre" />
-        <span className="muted">{sansBudget ? 'Pas encore de budget' : `${euros(d)} dépensés sur ${euros(c.montant)}`}</span>
+        <span className="muted">{sansBudget ? 'Pas encore de budget' : `${euros(d)} dépensés sur ${euros(budget)}`}</span>
       </div>
 
       <div className="tuile">
@@ -34,7 +35,7 @@ export function Categorie({ etat, mois, aller, id }: Ctx & { id: string }) {
           <div className="ligne"><span>Dépensé</span><b>{part} %</b></div>
           <div className={`barre${reste < 0 ? ' depasse' : ''}`}><i style={{ width: `${Math.min(100, part)}%` }} /></div>
         </>}
-        <span className="sous">{nomMois(mois - 1)} : {euros(avant)}{!sansBudget && ` sur ${euros(c.montant)}`}</span>
+        <span className="sous">{nomMois(mois - 1)} : {euros(avant)}{!sansBudget && ` sur ${euros(budget)}`}</span>
       </div>
 
       <h2 className="h2">Dépenses</h2>

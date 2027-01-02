@@ -56,6 +56,9 @@ select test.refuse(format($$update public.homy_budgets set parts = '{}' where ca
 select test.egal(test.lignes(format($$update public.homy_categories set archivee = true, archivee_le = '2026-12-28' where id = %L$$, :'c')), 1, 'archivage daté');
 select test.egal(test.lignes(format($$update public.homy_categories set archivee = false, archivee_le = null where id = %L$$, :'c')), 1, 'réactivation');
 select test.egal(test.lignes(format($$update public.homy_categories set periodicite = 'trimestriel' where id = %L$$, :'c')), 1, 'fréquence trimestrielle acceptée');
+select test.egal(test.lignes(format($$update public.homy_categories set periodicite = 'semestriel' where id = %L$$, :'c')), 1, 'fréquence tous les 6 mois acceptée');
+select test.egal(test.lignes(format($$update public.homy_budgets set periodicite = 'semestriel' where categorie_id = %L$$, :'c')), 1, 'budget annuel : tous les 6 mois accepté');
+select test.refuse(format($$update public.homy_budgets set periodicite = 'hebdo' where categorie_id = %L$$, :'c'), 'fréquence inconnue refusée');
 select test.egal(test.lignes(format($$update public.homy_categories set parts = jsonb_build_object(test.id('lea')::text, 60, test.id('partenaire')::text, 40) where id = %L$$, :'c')), 1, 'répartition 60/40 acceptée');
 select test.refuse(format($$update public.homy_categories set parts = jsonb_build_object(test.id('lea')::text, 60) where id = %L$$, :'c'), 'répartition dont le total n''est pas 100 refusée');
 select test.refuse(format($$update public.homy_categories set parts = jsonb_build_object(test.id('lea')::text, 150, test.id('partenaire')::text, -50) where id = %L$$, :'c'), 'part négative refusée');
