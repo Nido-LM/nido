@@ -712,13 +712,15 @@ _Rien pour l’instant._
 | [`supabase/functions`](supabase/functions) | `ia-relais`, `ia-tour`, `parley-ai`, `recettes-tiktok`, `publier-logiciel` |
 | [`supabase/tests`](supabase/tests) | tests d’isolation |
 | [`docs/taches`](docs/taches) | les tâches de chaque appli |
+| [`scripts`](scripts) | recopie des tâches dans ce README, mise en ligne des applis modifiées |
 | [`docs/nido-core`](docs/nido-core) | architecture et audit du socle |
 | [`.github/workflows`](.github/workflows) | tests, logiciels, sauvegardes, réveil quotidien de Supabase |
 
 ## Mise en ligne
 
-Une fusion dans `main` met en ligne. Les branches ne déploient rien. Chaque appli web a son projet Vercel, et le portail les
-sert toutes sous la même adresse ([`vercel.json`](apps/portail/vercel.json)).
+Une fusion dans `main` met en ligne les applis qui ont changé, et elles seules : un workflow avance leur branche
+`en-ligne/<appli>`, que leur projet Vercel écoute. Les autres branches ne déploient rien.
+Chaque appli web a son projet Vercel, et le portail les sert toutes sous la même adresse ([`vercel.json`](apps/portail/vercel.json)).
 
 | Projet Vercel | Dossier |
 | --- | --- |
