@@ -55,6 +55,8 @@ _(rien)_
 
 ## Terminé
 
+- **Porte : limite des demandes** (02/01) : une demande acceptée ne compte plus dans la limite de 10 par heure
+  (migration `20270102133738_porte_limite`, appliquée le 02/01).
 - **Porte : « Toujours sur cet appareil »** (demande de Max, 02/01, tablette Android sans clé) : l'appareil demande
   l'accès ; le téléphone relié du compte, ou l'admin si le compte n'a aucun appareil relié, accepte avec Face ID. La
   session reste ouverte sans Face ID jusqu'à la déconnexion ou au retrait (Réglages › Sécurité). Jamais d'accès admin.
