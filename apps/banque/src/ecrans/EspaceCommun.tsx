@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { SUJET } from '../Banque'
 import { creerCommun, inviter, quitter, rejoindre, sessionCommune } from '../coeur/commun'
 import { lire, type Donnees, type Session } from '../coeur/depot'
@@ -9,6 +9,7 @@ import { Chargement, Erreur, useAction } from './commun'
 import { Comptes } from './Comptes'
 import { Import } from './Import'
 import { Operations } from './Operations'
+import { Partage, usePublication, type Cible } from './Partage'
 
 type Onglet = 'operations' | 'import' | 'reglages'
 
@@ -28,6 +29,9 @@ export function EspaceCommun({ commun, communs, perso }: { commun: Commun; commu
   }, [communs, commun.id, session])
   const { donnees: lu, erreur, recharger } = useServeur(session ? session.utilisateur : null, charger, { sujets: [SUJET] })
 
+  const cible = useMemo(() => ({ communs, commun, qui: null }), [communs, commun])
+  const panne = usePublication(session, lu?.personnes ? lu.donnees : undefined, cible)
+
   let contenu
   if (!session || !lu) contenu = erreur ? null : <Chargement />
   else if (lu.personnes === 0) contenu = <Perdu commun={commun} communs={communs} perso={perso} />
@@ -38,7 +42,7 @@ export function EspaceCommun({ commun, communs, perso }: { commun: Commun; commu
         {donnees.abimes > 0 && <Erreur texte={`${donnees.abimes} partie(s) du coffre commun ne peuvent pas être lues. Elles ont été abîmées ou modifiées hors de l'appli.`} />}
         {onglet === 'operations' && <Operations session={session} donnees={donnees} onImporter={() => setOnglet('import')} />}
         {onglet === 'import' && <Import key={visite} session={session} donnees={donnees} onFini={() => setOnglet('operations')} />}
-        {onglet === 'reglages' && <ReglagesCommun commun={commun} communs={communs} perso={perso} session={session} donnees={donnees} personnes={personnes} />}
+        {onglet === 'reglages' && <ReglagesCommun commun={commun} communs={communs} perso={perso} session={session} donnees={donnees} personnes={personnes} cible={cible} panne={panne} />}
       </>
     )
   }
@@ -55,8 +59,9 @@ export function EspaceCommun({ commun, communs, perso }: { commun: Commun; commu
   )
 }
 
-function ReglagesCommun({ commun, communs, perso, session, donnees, personnes }: {
+function ReglagesCommun({ commun, communs, perso, session, donnees, personnes, cible, panne }: {
   commun: Commun; communs: Communs; perso: Session; session: Session; donnees: Donnees; personnes: number
+  cible: Cible; panne: string | null
 }) {
   const [invitation, setInvitation] = useState<{ code: string; expire: string } | null>(null)
   const [confirmer, setConfirmer] = useState(false)
@@ -72,7 +77,7 @@ function ReglagesCommun({ commun, communs, perso, session, donnees, personnes }:
           <p>Donne ce code à l’autre personne, de préférence de vive voix ou sur papier. Il sert une seule fois, jusqu’au {
             new Intl.DateTimeFormat('fr-FR', { weekday: 'long', hour: '2-digit', minute: '2-digit' }).format(new Date(invitation.expire))}.</p>
           <ol className="bq-code">{invitation.code.split('-').map((g, i) => <li key={i}>{g}</li>)}</ol>
-          <p className="bq-note">Elle ouvre son propre coffre, puis Réglages, « Rejoindre avec un code ». Le code ne sera plus affiché.</p>
+          <p className="bq-note">Elle ouvre son propre coffre, puis Réglages, « Rejoindre avec un code ». Le code ne sera plus affiché. Elle pourra aussi lire les comptes partagés avec Homy.</p>
           <button type="button" className="bq-lien danger" disabled={invite.occupe}
             onClick={() => void invite.lancer(async () => { await communs.annuler(commun.id); setInvitation(null) })}>Annuler l’invitation</button>
         </>
@@ -84,10 +89,12 @@ function ReglagesCommun({ commun, communs, perso, session, donnees, personnes }:
 
       <Comptes session={session} donnees={donnees} />
 
+      <Partage session={session} donnees={donnees} cible={cible} erreur={panne} />
+
       <h2>Quitter le coffre commun</h2>
       <p>{seul
         ? 'Tu es la seule personne à y avoir accès : le quitter efface définitivement ses comptes et ses opérations.'
-        : 'Tu n’y auras plus accès. Il reste intact pour l’autre personne.'}</p>
+        : 'Tu n’y auras plus accès, et tes comptes ne seront plus partagés avec Homy. Il reste intact pour l’autre personne.'}</p>
       {depart.erreur && <Erreur texte={depart.erreur} />}
       <button type="button" className="bq-lien danger" disabled={depart.occupe} onClick={() => confirmer
         ? void depart.lancer(() => apresEcriture(() => quitter(perso, communs, commun.id), SUJET))

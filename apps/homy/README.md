@@ -9,10 +9,18 @@ La maison de Léa et Max. Première rubrique : **le budget du mois**.
   - **cagnotte**, un objectif d'épargne que les versements remplissent.
 - **Qui paye quoi** : chaque catégorie commune se partage à parts égales, est payée par une seule personne, ou suit des pourcentages.
 - **Budgets de l'année** : en décembre et janvier, Homy propose de préparer l'année (budget et dépense réelle de l'année d'avant,
-  nouveau montant). Le formulaire reste accessible dans les réglages.
-- **Historique** : chaque année garde ses montants, fréquences et répartitions, comparés à ce qui a été dépensé. On ne modifie
-  jamais une année passée.
-- Écrans : accueil de Homy, budget (année, mois, cagnottes), détail d'une catégorie, saisie d'une dépense, vrais montants, réglages.
+  nouvelle estimation). On peut y changer la fréquence d'une charge, ajouter un frais ou en supprimer un à partir de cette année-là, sans toucher à l'année d'avant.
+  Le formulaire reste accessible dans les réglages.
+- **Répartition** en camembert, par mois (dépensé) et par année (prévu) ; chaque thème se déplie sur ses dépenses.
+- **Années côte à côte** en haut de « L'année » : totaux, écart avec l'année d'avant, qui paye quoi, versements dans les cagnottes.
+  Chaque année garde ses montants, fréquences et répartitions ; on ne modifie jamais une année passée.
+- **Deux présentations** (`src/cadre.tsx`, seuil 720 px) : tableau de bord avec menu à gauche sur tablette et ordinateur,
+  appli centrée sur le quotidien avec une barre Accueil / Ajouter sur téléphone.
+- Écrans : accueil de Homy, budget (« Ce mois » et « L'année »), détail d'une catégorie, saisie d'une dépense, vrais montants, réglages.
+
+## Design
+
+Couleurs, textes, formes et icônes : [DESIGN.md](DESIGN.md), à lire avant de toucher à un écran.
 
 ## Données
 

@@ -87,6 +87,12 @@ redemandent toujours Face ID.
   par-dessus l’accueil, comme sur iPhone.
 - Téléchargement du logiciel complet de dIAy et d’Auto dIAg, pour Windows ou Mac.
 
+### Écran d’entrée (tablette)
+- Page `/entree/`, pour une tablette fixée au mur, en paysage ou en portrait : **cadre photo** en veille (jusqu’à 4 photos, gardées
+  sur la tablette), puis au toucher l’heure, la **météo** de deux villes (Open-Meteo) et un petit mot.
+- Écran noir la nuit, plein écran depuis l’écran d’accueil. Chauffage, portail, courrier, lave-linge, train et sonnette sont
+  encore des **exemples** : aucun appareil n’est relié.
+
 ### Documents
 - Un coffre **privé** commun à toutes les applis : PDF, images, textes, tableurs, traces GPX… 20 Mo par fichier, 150 Mo par personne.
 - Dossiers, étiquettes, notes, recherche en français, **versions** successives d’un même document.
@@ -318,7 +324,9 @@ Version de test, séparée des autres applis, à sa propre adresse : <https://ni
 - **Un coffre commun** pour un compte joint, où l’on entre par invitation et que chacun ouvre avec son propre Face ID.
 - **Import** des fichiers Caisse d’Épargne et LCL (CSV, OFX, QIF), sans doublon.
 - **Connexion aux banques** en lecture seule (Enable Banking), avec un bouton « Actualiser ». Une inscription gratuite par personne.
-- **Opérations par mois**, totaux et recherche.
+- **Opérations par mois**, soldes, dépenses classées par catégorie et recherche.
+- **Partage avec Homy**, compte par compte et au choix de chacun : une copie chiffrée, lisible par les seules personnes du coffre
+  commun, que l’on peut retirer à tout moment. Homy reste à brancher, par Léa : [le guide](docs/banque/homy.md).
 
 Pour connecter sa banque : [le tutoriel pas à pas (PDF)](docs/banque/connecter-sa-banque.pdf).
 Détail, limites et intégration dans une autre appli : [Nido Banque](apps/banque/README.md).
@@ -363,7 +371,8 @@ Un logiciel (Tauri) qui ouvre le portail et ajoute ce qu’un navigateur ne sait
   (paquet vérifié par signature).
 
 Chaque page n’a que les droits dont elle a besoin. Installer : [guide pas à pas](apps/appli-mere/INSTALLER.md).
-La version Android est en pause.
+Sur **Android** (téléphone, tablette d’entrée) : mises à jour depuis Réglages › Appli Android et **mode tablette d’entrée**
+(plein écran, écran allumé, écran d’entrée, relance au démarrage).
 
 Détail : [appli mère](apps/appli-mere/README.md).
 
@@ -408,23 +417,24 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 
 | Liste | 🔨 En cours | 🚀 Mise en prod | 📋 À faire | ✅ Terminé |
 | --- | :-: | :-: | :-: | :-: |
-| [Portail et Nido Core](docs/taches/portail.md) | · | 1 | 10 | 30 |
+| [Portail et Nido Core](docs/taches/portail.md) | · | 2 | 11 | 31 |
 | [dIAy (menuiserie)](docs/taches/diay.md) | · | 1 | 13 | 20 |
 | [Auto dIAg (auto et moto)](docs/taches/auto-diag.md) | · | · | 2 | 11 |
 | [Parley (anglais)](docs/taches/parley.md) | · | · | 4 | 8 |
 | [Nido Loisirs (balades moto)](docs/taches/loisirs.md) | · | · | 6 | 7 |
 | [Nido Recettes](docs/taches/recettes.md) | · | · | 5 | 6 |
 | [Nido Courses](docs/taches/courses.md) | · | · | 5 | 4 |
-| [Appli mère (Windows, Mac, Linux)](docs/taches/appli-mere.md) | · | · | 3 | 10 |
+| [Appli mère (Windows, Mac, Linux, Android)](docs/taches/appli-mere.md) | · | 1 | 4 | 10 |
 | [Futures applis](docs/taches/futures-applis.md) | · | · | 6 | 1 |
-| [Nido Banque (version de test)](docs/taches/banque.md) | · | · | 6 | 6 |
+| [Nido Banque (version de test)](docs/taches/banque.md) | · | 1 | 6 | 6 |
 | [Nido Connect](docs/taches/connect.md) | · | · | 3 | 7 |
 | [Nido Drive (les fichiers sur la tour)](docs/taches/drive.md) | · | 1 | 6 | · |
+| [Homy](docs/taches/homy.md) | · | · | 3 | 4 |
 | [Nido IA (discuter avec des agents qui se relaient)](docs/taches/ia.md) | · | 3 | 5 | · |
 | [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 2 | 8 | 19 |
 | [Nido Remote](docs/taches/remote.md) | · | 2 | 5 | 9 |
 | [Nido Transports](docs/taches/transports.md) | · | · | 4 | 2 |
-| **Total** | **0** | **10** | **91** | **140** |
+| **Total** | **0** | **13** | **96** | **145** |
 
 ### 🔨 En cours
 
@@ -437,10 +447,25 @@ _Rien pour l’instant._
 - **Onglet Serveur** (demande de Max, 23/12) : état et commandes de la tour, vue complète pour l'admin, vue simple pour Léa,
   alerte si la tour s'allume sans demande (PR 68, migration `20261223214903_serveur` appliquée). Reste : lancer sur la tour la
   commande affichée par l'onglet, donner l'accès simple à Léa, essayer l'alerte. Mode d'emploi : `docs/serveur.md`.
+- **Écran d'entrée pour tablette** (demande de Max, 01/01) : page `/entree/` prête. Reste : l'essayer sur une vraie tablette
+  avec la vraie météo.
 
 **dIAy (menuiserie)**
 
 - Mansarde vers l'arrière (pente du mur du fond), crayon sur la vue de face (glisser les étagères, toucher une cote pour la changer), panneau « Arrondis » (portes, tiroirs, côtés, dessus, étagères, arêtes), sections repliables et écran Conception réordonné : PR 60 prête, à fusionner
+
+**Appli mère (Windows, Mac, Linux, Android)**
+
+- **Android 0.5 pour la tablette d'entrée** (PR 124) : mode tablette d'entrée (plein écran, écran allumé,
+  ouverture sur l'écran d'entrée, relance au démarrage) et mises à jour depuis Réglages › Appli Android (bouton
+  « Mise à jour disponible », APK vérifié puis supprimé). Avant de publier : clé Android durable de Max (2 secrets), fusion,
+  puis Run workflow › Android. APK d'essai (clé jetable) donné le 01/01.
+
+**Nido Banque (version de test)**
+
+- **Comptes, soldes et dépenses classées, prêts pour Homy** (demande de Max, 01/01) : catégories corrigeables, soldes, partage chiffré
+  choisi compte par compte, retrait complet, fonction de lecture avec Face ID et guide pour Léa. Migration appliquée le 01/01 :
+  `20270101221514_banque_partages`. Fonction `banque-relais` déployée. Reste : renouveler l’autorisation des banques pour les soldes.
 
 **Nido Drive (les fichiers sur la tour)**
 
@@ -479,8 +504,10 @@ _Rien pour l’instant._
 ### 📋 À faire
 
 <details>
-<summary><b>Portail et Nido Core</b> · 10</summary>
+<summary><b>Portail et Nido Core</b> · 11</summary>
 
+- **Écran d'entrée, suite** : relier le chauffage, le portail, le courrier, le lave-linge et la sonnette (aujourd'hui marqués
+  « Exemple »), et y afficher le vrai prochain train (`/transports/?encart`).
 - **Serveur : allumer à distance** : acheter la prise Shelly Plug M Gen3, la régler dans l'onglet, déployer l'Edge Function
   `serveur-prise` et l'essayer pour de vrai (testée seulement avec une fausse prise).
 - **Serveur : nouvelle base sur la tour** (choix de Max, 23/12) : usage à décider avec lui avant de coder.
@@ -587,14 +614,16 @@ _Rien pour l’instant._
 </details>
 
 <details>
-<summary><b>Appli mère (Windows, Mac, Linux)</b> · 3</summary>
+<summary><b>Appli mère (Windows, Mac, Linux, Android)</b> · 4</summary>
 
 - **Signature « éditeur » Windows et Mac** (risque S7 de Nido Core) : enlève les alertes « éditeur inconnu ». Rien de gratuit
   et simple : Windows = Azure Artifact Signing (abonnement mensuel payant) ou SignPath Foundation (gratuit pour les projets
   open source sous licence reconnue, sur dossier) ; Mac = compte Apple Developer (99 $ par an). En attendant : alertes à
   contourner une fois (« Exécuter quand même », clic droit > Ouvrir). Les mises à jour, elles, sont déjà vérifiées par signature.
-- **Bouton « Rechercher une mise à jour »** dans les réglages du portail quand on est dans l'appli (aujourd'hui : au lancement et toutes les 6 h).
-- **Android** (en pause) : APK avec clé de signature fixe (secrets `ANDROID_KEYSTORE` à créer) ; le dongle OBD n'y marche pas encore (module natif à écrire).
+- **Bouton « Rechercher une mise à jour » sur ordinateur** (fait sur Android) : aujourd'hui, au lancement et toutes les 6 h.
+- **Installeurs 0.4 pour ordinateur** : la release `nido-v0.4.0` existe mais sans fichiers (23/12 : mot de passe du secret
+  `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` incorrect). Corriger le secret puis « Re-run failed jobs ».
+- **Dongle OBD sur Android** : module natif à écrire.
 
 </details>
 
@@ -617,9 +646,8 @@ _Rien pour l’instant._
 - **Essai avec de vrais fichiers** Caisse d’Épargne et LCL : les formats ont été reconstitués d’après des descriptions publiques.
 - **Essai sur iPhone** : Face ID, l’appli posée sur l’écran d’accueil, puis le retour depuis l’appli de la banque.
 - **Connexion directe du compte joint** : vérifier d’abord que sa banque est proposée par Enable Banking et que les conditions l’autorisent.
-- **Intégration dans Homy**, seulement avec l’accord de Léa sur un périmètre précis. Marche à suivre dans le README de l’appli.
-- **Bouton « Envoyer à Homy »**, côté Banque seulement (idée de Max, 23/12) : la personne choisit ce qui part, et l’appli prévient
-  que ces données ne seront plus chiffrées. La réception dans Homy dépend de l’accord de Léa.
+- **Branchement dans Homy** : par Léa, quand elle veut, avec [le guide](../banque/homy.md). Chacun décide pour ses comptes.
+- **Essai de Face ID dans Homy** sur un vrai iPad en version 17 et sur un PC Windows, une fois le branchement fait.
 
 </details>
 
@@ -641,6 +669,17 @@ _Rien pour l’instant._
 - **Se connecter avec le compte Nido** au lieu d’un mot de passe à part.
 - **Miniatures des vidéos** : demande ffmpeg, absent de l’image officielle.
 - **Recherche de photos par lieu et par visage** (Immich) : idée à part, elle pourrait lire les photos du Drive.
+
+</details>
+
+<details>
+<summary><b>Homy</b> · 3</summary>
+
+- **Essayer la nouvelle DA avec de vraies données** : ajouter une dépense, modifier une catégorie, l’archiver puis la réactiver,
+  renommer le foyer.
+- **Regarder deux écrans dans la nouvelle DA** : Bienvenue, et Mon groupe avec des membres. La démo ne les montre pas.
+- **Les autres rubriques**, une à la fois : courses, repas, recettes, lessives, ménage, travaux, rangement.
+  Leurs couleurs sont prévues dans `apps/homy/DESIGN.md`.
 
 </details>
 
