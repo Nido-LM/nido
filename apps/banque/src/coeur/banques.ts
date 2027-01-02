@@ -49,7 +49,7 @@ export async function demander(s: Session, relais: Relais, banque: Pick<BanquePr
   return url
 }
 
-/** Au retour de la banque : échange le code contre l'autorisation, et la range dans le coffre. */
+/** Au retour de la banque : échange le code contre l'autorisation, et la range dans le coffre. Rend l'identifiant du lien. */
 export async function conclure(s: Session, relais: Relais, r: Retour): Promise<string> {
   const lien = (await lire(s)).liens.find((x) => x.contenu.lien.etat === r.etat)?.contenu.lien
   if (!lien) throw new Error("Ce retour de banque ne correspond à aucune demande de ton coffre. Recommence la connexion.")
@@ -60,14 +60,14 @@ export async function conclure(s: Session, relais: Relais, r: Retour): Promise<s
     throw new Error("La banque n'a donné accès à aucun compte. Sur le site d'Enable Banking, relie d'abord ce compte à ton application, puis recommence.")
   }
   await modifierLien(s, lien.id, (l) => ({
-    ...l, etat: undefined, session, jusqua,
+    ...l, etat: undefined, session, jusqua, soldes: true,
     // Les identifiants changent à chaque autorisation, pas l'empreinte : on retrouve les choix déjà faits.
     comptes: comptes.map((c) => {
       const avant = l.comptes.find((x) => x.cle === c.cle)
       return { ...c, compte: avant?.compte, ignore: avant?.ignore, dernier: avant?.dernier }
     }),
   }))
-  return lien.banque
+  return lien.id
 }
 
 /** Ferme l'autorisation auprès de la banque, puis l'oublie. Les opérations déjà rangées restent. */

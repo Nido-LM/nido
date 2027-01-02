@@ -44,12 +44,24 @@ export function Operations({ session, donnees, relais, onImporter, onConnecter }
   const somme = (f: (n: number) => boolean) => trouvees.reduce((t, o) => (f(o.montant) ? t + o.montant : t), 0)
   const parTheme = new Map<Theme, number>()
   for (const o of trouvees) if (o.nature === 'depense') parTheme.set(o.theme, (parTheme.get(o.theme) ?? 0) - o.montant)
-  const soldes = donnees.comptes.filter((c) => c.solde && (!compte || c.id === compte))
+  const affiches = donnees.comptes.filter((c) => !compte || c.id === compte)
+  const connus = affiches.flatMap((c) => c.solde ?? [])
   const jours = [...new Set(visibles.map((o) => o.date))]
   const i = mois.indexOf(courant)
 
   return (
     <section>
+      <dl className="bq-soldes">
+        {affiches.length > 1 && connus.length === affiches.length && (
+          <div className="total"><dt>Solde total</dt><dd>{euros(connus.reduce((t, s) => t + s.montant, 0))}</dd></div>
+        )}
+        {affiches.map((c) => (
+          <div key={c.id}>
+            <dt>{c.nom}<small>{c.solde ? `Solde au ${jourCourt(c.solde.date)}` : 'Solde pas encore connu'}</small></dt>
+            <dd>{c.solde ? euros(c.solde.montant) : '—'}</dd>
+          </div>
+        ))}
+      </dl>
       {relais && <Actualiser session={session} donnees={donnees} relais={relais} />}
       {donnees.comptes.length > 1 && (
         <div className="bq-puces" role="group" aria-label="Compte">
@@ -57,11 +69,6 @@ export function Operations({ session, donnees, relais, onImporter, onConnecter }
             <button key={c.id} type="button" aria-pressed={compte === c.id} onClick={() => setCompte(c.id)}>{c.nom}</button>
           ))}
         </div>
-      )}
-      {soldes.length > 0 && (
-        <dl className="bq-soldes">
-          {soldes.map((c) => <div key={c.id}><dt>{c.nom}<small>Solde au {jourCourt(c.solde!.date)}</small></dt><dd>{euros(c.solde!.montant)}</dd></div>)}
-        </dl>
       )}
       <label className="bq-champ">
         <span className="bq-invisible">Chercher une opération</span>

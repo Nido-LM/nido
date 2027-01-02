@@ -8,6 +8,7 @@ _(rien)_
 
 ## Mise en prod
 
+- **Soldes en haut de l’écran Opérations** (demande de Max, 02/01), avec le total, et relus dès qu’une autorisation est renouvelée.
 - **Comptes, soldes et dépenses classées, prêts pour Homy** (demande de Max, 01/01) : catégories corrigeables, soldes, partage chiffré
   choisi compte par compte, retrait complet, fonction de lecture avec Face ID et guide pour Léa. Migration appliquée le 01/01 :
   `20270101221514_banque_partages`. Fonction `banque-relais` déployée. Reste : renouveler l’autorisation des banques pour les soldes.

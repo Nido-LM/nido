@@ -47,13 +47,16 @@ export function Banques({ session, donnees, relais, retour, onRetourPris, onVoir
 }) {
   const [ajout, setAjout] = useState(false)
   const arrivee = useAction()
+  const [ennuis, setEnnuis] = useState<string[]>([])
   const pris = useRef(false)
   const { lancer } = arrivee
   useEffect(() => {
     if (!retour || pris.current) return // le code de la banque ne sert qu'une fois
     pris.current = true
     onRetourPris()
-    void lancer(() => apresEcriture(() => conclure(session, relais, retour), SUJET))
+    // Renouveler est un geste voulu : on relit tout de suite les comptes déjà choisis, avec leur solde.
+    void lancer(async () => setEnnuis((await apresEcriture(
+      async () => actualiser(session, relais, await conclure(session, relais, retour)), SUJET)).erreurs))
   }, [retour, session, relais, onRetourPris, lancer])
 
   if (arrivee.occupe) return <p className="bq-attente" role="status">Ta banque a répondu, on termine la connexion…</p>
@@ -61,6 +64,7 @@ export function Banques({ session, donnees, relais, retour, onRetourPris, onVoir
     <section>
       <h2>Mes banques</h2>
       {arrivee.erreur && <Erreur texte={arrivee.erreur} />}
+      {ennuis.map((e) => <Erreur key={e} texte={e} />)}
       {donnees.liens.map(({ contenu: { lien } }) => (
         <UneBanque key={lien.id} lien={lien} session={session} donnees={donnees} relais={relais} onVoir={onVoir} />
       ))}
@@ -87,7 +91,6 @@ function UneBanque({ lien, session, donnees, relais, onVoir }: { lien: Lien; ses
   )
   const reste = joursRestants(lien)
   const active = lien.session !== undefined && (reste ?? 0) >= 0
-  // Les autorisations données avant l'arrivée des soldes ne les couvrent pas.
   const sansSolde = active && aSuivre(donnees, lien).some((c) => c.dernier && !donnees.comptes.find((x) => x.id === c.compte)?.solde)
   const renouveler = () => void action.lancer(async () => partir(await demander(session, relais, { nom: lien.banque, duree: lien.duree })))
   return (
@@ -107,8 +110,9 @@ function UneBanque({ lien, session, donnees, relais, onVoir }: { lien: Lien; ses
         )}
       {ennuis.map((e) => <Erreur key={e} texte={e} />)}
       {action.erreur && <Erreur texte={action.erreur} />}
-      {sansSolde && <p className="bq-note">Le solde n’est pas encore connu. Renouvelle l’autorisation pour que ta banque le donne, si elle le permet.</p>}
-      {(!active || sansSolde || (reste ?? 99) <= 14) && (
+      {sansSolde && <p className="bq-note">{lien.soldes ? 'Ta banque n’a pas donné le solde d’un de tes comptes.'
+        : 'Il manque un solde. Appuie sur « Actualiser » dans Opérations ; s’il manque encore, renouvelle l’autorisation.'}</p>}
+      {(!active || (sansSolde && !lien.soldes) || (reste ?? 99) <= 14) && (
         <button type="button" className="bq-bouton" disabled={action.occupe} onClick={renouveler}>
           {active ? 'Renouveler l’autorisation' : lien.comptes.length ? 'Reconnecter' : 'Reprendre la connexion'}
         </button>

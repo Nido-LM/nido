@@ -41,6 +41,8 @@ export type Lien = {
   etat?: string
   session?: string
   jusqua?: string
+  /** L'autorisation couvre aussi les soldes (celles d'avant le 02/01/2027 ne le disent pas). */
+  soldes?: true
 }
 
 /** Un coffre commun dont on est membre : sa clé, rangée dans le coffre personnel. */

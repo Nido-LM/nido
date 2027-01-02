@@ -86,7 +86,9 @@
 .bq-operation > span:last-child { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .bq-detail { display: grid; gap: 12px; padding: 0 16px 16px; }
 .bq-detail small { color: var(--bq-doux); font-size: 0.8rem; }
-.banque .bq-soldes { display: grid; gap: 8px; }
+.banque .bq-soldes { display: grid; gap: 10px; padding: 14px 16px; border-radius: 14px; background: var(--bq-carte); }
+.bq-soldes .total { padding-bottom: 10px; border-bottom: 1px solid var(--bq-trait); font-weight: 650; }
+.bq-soldes .total dd { font-size: 1.5rem; }
 .bq-soldes div { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
 .bq-soldes small { display: block; color: var(--bq-doux); font-size: 0.8rem; }
 .bq-soldes dd { font-weight: 650; font-size: 1.15rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
