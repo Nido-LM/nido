@@ -6,7 +6,7 @@ import { mois as moisDe, type Portee } from './lib/budget'
 import { charger, chargerFoyer, type Etat, type Foyer } from './lib/donnees'
 import type { Ctx, Ecran } from './contexte'
 import { Cadre } from './cadre'
-import { Accueil } from './ecrans/Accueil'
+import { AccueilBanque } from './ecrans/ComptesBanque'
 import { Maison } from './ecrans/Maison'
 import { Reels } from './ecrans/Reels'
 import { Revision } from './ecrans/Revision'
@@ -97,7 +97,7 @@ export function App() {
     <Cadre ecran={ecran} aller={aller}>
       {erreur && <p className="page erreur" style={{ paddingBottom: 0 }}>{erreur}</p>}
       {ecran.nom === 'maison' && <Maison {...ctx} />}
-      {ecran.nom === 'budget' && <Accueil {...ctx} vue={ecran.vue} an={ecran.an} />}
+      {ecran.nom === 'budget' && <AccueilBanque {...ctx} vue={ecran.vue} an={ecran.an} />}
       {ecran.nom === 'categorie' && <Categorie {...ctx} id={ecran.id} />}
       {ecran.nom === 'saisie' && <Saisie {...ctx} categorie={ecran.categorie} depense={ecran.depense} />}
       {ecran.nom === 'reels' && <Reels {...ctx} id={ecran.id} an={ecran.an} />}

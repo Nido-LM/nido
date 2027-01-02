@@ -25,6 +25,8 @@ export type CompteLie = {
   fin: string
   devise: string
   compte?: string
+  /** Coffre commun où se trouve `compte` ; absent s'il est dans le coffre personnel. */
+  commun?: string
   ignore?: boolean
   /** Jour de la dernière lecture réussie. */
   dernier?: string
@@ -41,6 +43,8 @@ export type Lien = {
   etat?: string
   session?: string
   jusqua?: string
+  /** L'autorisation couvre aussi les soldes (celles d'avant le 02/01/2027 ne le disent pas). */
+  soldes?: true
 }
 
 /** Un coffre commun dont on est membre : sa clé, rangée dans le coffre personnel. */
