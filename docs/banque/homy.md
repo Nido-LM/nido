@@ -1,7 +1,61 @@
 # Lire les comptes de Nido Banque depuis Homy
 
 Pour Léa, et pour son IA. Nido Banque prépare les comptes, les soldes et les opérations classées ; Homy n’a qu’à les lire.
-**Rien n’est modifié dans Homy** : le branchement est à faire par elle, quand elle veut.
+
+## Où on en est, et la suite (2 janvier 2027)
+
+Max passe la suite à Léa. Rien de ce qui est « à faire » n’est commencé. Les choix marqués **à décider** reviennent à Léa et à Max :
+les leur présenter avant de coder. Le reste de ce document explique comment lire les données.
+
+### Déjà branché (PR 129)
+
+- [`src/ecrans/ComptesBanque.tsx`](../../apps/homy/src/ecrans/ComptesBanque.tsx) entoure `Accueil` : il demande le code ou Face ID,
+  lit le partage et remplit la prop `banque` d’`Accueil`, donc l’écran « Analyse » (`Suivi.tsx`) des **onglets perso**.
+- [`src/lib/banque.ts`](../../apps/homy/src/lib/banque.ts) est la copie exacte de `lecteur.ts`. Ne pas la modifier : changer
+  l’original, puis recopier. `App.tsx` n’a que deux lignes de changées.
+- Une personne qui n’a partagé aucun compte garde ses frais perso, et aucun bloc ne s’affiche. Rien n’est écrit en base.
+- Essayé avec de fausses données dans Chromium. **Pas encore essayé** avec de vrais comptes, ni sur un vrai iPhone ou iPad.
+
+Pour voir quelque chose : dans Nido Banque, Réglages, créer un coffre commun, y inviter l’autre personne, puis « Partager avec
+Homy » compte par compte. Ensuite, dans Homy : Budget, son onglet, saisir le code.
+
+### Fait : le compte commun dans l’onglet Commun (choix de Léa, 2 janvier 2027)
+
+Les comptes du coffre commun (`proprietaire: null`) remplissent les cases de l’onglet Commun. Calculs : `apps/homy/src/lib/commun.ts`.
+
+- **Classement** : un choix fait à la main, sinon celui d’une dépense identique, sinon le nom de la catégorie, une dépense de la même enseigne
+  et du même thème, un commerçant connu, puis le thème. Dans le doute, la dépense reste « à classer » et n’est pas comptée.
+- **Doubles comptes** : même montant qu’une dépense saisie, de 2 jours avant à 6 jours après : la saisie compte, une fois.
+- **Charges fixes** : le prélèvement devient le vrai montant du mois, sauf s’il est déjà saisi.
+- **Partage fermé** : Homy dit que seules les saisies et les estimations comptent.
+- **Trois tables**, dans la migration `20270102150000`, appliquée le 2 janvier 2027 : `homy_classements` (numéro de l’opération et catégorie, aussi pour
+  les onglets perso), `homy_themes` et `homy_rubriques` (catégories créées, dans Commun et dans les onglets perso).
+
+### À faire 1 : ce qui manque dans « Analyse »
+
+- **Le solde** s’affiche dans Commun, pas encore dans les onglets perso. Il peut être absent.
+- **Les rangements et les catégories créées** sont maintenant gardés (demande de Léa, 2 janvier). Ils sont en clair,
+  sans montant, date ni commerçant. Ceux d’un onglet perso ne sont lisibles que par la personne (migration `20270102161000`), et qui a accès à la base verrait la catégorie d’une opération anonyme.
+
+### À faire 2 : rafraîchir tout seul (idée de Max, pas décidée)
+
+Aujourd’hui, Nido Banque relit les banques à la première ouverture du coffre de la journée, ou avec « Actualiser ». Max voudrait
+ne pas avoir à l’ouvrir. L’obstacle : l’autorisation de la banque est chiffrée dans le coffre, et être connecté à Nido ne l’ouvre pas.
+
+| | À 5 h et à 17 h, par le serveur | À l’ouverture de Homy, une fois par jour |
+| --- | --- | --- |
+| **Confort** | Appli fermée, à jour pour tout le foyer | Seulement quand la personne qui a relié la banque ouvre Homy |
+| **Ce qu’il faut** | Une tâche planifiée, et une autorisation que le serveur peut lire | L’autorisation rendue accessible à Homy, une fois ouverte |
+| **Risque** | Qui entre dans Supabase pourrait lire les opérations, jamais payer | Plus limité, mais un script dans Homy y aurait accès |
+
+Piste proposée à Max, **sans réponse pour l’instant** : 5 h et 17 h, activé banque par banque, pour le compte commun d’abord. Dans les deux cas :
+
+- le coffre est fermé à ce moment-là : les opérations lues doivent être chiffrées avec une clé publique du coffre, rangées dans une
+  boîte d’arrivée, puis reprises à la prochaine ouverture ; la copie pour Homy doit être mise à jour aussi ;
+- sans la personne devant l’écran, une banque accepte en général 4 lectures par jour au plus ;
+- Homy n’a pas la double authentification, que Nido Banque exige pour écrire.
+
+Cela se passe surtout dans `apps/banque` et `supabase/functions/banque-relais`, l’appli de Max : lui demander avant d’y toucher.
 
 ## En deux minutes
 
@@ -26,7 +80,8 @@ Les montants sont en **centimes** et les dépenses sont **négatives**. `enEuros
 ## Ouvrir : un code une fois, puis Face ID
 
 Les données sont chiffrées. Chaque appareil reçoit le code **une fois** ; ensuite, Face ID, Touch ID ou Windows Hello suffit.
-Le code s’affiche dans Nido Banque, Réglages, « Partager avec Homy ». C’est le même pour tout le foyer.
+Le code s’affiche dans Nido Banque, Réglages, « Partager avec Homy ». C’est le même pour tout le foyer, mais chacun ne lit que **ses** comptes
+et ceux du coffre commun : la règle est sur le serveur (migration `20270102160000`).
 
 | `etatPartage(supabase)` | À afficher | À appeler depuis le bouton |
 | --- | --- | --- |
@@ -68,7 +123,8 @@ function Comptes() {
 }
 ```
 
-Le partage se referme seul après 5 minutes sans activité, ou 2 minutes en arrière-plan. `surFermeture` prévient : il faut alors
+Le partage se referme seul après 5 minutes sans activité, ou 2 minutes en arrière-plan. `reglerFermeture` change ces délais : Homy demande
+Face ID à l’ouverture, garde tout affiché, et ne se reverrouille qu’après 15 minutes en arrière-plan (choix de Léa, 2 janvier 2027). `surFermeture` prévient : il faut alors
 **effacer les données de l’écran**. `fermerAcces()` referme tout de suite, à appeler aussi à la déconnexion ;
 `oublierAppareil(supabase)` oublie l’appareil.
 

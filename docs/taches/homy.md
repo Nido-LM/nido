@@ -4,13 +4,19 @@
 
 ## En cours
 
+- **Face ID à l’ouverture, puis tout reste affiché** (demande de Léa, 02/01) : à essayer sur un vrai iPhone et un vrai Mac.
+- **Comptes perso privés** (demande de Léa, 02/01) : le compte commun visible par les deux, chaque compte perso par sa seule personne.
+  Migrations `20270102160000_banque_partages_prives` et `20270102161000_homy_suivi_prive`, à valider par Max et à appliquer avant la mise en ligne.
+- **À lire en premier : le branchement avec Nido Banque** ([état et suite](/docs/banque/homy.md#où-on-en-est-et-la-suite-2-janvier-2027), passé
+  par Max à Léa le 02/01) : compte commun dans l’onglet Commun, solde, rangements à enregistrer, rafraîchissement automatique.
+- **Essayer le compte commun avec de vraies données** (PR 130) : code puis Face ID, dépenses « à classer », rangement automatique des dépenses
+  identiques et similaires dans les trois onglets, et création d’une catégorie. Essayé seulement avec de fausses données, pas sur un vrai iPhone ou iPad.
 - **Retours de Léa** : tous les 6 mois, fréquence des budgets de dépenses, versement au compte commun, simulateur selon les salaires,
   supprimer ou créer une catégorie, icônes ton sur ton et camembert aux coins arrondis. À fusionner après la PR 120. Migration `20270102120000_homy_frequence_semestrielle` à appliquer par Max.
 
 - **Suivi des comptes de Léa et de Max** (`apps/homy/src/ecrans/Suivi.tsx`) : dépenses mois par mois, à ranger par catégorie. L’écran
-  existe avec des données inventées, visibles seulement en local. À brancher sur le partage de Nido Banque (PR 122), puis décider
-  avec Max où enregistrer le classement des dépenses, ainsi que les catégories et sous-catégories créées : ce partage est en
-  lecture seule, et rien n’est encore prévu en base.
+  est branché sur le partage de Nido Banque (PR 129, `ComptesBanque.tsx` et `lib/banque.ts`) ; sans compte partagé, rien ne change.
+  Les rangements et les catégories créées sont gardés en base (même migration que le compte commun), sans montant ni commerçant.
 
 ## Mise en prod
 
@@ -26,6 +32,7 @@ _(rien)_
 
 ## Terminé
 
+- Compte commun dans l’onglet Commun, recherche et création de catégories, rangement automatique (PR 130). Migration `20270102150000_homy_classements` appliquée le 02/01.
 - Nouvelle DA, tableau de bord et écrans refaits (PR 120). Mode d’emploi : `apps/homy/DESIGN.md`.
 - Budgets par année, charges tous les 3 mois, qui paye quoi (PR 83). Migration `20261228100000_homy_budgets_annuels`.
 - Gérer son groupe dans les réglages et le rejoindre au premier passage (PR 19).

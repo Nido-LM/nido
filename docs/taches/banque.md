@@ -4,10 +4,18 @@
 
 ## En cours
 
-_(rien)_
+- **Comptes personnels privés dans Homy** (demande de Léa, 02/01) : la copie d’un compte personnel n’est lisible que par sa personne. Migration
+  `20270102160000_banque_partages_prives` et texte des réglages, à valider par Max.
 
 ## Mise en prod
 
+- **Branchement dans Homy** (demande de Max, 02/01) : l’écran « Analyse » des onglets perso se remplit avec les comptes partagés,
+  après le code puis Face ID. Rien n’est écrit dans Homy, et rien ne change pour qui n’a rien partagé.
+- **Mise à jour une fois par jour** (demande de Max, 02/01) : à la première ouverture du coffre de la journée, le bouton reste. Et
+  **renommer un compte**, chez soi ou dans le commun.
+- **Donner accès à un compte, et le reprendre** (demande de Max, 02/01) : le compte joint relié à la banque passe dans le coffre
+  commun, les comptes personnels restent privés. « Actualiser » continue de le mettre à jour.
+- **Soldes en haut de l’écran Opérations** (demande de Max, 02/01), avec le total, et relus dès qu’une autorisation est renouvelée.
 - **Comptes, soldes et dépenses classées, prêts pour Homy** (demande de Max, 01/01) : catégories corrigeables, soldes, partage chiffré
   choisi compte par compte, retrait complet, fonction de lecture avec Face ID et guide pour Léa. Migration appliquée le 01/01 :
   `20270101221514_banque_partages`. Fonction `banque-relais` déployée. Reste : renouveler l’autorisation des banques pour les soldes.
@@ -18,8 +26,8 @@ _(rien)_
 - **Essai avec de vrais fichiers** Caisse d’Épargne et LCL : les formats ont été reconstitués d’après des descriptions publiques.
 - **Essai sur iPhone** : Face ID, l’appli posée sur l’écran d’accueil, puis le retour depuis l’appli de la banque.
 - **Connexion directe du compte joint** : vérifier d’abord que sa banque est proposée par Enable Banking et que les conditions l’autorisent.
-- **Branchement dans Homy** : par Léa, quand elle veut, avec [le guide](../banque/homy.md). Chacun décide pour ses comptes.
-- **Essai de Face ID dans Homy** sur un vrai iPad en version 17 et sur un PC Windows, une fois le branchement fait.
+- **Compte commun dans Homy** : son onglet Commun montre le budget saisi à la main ; à décider avec Léa et Max, sans compter deux fois.
+- **Essai de Face ID dans Homy** sur un vrai iPad en version 17 et sur un PC Windows.
 
 ## Terminé
 

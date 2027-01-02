@@ -88,10 +88,10 @@ redemandent toujours Face ID.
 - Téléchargement du logiciel complet de dIAy et d’Auto dIAg, pour Windows ou Mac.
 
 ### Écran d’entrée (tablette)
-- Page `/entree/`, pour une tablette fixée au mur, en paysage ou en portrait : **cadre photo** en veille (jusqu’à 4 photos, gardées
-  sur la tablette), puis au toucher l’heure, la **météo** de deux villes (Open-Meteo) et un petit mot.
-- Écran noir la nuit, plein écran depuis l’écran d’accueil. Chauffage, portail, courrier, lave-linge, train et sonnette sont
-  encore des **exemples** : aucun appareil n’est relié.
+- Page `/entree/`, pour une tablette fixée au mur, en paysage ou en portrait, au design de Homy : **cadre photo** en veille (jusqu’à
+  4 photos, gardées sur la tablette), puis au toucher l’heure en grand, la **météo** de deux villes et des trois jours suivants
+  (Open-Meteo), et un petit mot.
+- Écran noir la nuit, plein écran. Chauffage, portail, courrier, lave-linge, train et sonnette s’y ajouteront une fois reliés.
 
 ### Documents
 - Un coffre **privé** commun à toutes les applis : PDF, images, textes, tableurs, traces GPX… 20 Mo par fichier, 150 Mo par personne.
@@ -325,8 +325,8 @@ Version de test, séparée des autres applis, à sa propre adresse : <https://ni
 - **Import** des fichiers Caisse d’Épargne et LCL (CSV, OFX, QIF), sans doublon.
 - **Connexion aux banques** en lecture seule (Enable Banking), avec un bouton « Actualiser ». Une inscription gratuite par personne.
 - **Opérations par mois**, soldes, dépenses classées par catégorie et recherche.
-- **Partage avec Homy**, compte par compte et au choix de chacun : une copie chiffrée, lisible par les seules personnes du coffre
-  commun, que l’on peut retirer à tout moment. Homy reste à brancher, par Léa : [le guide](docs/banque/homy.md).
+- **Partage avec Homy**, compte par compte et au choix de chacun : une copie chiffrée, que l’on peut retirer à tout moment. Un compte du coffre commun est lisible
+  par ses membres, un compte personnel par sa seule personne. L’écran « Analyse » de Homy les lit, après Face ID : [le guide](docs/banque/homy.md).
 
 Pour connecter sa banque : [le tutoriel pas à pas (PDF)](docs/banque/connecter-sa-banque.pdf).
 Détail, limites et intégration dans une autre appli : [Nido Banque](apps/banque/README.md).
@@ -357,7 +357,7 @@ Pas encore en ligne. Installation, sécurité et deuxième copie : [docs/drive.m
 ## Homy, la maison
 
 L’appli de **Léa** : le budget commun et les frais perso, les charges fixes, les cagnottes et la vue de l’année, partagés
-avec un groupe, avec qui paye quoi et un formulaire de fin d’année pour préparer les budgets suivants. Sa documentation et ses idées sont dans [le README de Homy](apps/homy/README.md).
+avec un groupe, avec qui paye quoi et un formulaire de fin d’année pour préparer les budgets suivants. Avec Nido Banque, elle range seule les dépenses dans les catégories et retient les corrections. Sa documentation et ses idées sont dans [le README de Homy](apps/homy/README.md).
 **On ne modifie pas Homy sans l’accord de Léa.**
 
 ## L’appli Nido pour ordinateur
@@ -426,26 +426,37 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Nido Courses](docs/taches/courses.md) | · | · | 5 | 4 |
 | [Appli mère (Windows, Mac, Linux, Android)](docs/taches/appli-mere.md) | · | 1 | 4 | 10 |
 | [Futures applis](docs/taches/futures-applis.md) | · | · | 6 | 1 |
-| [Nido Banque (version de test)](docs/taches/banque.md) | · | 1 | 6 | 6 |
+| [Nido Banque (version de test)](docs/taches/banque.md) | 1 | 5 | 6 | 6 |
 | [Nido Connect](docs/taches/connect.md) | · | · | 3 | 7 |
 | [Nido Drive (les fichiers sur la tour)](docs/taches/drive.md) | · | 1 | 6 | · |
-| [Homy](docs/taches/homy.md) | 2 | · | 3 | 4 |
+| [Homy](docs/taches/homy.md) | 6 | · | 3 | 5 |
 | [Nido IA (discuter avec des agents qui se relaient)](docs/taches/ia.md) | · | 3 | 5 | · |
 | [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 2 | 8 | 19 |
 | [Nido Remote](docs/taches/remote.md) | · | 2 | 5 | 9 |
 | [Nido Transports](docs/taches/transports.md) | · | · | 4 | 2 |
-| **Total** | **2** | **14** | **96** | **146** |
+| **Total** | **7** | **18** | **96** | **147** |
 
 ### 🔨 En cours
 
+**Nido Banque (version de test)**
+
+- **Comptes personnels privés dans Homy** (demande de Léa, 02/01) : la copie d’un compte personnel n’est lisible que par sa personne. Migration
+  `20270102160000_banque_partages_prives` et texte des réglages, à valider par Max.
+
 **Homy**
 
+- **Face ID à l’ouverture, puis tout reste affiché** (demande de Léa, 02/01) : à essayer sur un vrai iPhone et un vrai Mac.
+- **Comptes perso privés** (demande de Léa, 02/01) : le compte commun visible par les deux, chaque compte perso par sa seule personne.
+  Migrations `20270102160000_banque_partages_prives` et `20270102161000_homy_suivi_prive`, à valider par Max et à appliquer avant la mise en ligne.
+- **À lire en premier : le branchement avec Nido Banque** ([état et suite](/docs/banque/homy.md#où-on-en-est-et-la-suite-2-janvier-2027), passé
+  par Max à Léa le 02/01) : compte commun dans l’onglet Commun, solde, rangements à enregistrer, rafraîchissement automatique.
+- **Essayer le compte commun avec de vraies données** (PR 130) : code puis Face ID, dépenses « à classer », rangement automatique des dépenses
+  identiques et similaires dans les trois onglets, et création d’une catégorie. Essayé seulement avec de fausses données, pas sur un vrai iPhone ou iPad.
 - **Retours de Léa** : tous les 6 mois, fréquence des budgets de dépenses, versement au compte commun, simulateur selon les salaires,
   supprimer ou créer une catégorie, icônes ton sur ton et camembert aux coins arrondis. À fusionner après la PR 120. Migration `20270102120000_homy_frequence_semestrielle` à appliquer par Max.
 - **Suivi des comptes de Léa et de Max** (`apps/homy/src/ecrans/Suivi.tsx`) : dépenses mois par mois, à ranger par catégorie. L’écran
-  existe avec des données inventées, visibles seulement en local. À brancher sur le partage de Nido Banque (PR 122), puis décider
-  avec Max où enregistrer le classement des dépenses, ainsi que les catégories et sous-catégories créées : ce partage est en
-  lecture seule, et rien n’est encore prévu en base.
+  est branché sur le partage de Nido Banque (PR 129, `ComptesBanque.tsx` et `lib/banque.ts`) ; sans compte partagé, rien ne change.
+  Les rangements et les catégories créées sont gardés en base (même migration que le compte commun), sans montant ni commerçant.
 
 ### 🚀 Mise en prod
 
@@ -456,8 +467,8 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 - **Onglet Serveur** (demande de Max, 23/12) : état et commandes de la tour, vue complète pour l'admin, vue simple pour Léa,
   alerte si la tour s'allume sans demande (PR 68, migration `20261223214903_serveur` appliquée). Reste : lancer sur la tour la
   commande affichée par l'onglet, donner l'accès simple à Léa, essayer l'alerte. Mode d'emploi : `docs/serveur.md`.
-- **Écran d'entrée pour tablette** (demande de Max, 01/01) : page `/entree/` prête. Reste : l'essayer sur une vraie tablette
-  avec la vraie météo.
+- **Écran d'entrée pour tablette** (demande de Max, 01/01) : page `/entree/` en ligne, au design de Homy et sans exemples depuis le
+  02/01. Reste : l'essayer sur la Galaxy Tab A11.
 
 **dIAy (menuiserie)**
 
@@ -472,6 +483,13 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 
 **Nido Banque (version de test)**
 
+- **Branchement dans Homy** (demande de Max, 02/01) : l’écran « Analyse » des onglets perso se remplit avec les comptes partagés,
+  après le code puis Face ID. Rien n’est écrit dans Homy, et rien ne change pour qui n’a rien partagé.
+- **Mise à jour une fois par jour** (demande de Max, 02/01) : à la première ouverture du coffre de la journée, le bouton reste. Et
+  **renommer un compte**, chez soi ou dans le commun.
+- **Donner accès à un compte, et le reprendre** (demande de Max, 02/01) : le compte joint relié à la banque passe dans le coffre
+  commun, les comptes personnels restent privés. « Actualiser » continue de le mettre à jour.
+- **Soldes en haut de l’écran Opérations** (demande de Max, 02/01), avec le total, et relus dès qu’une autorisation est renouvelée.
 - **Comptes, soldes et dépenses classées, prêts pour Homy** (demande de Max, 01/01) : catégories corrigeables, soldes, partage chiffré
   choisi compte par compte, retrait complet, fonction de lecture avec Face ID et guide pour Léa. Migration appliquée le 01/01 :
   `20270101221514_banque_partages`. Fonction `banque-relais` déployée. Reste : renouveler l’autorisation des banques pour les soldes.
@@ -515,8 +533,8 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 <details>
 <summary><b>Portail et Nido Core</b> · 11</summary>
 
-- **Écran d'entrée, suite** : relier le chauffage, le portail, le courrier, le lave-linge et la sonnette (aujourd'hui marqués
-  « Exemple »), et y afficher le vrai prochain train (`/transports/?encart`).
+- **Écran d'entrée, suite** : relier le chauffage, le portail, le courrier, le lave-linge et la sonnette, chacun affiché
+  seulement quand il marche vraiment (anciens exemples : commit 9c1b60a), et y afficher le vrai prochain train (`/transports/?encart`).
 - **Serveur : allumer à distance** : acheter la prise Shelly Plug M Gen3, la régler dans l'onglet, déployer l'Edge Function
   `serveur-prise` et l'essayer pour de vrai (testée seulement avec une fausse prise).
 - **Serveur : nouvelle base sur la tour** (choix de Max, 23/12) : usage à décider avec lui avant de coder.
@@ -655,8 +673,8 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 - **Essai avec de vrais fichiers** Caisse d’Épargne et LCL : les formats ont été reconstitués d’après des descriptions publiques.
 - **Essai sur iPhone** : Face ID, l’appli posée sur l’écran d’accueil, puis le retour depuis l’appli de la banque.
 - **Connexion directe du compte joint** : vérifier d’abord que sa banque est proposée par Enable Banking et que les conditions l’autorisent.
-- **Branchement dans Homy** : par Léa, quand elle veut, avec [le guide](../banque/homy.md). Chacun décide pour ses comptes.
-- **Essai de Face ID dans Homy** sur un vrai iPad en version 17 et sur un PC Windows, une fois le branchement fait.
+- **Compte commun dans Homy** : son onglet Commun montre le budget saisi à la main ; à décider avec Léa et Max, sans compter deux fois.
+- **Essai de Face ID dans Homy** sur un vrai iPad en version 17 et sur un PC Windows.
 
 </details>
 

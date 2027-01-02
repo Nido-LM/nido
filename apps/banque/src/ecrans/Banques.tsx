@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { SUJET } from '../Banque'
 import {
-  aChoisir, actualiser, aSuivre, conclure, deconnecter, demander, joursRestants, modifierLien, type Bilan, type Retour,
+  aChoisir, actualiser, aRelireAujourdhui, aSuivre, conclure, deconnecter, demander, joursRestants, modifierLien, type Bilan, type Retour,
 } from '../coeur/banques'
 import { ajouterCompte, type Donnees, type Session } from '../coeur/depot'
 import { ErreurRelais, type BanqueProposee, type Relais } from '../coeur/relais'
@@ -17,11 +17,27 @@ function texteBilan(b: Bilan): string {
   return b.ignorees ? `${n} ${b.ignorees} opération(s) que Nido ne sait pas lire (autre devise ou donnée manquante) n’ont pas été ajoutées.` : n
 }
 
-/** Le bouton « Actualiser ». Rien ne part vers les banques tant qu'on n'appuie pas. */
+/** Le jour du dernier essai automatique sur cet appareil : une banque en panne n'est pas relancée à chaque ouverture. */
+const ESSAI = (utilisateur: string) => `nido-banque-auto.${utilisateur}`
+
+/**
+ * Le bouton « Actualiser », qui se déclenche aussi seul à la première ouverture du coffre de la journée.
+ * Le serveur ne peut pas le faire à notre place : l'autorisation de la banque est chiffrée dans le coffre.
+ */
 export function Actualiser({ session, donnees, relais }: { session: Session; donnees: Donnees; relais: Relais }) {
   const { occupe, erreur, lancer } = useAction()
   const [bilan, setBilan] = useState<Bilan | null>(null)
   const suivis = donnees.liens.flatMap((l) => aSuivre(donnees, l.contenu.lien))
+  const lire = () => void lancer(async () => {
+    setBilan(null)
+    setBilan(await apresEcriture(() => actualiser(session, relais), SUJET))
+  })
+  useEffect(() => {
+    const jour = new Date().toISOString().slice(0, 10)
+    if (!aRelireAujourdhui(donnees, jour) || localStorage.getItem(ESSAI(session.utilisateur)) === jour) return
+    localStorage.setItem(ESSAI(session.utilisateur), jour)
+    lire()
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
   if (!suivis.length && !bilan) return null
   const dates = suivis.map((c) => c.dernier).filter((x) => x !== undefined).sort()
   return (
@@ -30,10 +46,7 @@ export function Actualiser({ session, donnees, relais }: { session: Session; don
         <p className="bq-note" role="status">
           {occupe ? 'Lecture auprès de ta banque…' : bilan ? texteBilan(bilan) : dates.length ? `À jour au ${jourCourt(dates[0])}` : 'Jamais actualisé'}
         </p>
-        <button type="button" className="bq-bouton" disabled={occupe || !suivis.length} onClick={() => void lancer(async () => {
-          setBilan(null)
-          setBilan(await apresEcriture(() => actualiser(session, relais), SUJET))
-        })}>Actualiser</button>
+        <button type="button" className="bq-bouton" disabled={occupe || !suivis.length} onClick={lire}>Actualiser</button>
       </div>
       {erreur && <Erreur texte={erreur} />}
       {bilan?.erreurs.map((e) => <Erreur key={e} texte={e} />)}
@@ -47,13 +60,16 @@ export function Banques({ session, donnees, relais, retour, onRetourPris, onVoir
 }) {
   const [ajout, setAjout] = useState(false)
   const arrivee = useAction()
+  const [ennuis, setEnnuis] = useState<string[]>([])
   const pris = useRef(false)
   const { lancer } = arrivee
   useEffect(() => {
     if (!retour || pris.current) return // le code de la banque ne sert qu'une fois
     pris.current = true
     onRetourPris()
-    void lancer(() => apresEcriture(() => conclure(session, relais, retour), SUJET))
+    // Renouveler est un geste voulu : on relit tout de suite les comptes déjà choisis, avec leur solde.
+    void lancer(async () => setEnnuis((await apresEcriture(
+      async () => actualiser(session, relais, await conclure(session, relais, retour)), SUJET)).erreurs))
   }, [retour, session, relais, onRetourPris, lancer])
 
   if (arrivee.occupe) return <p className="bq-attente" role="status">Ta banque a répondu, on termine la connexion…</p>
@@ -61,6 +77,7 @@ export function Banques({ session, donnees, relais, retour, onRetourPris, onVoir
     <section>
       <h2>Mes banques</h2>
       {arrivee.erreur && <Erreur texte={arrivee.erreur} />}
+      {ennuis.map((e) => <Erreur key={e} texte={e} />)}
       {donnees.liens.map(({ contenu: { lien } }) => (
         <UneBanque key={lien.id} lien={lien} session={session} donnees={donnees} relais={relais} onVoir={onVoir} />
       ))}
@@ -87,8 +104,7 @@ function UneBanque({ lien, session, donnees, relais, onVoir }: { lien: Lien; ses
   )
   const reste = joursRestants(lien)
   const active = lien.session !== undefined && (reste ?? 0) >= 0
-  // Les autorisations données avant l'arrivée des soldes ne les couvrent pas.
-  const sansSolde = active && aSuivre(donnees, lien).some((c) => c.dernier && !donnees.comptes.find((x) => x.id === c.compte)?.solde)
+  const sansSolde = active && aSuivre(donnees, lien).some((c) => c.dernier && !c.commun && !donnees.comptes.find((x) => x.id === c.compte)?.solde)
   const renouveler = () => void action.lancer(async () => partir(await demander(session, relais, { nom: lien.banque, duree: lien.duree })))
   return (
     <article className="bq-banque">
@@ -107,8 +123,9 @@ function UneBanque({ lien, session, donnees, relais, onVoir }: { lien: Lien; ses
         )}
       {ennuis.map((e) => <Erreur key={e} texte={e} />)}
       {action.erreur && <Erreur texte={action.erreur} />}
-      {sansSolde && <p className="bq-note">Le solde n’est pas encore connu. Renouvelle l’autorisation pour que ta banque le donne, si elle le permet.</p>}
-      {(!active || sansSolde || (reste ?? 99) <= 14) && (
+      {sansSolde && <p className="bq-note">{lien.soldes ? 'Ta banque n’a pas donné le solde d’un de tes comptes.'
+        : 'Il manque un solde. Appuie sur « Actualiser » dans Opérations ; s’il manque encore, renouvelle l’autorisation.'}</p>}
+      {(!active || (sansSolde && !lien.soldes) || (reste ?? 99) <= 14) && (
         <button type="button" className="bq-bouton" disabled={action.occupe} onClick={renouveler}>
           {active ? 'Renouveler l’autorisation' : lien.comptes.length ? 'Reconnecter' : 'Reprendre la connexion'}
         </button>
@@ -124,7 +141,8 @@ const NOUVEAU = 'nouveau'
 const IGNORER = 'ignorer'
 
 function Choix({ lien, session, donnees, relais, onLu }: { lien: Lien; session: Session; donnees: Donnees; relais: Relais; onLu: (b: Bilan) => void }) {
-  const lisibles = lien.comptes.filter((c) => c.uid)
+  const enCommun = aSuivre(donnees, lien).filter((c) => c.commun)
+  const lisibles = lien.comptes.filter((c) => c.uid && !enCommun.includes(c))
   const depart = (c: CompteLie) => (donnees.comptes.some((x) => x.id === c.compte) ? c.compte! : c.ignore ? IGNORER : NOUVEAU)
   const [choix, setChoix] = useState(() => Object.fromEntries(lisibles.map((c) => [c.cle, depart(c)])))
   const [noms, setNoms] = useState(() => Object.fromEntries(lisibles.map((c) => [c.cle, `${lien.banque} ${c.nom}`.slice(0, 40)])))
@@ -149,7 +167,7 @@ function Choix({ lien, session, donnees, relais, onLu }: { lien: Lien; session: 
         await modifierLien(session, lien.id, (l) => ({
           ...l, masquer,
           comptes: l.comptes.map((c) => (c.cle in vers
-            ? { ...c, compte: vers[c.cle], ignore: !vers[c.cle], dernier: vers[c.cle] === c.compte ? c.dernier : undefined } : c)),
+            ? { ...c, compte: vers[c.cle], ignore: !vers[c.cle], commun: undefined, dernier: vers[c.cle] === c.compte ? c.dernier : undefined } : c)),
         }))
         return actualiser(session, relais, lien.id)
       }, SUJET))
@@ -158,6 +176,7 @@ function Choix({ lien, session, donnees, relais, onLu }: { lien: Lien; session: 
 
   return (
     <form onSubmit={enregistrer}>
+      {enCommun.map((c) => <p key={c.cle} className="bq-note">{c.nom}{c.fin ? `, finit par ${c.fin}` : ''} : dans le coffre commun.</p>)}
       {lisibles.map((c) => (
         <fieldset key={c.cle} className="bq-choix">
           <legend>{c.nom}{c.fin ? `, finit par ${c.fin}` : ''}</legend>

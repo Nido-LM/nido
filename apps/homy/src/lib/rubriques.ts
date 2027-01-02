@@ -35,7 +35,15 @@ const PAR_THEME: Record<string, string> = {
 export const sousParDefaut = (theme: string, entree: boolean) => (entree ? 'revenus-autres' : PAR_THEME[theme] ?? A_CLASSER)
 
 export const nomLibre = (l: { nom: string }[], nom: string) => !!nom.trim() && !l.some((x) => x.nom.toLowerCase() === nom.trim().toLowerCase())
-export const ajouterRubrique = (l: Rubrique[], n: { nom: string; icone: string; teinte: string; entree?: true }): Rubrique[] =>
-  [...l, { ...r(crypto.randomUUID(), n.nom.trim(), n.icone, n.teinte, []), ...(n.entree && { entree: true }) }]
-export const ajouterSous = (l: Rubrique[], id: string, n: { nom: string; icone: string }): Rubrique[] =>
-  l.map((x) => (x.id === id ? { ...x, sous: [...x.sous, { id: crypto.randomUUID(), nom: n.nom.trim(), icone: n.icone }] } : x))
+export const ajouterRubrique = (l: Rubrique[], n: { nom: string; icone: string; teinte: string; entree?: true }, id: string = crypto.randomUUID()): Rubrique[] =>
+  [...l, { ...r(id, n.nom.trim(), n.icone, n.teinte, []), ...(n.entree && { entree: true }) }]
+export const ajouterSous = (l: Rubrique[], id: string, n: { nom: string; icone: string }, sous: string = crypto.randomUUID()): Rubrique[] =>
+  l.map((x) => (x.id === id ? { ...x, sous: [...x.sous, { id: sous, nom: n.nom.trim(), icone: n.icone }] } : x))
+
+/** Une ligne de la table homy_rubriques. `parent` : la catégorie d'une sous-catégorie ; vide, c'est une catégorie. */
+export type RubriquePerso = { id: string; parent: string | null; nom: string; icone: string; teinte: string; entree: boolean }
+/** La liste de départ, avec les catégories et sous-catégories créées par le foyer. */
+export const rubriquesAvec = (persos: RubriquePerso[]): Rubrique[] => {
+  const avec = persos.filter((p) => !p.parent).reduce((l, p) => ajouterRubrique(l, { nom: p.nom, icone: p.icone, teinte: p.teinte, ...(p.entree && { entree: true as const }) }, p.id), RUBRIQUES)
+  return persos.filter((p) => p.parent).reduce((l, p) => ajouterSous(l, p.parent!, p, p.id), avec)
+}
