@@ -22,6 +22,8 @@ export interface Relais {
   ouvrir(code: string): Promise<{ session: string; jusqua: string; comptes: CompteBanque[] }>
   /** Sans `depuis` : tout l'historique que la banque accepte de donner. */
   operations(compte: string, depuis?: string, suite?: string): Promise<{ operations: OperationBanque[]; ignorees: number; suite: string | null }>
+  /** null si la banque ne donne pas de solde en euros. `date` manque chez certaines banques. */
+  solde(compte: string): Promise<{ montant: number; date: string | null } | null>
   fermer(session: string): Promise<void>
 }
 
@@ -37,6 +39,7 @@ export function relaisSupabase(client: SupabaseClient): Relais {
     autoriser: async (banque, duree, etat) => (await appeler<{ url: string }>('autoriser', { banque, duree, etat })).url,
     ouvrir: (code) => appeler('ouvrir', { code }),
     operations: (compte, depuis, suite) => appeler('operations', { compte, depuis, suite }),
+    solde: async (compte) => (await appeler<{ solde: { montant: number; date: string | null } | null }>('solde', { compte })).solde,
     fermer: async (session) => void (await appeler('fermer', { session })),
   }
 }

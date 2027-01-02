@@ -14,6 +14,8 @@ Module **séparé et temporaire** : il est fait pour être branché dans Homy pl
 - **Coffre commun** pour un compte joint : chacun l’ouvre avec sa propre clé d’accès, après une invitation par code. Import de
   fichiers seulement, sans connexion aux banques.
 - **Opérations** par mois et par compte, totaux, recherche dans tout l’historique.
+- **Soldes**, quand la banque ou le fichier les donne, et **catégories** trouvées seules, corrigeables d’un geste.
+- **Partage avec Homy** : chacun choisit ses comptes, et peut tout retirer. Voir [plus bas](#le-partage-avec-homy).
 - **Verrouillage** après 5 minutes sans activité ou 2 minutes hors de l’appli.
 
 En ligne : <https://nido-banque.vercel.app>. Suite prévue : [les tâches](../../docs/taches/banque.md).
@@ -23,7 +25,8 @@ En ligne : <https://nido-banque.vercel.app>. Suite prévue : [les tâches](../..
 | Où | Ce qui s’y trouve |
 | --- | --- |
 | L’appareil, coffre ouvert | Les opérations, en mémoire seulement |
-| Supabase | Des blocs chiffrés, le nombre de blocs, le propriétaire, les noms des appareils |
+| Supabase | Des blocs chiffrés (coffre et copie partagée), leur nombre, le propriétaire, les noms des appareils |
+| Homy, partage ouvert | Les seuls comptes partagés, en mémoire, pour les membres du coffre commun |
 | Le relais (`supabase/functions/banque-relais`) | Les opérations, en mémoire, le temps de les transmettre ; rien n’est gardé ni journalisé |
 | Enable Banking et la banque | Qui tu es et tes opérations : c’est inévitable |
 | Sauvegarde de nuit | La même chose que Supabase |
@@ -52,12 +55,26 @@ avec qui**. Quatre personnes au plus, toutes avec les mêmes droits. Quand la de
 **Limite.** Quelqu’un qui part garde ce qu’il a déjà lu, et la clé n’est pas changée : c’est le serveur qui lui refuse l’accès ensuite.
 Pour repartir d’une clé neuve, créer un nouveau coffre commun et y réimporter les fichiers.
 
+## Le partage avec Homy
+
+Rien n’est partagé au départ. Pour chaque compte, on choisit le mois de départ et si les libellés sont montrés. Une **copie** part
+alors dans la table `banque_partages`, chiffrée avec une clé à part. Seuls les membres du coffre commun la reçoivent, et il faut en
+plus le code de partage, saisi une fois par appareil dans Homy, puis protégé par Face ID. Le coffre, lui, reste fermé.
+
+- Supabase voit qui partage, combien de morceaux et quand ils changent. Ni noms, ni montants, ni libellés.
+- La lecture n’exige pas la double authentification, que Homy n’a pas ; l’écriture et l’effacement l’exigent.
+- Le code vient de la clé du coffre commun, sans permettre d’y remonter. Il ne change pas : pour en changer, créer un nouveau
+  coffre commun. Quelqu’un qui part garde ce qu’il a déjà lu, mais le serveur ne lui donne plus rien.
+- Homy partage son adresse avec les autres applis de Nido : la copie y est moins isolée que dans le coffre. D’où le choix par compte.
+
+Pour brancher Homy : [le guide](../../docs/banque/homy.md). Le code est dans `src/partage` (lecture, à copier) et `src/coeur/partage.ts` (écriture).
+
 ## Connexion aux banques
 
 On s’identifie chez sa banque, jamais dans Nido. La banque donne une **autorisation** de lecture, 180 jours au plus. Elle est
 chiffrée dans le coffre, avec les opérations. La clé Enable Banking est un secret Supabase. Il faut les **deux** pour lire un
 compte : la base et les secrets de Supabase ne suffisent pas. Celui qui pourrait remplacer le relais par une version piégée,
-lui, verrait passer les opérations. Le relais ne connaît que cinq
+lui, verrait passer les opérations. Le relais ne connaît que six
 demandes, toutes en lecture : aucun paiement n’est possible.
 
 Chaque personne fait **sa propre inscription**, car l’offre gratuite ne couvre que ses propres comptes :
@@ -83,7 +100,7 @@ npm run dev     # http://localhost:5173/
 npm test        # chiffrement, lecture des fichiers, doublons, coffre commun
 ```
 
-La base a ses tests dans `supabase/tests/isolation_banque.sql` et `isolation_banque_commun.sql`.
+La base a ses tests dans `supabase/tests/isolation_banque.sql`, `isolation_banque_commun.sql` et `isolation_banque_partages.sql`.
 
 ## Le brancher dans une autre appli
 

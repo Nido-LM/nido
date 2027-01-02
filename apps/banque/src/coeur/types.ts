@@ -1,3 +1,5 @@
+import type { Solde, Theme } from '../partage/lecteur'
+
 /** Une opération, telle qu'elle est rangée (chiffrée) dans le coffre. Montant en centimes, négatif = dépense. */
 export type Operation = {
   id: string
@@ -12,7 +14,7 @@ export type Operation = {
 
 export type OperationLue = Omit<Operation, 'id'>
 
-export type Compte = { id: string; nom: string }
+export type Compte = { id: string; nom: string; solde?: Solde }
 
 /** Un compte tel que la banque le donne, et le compte du coffre où ranger ses opérations. */
 export type CompteLie = {
@@ -44,11 +46,19 @@ export type Lien = {
 /** Un coffre commun dont on est membre : sa clé, rangée dans le coffre personnel. */
 export type Commun = { id: string; cle: string }
 
+/** Comment un compte est partagé avec Homy. `depuis` : premier mois partagé (AAAA-MM). */
+export type ChoixCompte = { depuis?: string; libelles: boolean }
+/** Comptes partagés, pour un coffre commun précis : en changer ne partage rien avec de nouvelles personnes. */
+export type Choix = { commun: string; comptes: Record<string, ChoixCompte> }
+
 /** Contenu en clair d'un bloc. Le serveur ne voit que sa version chiffrée, sans savoir de quel genre il s'agit. */
 export type Contenu =
   | { genre: 'compte'; compte: Compte }
   | { genre: 'lien'; lien: Lien }
   | { genre: 'commun'; commun: Commun }
+  | { genre: 'choix'; choix: Choix }
+  /** Thème choisi à la main pour un marchand. */
+  | { genre: 'regles'; regles: Record<string, Theme> }
   | { genre: 'mois'; compte: string; mois: string; operations: Operation[] }
 
 /** Une façon d'ouvrir le coffre : la clé du coffre, elle-même chiffrée. */
