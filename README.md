@@ -324,7 +324,9 @@ Version de test, séparée des autres applis, à sa propre adresse : <https://ni
 - **Un coffre commun** pour un compte joint, où l’on entre par invitation et que chacun ouvre avec son propre Face ID.
 - **Import** des fichiers Caisse d’Épargne et LCL (CSV, OFX, QIF), sans doublon.
 - **Connexion aux banques** en lecture seule (Enable Banking), avec un bouton « Actualiser ». Une inscription gratuite par personne.
-- **Opérations par mois**, totaux et recherche.
+- **Opérations par mois**, soldes, dépenses classées par catégorie et recherche.
+- **Partage avec Homy**, compte par compte et au choix de chacun : une copie chiffrée, lisible par les seules personnes du coffre
+  commun, que l’on peut retirer à tout moment. Homy reste à brancher, par Léa : [le guide](docs/banque/homy.md).
 
 Pour connecter sa banque : [le tutoriel pas à pas (PDF)](docs/banque/connecter-sa-banque.pdf).
 Détail, limites et intégration dans une autre appli : [Nido Banque](apps/banque/README.md).
@@ -415,7 +417,7 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 
 | Liste | 🔨 En cours | 🚀 Mise en prod | 📋 À faire | ✅ Terminé |
 | --- | :-: | :-: | :-: | :-: |
-| [Portail et Nido Core](docs/taches/portail.md) | · | 2 | 11 | 30 |
+| [Portail et Nido Core](docs/taches/portail.md) | · | 2 | 11 | 31 |
 | [dIAy (menuiserie)](docs/taches/diay.md) | · | 1 | 13 | 20 |
 | [Auto dIAg (auto et moto)](docs/taches/auto-diag.md) | · | · | 2 | 11 |
 | [Parley (anglais)](docs/taches/parley.md) | · | · | 4 | 8 |
@@ -424,14 +426,14 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Nido Courses](docs/taches/courses.md) | · | · | 5 | 4 |
 | [Appli mère (Windows, Mac, Linux, Android)](docs/taches/appli-mere.md) | · | 1 | 4 | 10 |
 | [Futures applis](docs/taches/futures-applis.md) | · | · | 6 | 1 |
-| [Nido Banque (version de test)](docs/taches/banque.md) | · | · | 6 | 6 |
+| [Nido Banque (version de test)](docs/taches/banque.md) | · | 1 | 6 | 6 |
 | [Nido Connect](docs/taches/connect.md) | · | · | 3 | 7 |
 | [Nido Drive (les fichiers sur la tour)](docs/taches/drive.md) | · | 1 | 6 | · |
 | [Nido IA (discuter avec des agents qui se relaient)](docs/taches/ia.md) | · | 3 | 5 | · |
 | [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 2 | 8 | 19 |
 | [Nido Remote](docs/taches/remote.md) | · | 2 | 5 | 9 |
 | [Nido Transports](docs/taches/transports.md) | · | · | 4 | 2 |
-| **Total** | **0** | **11** | **92** | **140** |
+| **Total** | **0** | **13** | **93** | **141** |
 
 ### 🔨 En cours
 
@@ -457,6 +459,12 @@ _Rien pour l’instant._
   ouverture sur l'écran d'entrée, relance au démarrage) et mises à jour depuis Réglages › Appli Android (bouton
   « Mise à jour disponible », APK vérifié puis supprimé). Avant de publier : clé Android durable de Max (2 secrets), fusion,
   puis Run workflow › Android. APK d'essai (clé jetable) donné le 01/01.
+
+**Nido Banque (version de test)**
+
+- **Comptes, soldes et dépenses classées, prêts pour Homy** (demande de Max, 01/01) : catégories corrigeables, soldes, partage chiffré
+  choisi compte par compte, retrait complet, fonction de lecture avec Face ID et guide pour Léa. Migration appliquée le 01/01 :
+  `20270101221514_banque_partages`. Fonction `banque-relais` déployée. Reste : renouveler l’autorisation des banques pour les soldes.
 
 **Nido Drive (les fichiers sur la tour)**
 
@@ -637,9 +645,8 @@ _Rien pour l’instant._
 - **Essai avec de vrais fichiers** Caisse d’Épargne et LCL : les formats ont été reconstitués d’après des descriptions publiques.
 - **Essai sur iPhone** : Face ID, l’appli posée sur l’écran d’accueil, puis le retour depuis l’appli de la banque.
 - **Connexion directe du compte joint** : vérifier d’abord que sa banque est proposée par Enable Banking et que les conditions l’autorisent.
-- **Intégration dans Homy**, seulement avec l’accord de Léa sur un périmètre précis. Marche à suivre dans le README de l’appli.
-- **Bouton « Envoyer à Homy »**, côté Banque seulement (idée de Max, 23/12) : la personne choisit ce qui part, et l’appli prévient
-  que ces données ne seront plus chiffrées. La réception dans Homy dépend de l’accord de Léa.
+- **Branchement dans Homy** : par Léa, quand elle veut, avec [le guide](../banque/homy.md). Chacun décide pour ses comptes.
+- **Essai de Face ID dans Homy** sur un vrai iPad en version 17 et sur un PC Windows, une fois le branchement fait.
 
 </details>
 

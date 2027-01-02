@@ -46,6 +46,8 @@ _(rien)_
 
 ## Terminé
 
+- **Vercel ne met en ligne que les applis modifiées** (demande de Max, 01/01) : une branche `en-ligne/<appli>` par projet, avancée
+  par un workflow. Une fusion coûtait 11 mises en ligne sur les 100 par jour (PR 123, installée le 02/01).
 - **Porte : appareil de confiance** (demande de Max, 01/01) : après Face ID, Nido s'ouvre directement sur cet appareil
   pendant 7 jours (0 à 30, Réglages › Sécurité), sans la fenêtre « Utiliser la clé d'accès ». Admin, réglages de la porte
   et ajout d'un appareil redemandent Face ID ; bouton « Verrouiller maintenant ». En ligne le 01/01 (migration

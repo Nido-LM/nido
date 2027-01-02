@@ -33,7 +33,7 @@ Deno.test("autorisation : 180 jours au plus, retour fixe, lecture seule", () => 
   // deno-lint-ignore no-explicit-any
   const c = preparer({ action: "autoriser", banque: "LCL", etat: ID, duree: 1e12, redirect_url: "https://pirate.test" }, t).corps as any;
   egal(c.access.valid_until, new Date(t + (180 * 86400 - 60) * 1000).toISOString());
-  egal([c.redirect_url, c.aspsp, c.access.balances], ["https://nido-banque.vercel.app/", { name: "LCL", country: "FR" }, false]);
+  egal([c.redirect_url, c.aspsp, c.access.balances], ["https://nido-banque.vercel.app/", { name: "LCL", country: "FR" }, true]);
 });
 
 Deno.test("jeton signé, même si la clé a perdu ses retours à la ligne", async () => {
@@ -84,6 +84,16 @@ Deno.test("opérations : comptabilisées en euros, sans IBAN ni données inutile
     ignorees: 1,
     suite: "k",
   });
+});
+
+Deno.test("solde : comptable d'abord, signe gardé, euros seulement", () => {
+  egal(preparer({ action: "solde", compte: ID }), { methode: "GET", chemin: `/accounts/${ID}/balances`, enLigne: true });
+  refuse(() => preparer({ action: "solde", compte: `${ID}/../x` }));
+  const b = (balance_type: string, amount: string, autres = {}) => ({ name: "M NOM", balance_type, balance_amount: { amount, currency: "EUR" }, ...autres });
+  egal(reduire("solde", { balances: [b("ITAV", "500.00"), b("CLBD", "-12.3", { reference_date: "2027-01-01" })] }), { solde: { montant: -1230, date: "2027-01-01" } });
+  egal(reduire("solde", { balances: [b("XPCD", "8")] }), { solde: { montant: 800, date: null } });
+  egal(reduire("solde", { balances: [b("OTHR", "8"), { ...b("CLBD", "8"), balance_amount: { amount: "8", currency: "USD" } }] }), { solde: null });
+  egal(reduire("solde", {}), { solde: null });
 });
 
 Deno.test("comptes : ni titulaire ni IBAN entier ; redirection vers Enable Banking seulement", () => {

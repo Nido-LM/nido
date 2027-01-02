@@ -2,9 +2,11 @@
  * Lit un fichier d'opérations téléchargé à la banque : OFX, QIF, CSV avec en-têtes (Caisse d'Épargne)
  * ou texte sans en-têtes (LCL). Tout se passe sur l'appareil. Une ligne illisible est signalée, jamais oubliée.
  */
+import type { Solde } from '../partage/lecteur'
 import type { OperationLue } from './types'
 
-export type Lecture = { format: string; operations: OperationLue[]; illisibles: number[] }
+/** `solde` : écrit dans le fichier par la banque (OFX, LCL). */
+export type Lecture = { format: string; operations: OperationLue[]; illisibles: number[]; solde?: Solde }
 
 export class FichierIllisible extends Error {}
 
@@ -71,7 +73,11 @@ function lireOfx(t: string): Lecture {
     const memo = champ('MEMO')
     operations.push({ date, montant, libelle: nom || memo, ...(nom && memo && nom !== memo ? { detail: memo } : {}) })
   })
-  return { format: 'OFX', operations, illisibles }
+  const fin = /<LEDGERBAL>([\s\S]*?)(?:<\/LEDGERBAL>|<AVAILBAL>|<\/STMTRS>|$)/i.exec(t)?.[1] ?? ''
+  const montant = lireMontant(/<BALAMT>([^<\r\n]*)/i.exec(fin)?.[1] ?? '')
+  const j = /<DTASOF>\s*(\d{4})(\d{2})(\d{2})/i.exec(fin)
+  const date = j && dateIso(+j[1], +j[2], +j[3])
+  return { format: 'OFX', operations, illisibles, ...(date && montant !== null ? { solde: { montant, date } } : {}) }
 }
 
 /* ---------- QIF ---------- */
@@ -176,13 +182,17 @@ function avecEntetes(lignes: string[][], tete: number): Lecture {
 function sansEntetes(lignes: string[][]): Lecture {
   const operations: OperationLue[] = []
   const illisibles: number[] = []
+  let solde: Solde | undefined
   lignes.forEach((l, i) => {
     if (l.every((c) => !c)) return
     const date = lireDate(l[0])
     const montant = lireMontant(l[1] ?? '')
     if (!date || montant === null) return void illisibles.push(i + 1)
     const suite = l.slice(2)
-    if (!suite.some(mots)) return // ligne de solde : une date, un montant, un numéro de compte
+    if (!suite.some(mots)) { // ligne de solde : une date, un montant, un numéro de compte
+      solde = { montant, date }
+      return
+    }
     const type = suite[0] ?? ''
     const milieu = suite.slice(1)
     // Payé et reçu ont chacun leur colonne de libellé : on prend celle qui est remplie, pas la catégorie finale.
@@ -194,7 +204,7 @@ function sansEntetes(lignes: string[][]): Lecture {
     if (milieu.length > 2 && mots(fin) && fin !== o.libelle) o.categorie = fin
     operations.push(o)
   })
-  return { format: 'Texte LCL', operations, illisibles }
+  return { format: 'Texte LCL', operations, illisibles, ...(solde ? { solde } : {}) }
 }
 
 function lireCsv(t: string): Lecture {
