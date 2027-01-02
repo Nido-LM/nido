@@ -4,6 +4,8 @@
 
 ## En cours
 
+- **À lire en premier : le branchement avec Nido Banque** ([état et suite](../banque/homy.md#où-on-en-est-et-la-suite-2-janvier-2027), passé
+  par Max à Léa le 02/01) : compte commun dans l’onglet Commun, solde, rangements à enregistrer, rafraîchissement automatique.
 - **Retours de Léa** : tous les 6 mois, fréquence des budgets de dépenses, versement au compte commun, simulateur selon les salaires,
   supprimer ou créer une catégorie, icônes ton sur ton et camembert aux coins arrondis. À fusionner après la PR 120. Migration `20270102120000_homy_frequence_semestrielle` à appliquer par Max.
 
