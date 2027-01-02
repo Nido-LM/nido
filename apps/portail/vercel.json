@@ -1,6 +1,5 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "ignoreCommand": "[ \"$VERCEL_GIT_COMMIT_REF\" != \"main\" ] || git diff --quiet HEAD^ HEAD -- .",
   "framework": "vite",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
@@ -194,7 +193,7 @@
   ],
   "git": {
     "deploymentEnabled": {
-      "main": true,
+      "en-ligne/portail": true,
       "**": false
     }
   }
