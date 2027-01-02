@@ -313,9 +313,25 @@ button.item:active, .item.survol { background: var(--h-line); }
 .a-classer { flex-direction: row; align-items: center; }
 .a-classer .nom { flex: 1; }
 .classer { padding: 4px 0 16px; display: flex; flex-direction: column; gap: 12px; }
-.classer label { display: flex; align-items: center; gap: 8px; min-height: 32px; }
-.classer input { width: 20px; height: 20px; accent-color: var(--h-noir); flex: none; }
+.classer > label:not(.recherche) { display: flex; align-items: center; gap: 8px; min-height: 32px; }
+.classer input[type='checkbox'] { width: 20px; height: 20px; accent-color: var(--h-noir); flex: none; }
 .classer .pill { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 16px 4px 8px; }
+
+.classer .pill.sans-icone { padding-left: 16px; }
+.classer .icones .pill { justify-content: center; padding: 0; }
+.choix-mois.compte b { font-weight: 600; }
+.classer .pill.nouvelle { padding-left: 12px; font-weight: 600; }
+.classer .pill small { display: block; font-size: 13px; opacity: 0.75; text-align: left; }
+.classer .creation { border-top: 0; padding: 0; }
+/* Rechercher une catégorie : le même champ partout. */
+.recherche { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 16px; border-radius: 999px; background: var(--h-surface); color: var(--h-muted); }
+.recherche svg { flex: none; }
+.recherche input[type='search'] { flex: 1; min-width: 0; font-size: 16px; color: var(--h-ink); border: 0; background: none; padding: 12px 0; border-radius: 0; outline: none; -webkit-appearance: none; appearance: none; }
+.recherche input::placeholder { color: var(--h-muted); opacity: 1; }
+.recherche input::-webkit-search-cancel-button { filter: grayscale(1); }
+.recherche:focus-within { outline: 2px solid var(--h-noir); outline-offset: 2px; }
+.groupe .recherche, .fiche .recherche { background: var(--h-chip); }
+.bouton.regler { display: flex; align-items: center; justify-content: center; gap: 8px; }
 
 /* Tablette et ordinateur : menu fixe à gauche et tableau de bord en tuiles. */
 .cadre { --menu: 76px; display: grid; grid-template-columns: var(--menu) minmax(0, 1fr); align-items: start; }
@@ -354,6 +370,7 @@ button.item:active, .item.survol { background: var(--h-line); }
   .annuel .vedette { flex: 0 0 320px; }
   .annuel .vedette .camembert { margin: auto 0; }
   .annuel .groupe { flex: 1; }
+  .annuel > .pile { flex: 1; min-width: 0; }
   .suivi-compte { flex-direction: row; align-items: flex-start; }
   .suivi-compte > .pile { flex: 1; min-width: 0; }
   .suivi-compte > .pile:first-child { flex: 0 0 360px; }

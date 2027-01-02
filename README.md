@@ -357,7 +357,7 @@ Pas encore en ligne. Installation, sécurité et deuxième copie : [docs/drive.m
 ## Homy, la maison
 
 L’appli de **Léa** : le budget commun et les frais perso, les charges fixes, les cagnottes et la vue de l’année, partagés
-avec un groupe, avec qui paye quoi et un formulaire de fin d’année pour préparer les budgets suivants. Sa documentation et ses idées sont dans [le README de Homy](apps/homy/README.md).
+avec un groupe, avec qui paye quoi et un formulaire de fin d’année pour préparer les budgets suivants. Avec Nido Banque, elle range seule les dépenses dans les catégories et retient les corrections. Sa documentation et ses idées sont dans [le README de Homy](apps/homy/README.md).
 **On ne modifie pas Homy sans l’accord de Léa.**
 
 ## L’appli Nido pour ordinateur
@@ -429,12 +429,12 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Nido Banque (version de test)](docs/taches/banque.md) | · | 5 | 6 | 6 |
 | [Nido Connect](docs/taches/connect.md) | · | · | 3 | 7 |
 | [Nido Drive (les fichiers sur la tour)](docs/taches/drive.md) | · | 1 | 6 | · |
-| [Homy](docs/taches/homy.md) | 3 | · | 3 | 4 |
+| [Homy](docs/taches/homy.md) | 4 | · | 3 | 5 |
 | [Nido IA (discuter avec des agents qui se relaient)](docs/taches/ia.md) | · | 3 | 5 | · |
 | [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 2 | 8 | 19 |
 | [Nido Remote](docs/taches/remote.md) | · | 2 | 5 | 9 |
 | [Nido Transports](docs/taches/transports.md) | · | · | 4 | 2 |
-| **Total** | **3** | **18** | **96** | **146** |
+| **Total** | **4** | **18** | **96** | **147** |
 
 ### 🔨 En cours
 
@@ -442,12 +442,13 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 
 - **À lire en premier : le branchement avec Nido Banque** ([état et suite](/docs/banque/homy.md#où-on-en-est-et-la-suite-2-janvier-2027), passé
   par Max à Léa le 02/01) : compte commun dans l’onglet Commun, solde, rangements à enregistrer, rafraîchissement automatique.
+- **Essayer le compte commun avec de vraies données** (PR 130) : code puis Face ID, dépenses « à classer », rangement automatique des dépenses
+  identiques et similaires dans les trois onglets, et création d’une catégorie. Essayé seulement avec de fausses données, pas sur un vrai iPhone ou iPad.
 - **Retours de Léa** : tous les 6 mois, fréquence des budgets de dépenses, versement au compte commun, simulateur selon les salaires,
   supprimer ou créer une catégorie, icônes ton sur ton et camembert aux coins arrondis. À fusionner après la PR 120. Migration `20270102120000_homy_frequence_semestrielle` à appliquer par Max.
 - **Suivi des comptes de Léa et de Max** (`apps/homy/src/ecrans/Suivi.tsx`) : dépenses mois par mois, à ranger par catégorie. L’écran
   est branché sur le partage de Nido Banque (PR 129, `ComptesBanque.tsx` et `lib/banque.ts`) ; sans compte partagé, rien ne change.
-  Reste à voir le compte commun, et à décider avec Max où enregistrer le classement des dépenses, ainsi que les catégories et sous-catégories créées : ce partage est en
-  lecture seule, et rien n’est encore prévu en base.
+  Les rangements et les catégories créées sont gardés en base (même migration que le compte commun), sans montant ni commerçant.
 
 ### 🚀 Mise en prod
 

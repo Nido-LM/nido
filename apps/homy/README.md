@@ -12,6 +12,11 @@ La maison de Léa et Max. Première rubrique : **le budget du mois**.
   nouvelle estimation). On peut y changer la fréquence d'une charge, ajouter un frais ou en supprimer un à partir de cette année-là, sans toucher à l'année d'avant.
   Le formulaire reste accessible dans les réglages.
 - **Répartition** en camembert, par mois (dépensé) et par année (prévu) ; chaque thème se déplie sur ses dépenses.
+- **Compte commun de la banque** : ouvert avec le code puis Face ID, le compte du coffre commun de Nido Banque remplit l'onglet Commun.
+  Homy range chaque dépense dans une catégorie (`src/lib/commun.ts`), demande quand il hésite, et retient la réponse.
+  Dans les trois onglets, les dépenses identiques ou similaires (même enseigne) vont ensuite au même endroit, les mois suivants aussi (`src/lib/apprendre.ts`).
+  Une dépense aussi saisie à la main compte une fois ; une charge fixe prend le vrai montant prélevé. Homy ne lit que Nido Banque, jamais la banque.
+- **Rechercher une catégorie** partout où on en voit ou en choisit une, et créer une catégorie ou une sous-catégorie en rangeant une dépense.
 - **Fréquences** : par mois, tous les 3 mois, tous les 6 mois ou par an, pour les charges comme pour les budgets de dépenses.
 - **Simulateur selon les salaires**, sous « Qui paye quoi » : un essai, aucun salaire n'est enregistré.
 - **À verser au compte commun** : un virement fixe par mois, fonds d'urgence compris (ce qui dépasse la plus petite facture de l'année d'avant), plus un douzième des cagnottes.
@@ -27,8 +32,9 @@ Couleurs, textes, formes et icônes : [DESIGN.md](DESIGN.md), à lire avant de t
 
 ## Données
 
-Tables `homy_foyers`, `homy_categories`, `homy_depenses`, `homy_reels` et `homy_budgets` (budget d'une catégorie à partir d'une année)
-(migrations `supabase/migrations/20261221100000_homy_budget.sql`, `20261228100000_homy_budgets_annuels.sql` et `20270102120000_homy_frequence_semestrielle.sql`,
+Tables `homy_foyers`, `homy_categories`, `homy_depenses`, `homy_reels`, `homy_budgets` (budget d'une catégorie à partir d'une année)
+et `homy_classements` (catégorie choisie pour une dépense de la banque : ni montant, ni commerçant)
+(migrations `supabase/migrations/20261221100000_homy_budget.sql`, `20261228100000_homy_budgets_annuels.sql` `20270102120000_homy_frequence_semestrielle.sql` et `20270102150000_homy_classements.sql`,
 tests dans `supabase/tests/isolation_homy.sql`). Un foyer appartient à la personne qui l'a créé. Il s'ouvre à un groupe Nido
 par un partage en écriture (`core_partager('homy_foyer', …)`), proposé dans les réglages de Homy.
 

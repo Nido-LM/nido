@@ -34,10 +34,11 @@ export type Depense = {
   le: string // AAAA-MM-JJ
   paye_par: string | null
   note: string | null
+  banque?: 'seule' | 'saisie' // lue sur le compte commun (lib/commun.ts) ; « saisie » : aussi entrée à la main, comptée une fois
 }
 
 // Vrai montant d'une charge fixe pour un mois (mois = AAAA-MM-01).
-export type Reel = { categorie_id: string; mois: string; montant: number }
+export type Reel = { categorie_id: string; mois: string; montant: number; banque?: true }
 
 // Budget d'une catégorie à partir d'une année. Les lignes des années passées ne sont jamais réécrites.
 export type Budget = { categorie_id: string; annee: number } & Conditions

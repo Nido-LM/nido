@@ -4,9 +4,11 @@ import { supabase } from './lib/supabase'
 import { kit } from './lib/nido'
 import { mois as moisDe, type Portee } from './lib/budget'
 import { charger, chargerFoyer, type Etat, type Foyer } from './lib/donnees'
+import { poserThemes } from './themes'
 import type { Ctx, Ecran } from './contexte'
 import { Cadre } from './cadre'
-import { AccueilBanque } from './ecrans/ComptesBanque'
+import { AccueilBanque, useComptes } from './ecrans/ComptesBanque'
+import { Classer } from './ecrans/Classer'
 import { Maison } from './ecrans/Maison'
 import { Reels } from './ecrans/Reels'
 import { Revision } from './ecrans/Revision'
@@ -52,6 +54,7 @@ export function App() {
       if (empreinte !== affiche.current) {
         affiche.current = empreinte
         setFoyer(f)
+        poserThemes(e?.themes ?? [])
         setEtat(e)
       }
       setErreur('')
@@ -77,6 +80,8 @@ export function App() {
     }
   }, [recharger])
 
+  const acces = useComptes(etat, recharger)
+
   const aller = (e: Ecran) => {
     if (e.nom === 'maison') setMois(moisDe(new Date())) // l'accueil parle toujours du mois en cours
     setEcran(e)
@@ -92,12 +97,13 @@ export function App() {
   if (foyer === undefined) return <p className="page muted">Chargement…</p>
   if (foyer === null || !etat) return <Bienvenue moi={moi} recharger={recharger} />
 
-  const ctx: Ctx = { etat, moi, portee, setPortee, mois, setMois, aller, recharger }
+  const ctx: Ctx = { etat: acces.etat ?? etat, moi, portee, setPortee, mois, setMois, aller, recharger }
   return (
     <Cadre ecran={ecran} aller={aller}>
       {erreur && <p className="page erreur" style={{ paddingBottom: 0 }}>{erreur}</p>}
-      {ecran.nom === 'maison' && <Maison {...ctx} />}
-      {ecran.nom === 'budget' && <AccueilBanque {...ctx} vue={ecran.vue} an={ecran.an} />}
+      {ecran.nom === 'maison' && <Maison {...ctx} ferme={acces.communFerme} />}
+      {ecran.nom === 'budget' && <AccueilBanque {...ctx} vue={ecran.vue} an={ecran.an} acces={acces} />}
+      {ecran.nom === 'classer' && <Classer {...ctx} />}
       {ecran.nom === 'categorie' && <Categorie {...ctx} id={ecran.id} />}
       {ecran.nom === 'saisie' && <Saisie {...ctx} categorie={ecran.categorie} depense={ecran.depense} />}
       {ecran.nom === 'reels' && <Reels {...ctx} id={ecran.id} an={ecran.an} />}
