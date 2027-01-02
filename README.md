@@ -420,7 +420,7 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 
 | Liste | 🔨 En cours | 🚀 Mise en prod | 📋 À faire | ✅ Terminé |
 | --- | :-: | :-: | :-: | :-: |
-| [Portail et Nido Core](docs/taches/portail.md) | · | 4 | 11 | 31 |
+| [Portail et Nido Core](docs/taches/portail.md) | · | 4 | 11 | 32 |
 | [dIAy (menuiserie)](docs/taches/diay.md) | · | 1 | 13 | 21 |
 | [Auto dIAg (auto et moto)](docs/taches/auto-diag.md) | · | · | 2 | 11 |
 | [Parley (anglais)](docs/taches/parley.md) | · | · | 4 | 8 |
@@ -437,7 +437,7 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 2 | 8 | 19 |
 | [Nido Remote](docs/taches/remote.md) | · | 2 | 5 | 9 |
 | [Nido Transports](docs/taches/transports.md) | · | · | 4 | 2 |
-| **Total** | **11** | **19** | **96** | **147** |
+| **Total** | **11** | **19** | **96** | **148** |
 
 ### 🔨 En cours
 
@@ -472,10 +472,6 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 
 **Portail et Nido Core**
 
-- **Porte : « Toujours sur cet appareil »** (demande de Max, 02/01, tablette Android sans clé) : l'appareil demande
-  l'accès ; le téléphone relié du compte, ou l'admin si le compte n'a aucun appareil relié, accepte avec Face ID. La
-  session reste ouverte sans Face ID jusqu'à la déconnexion ou au retrait (Réglages › Sécurité). Jamais d'accès admin.
-  Migration `20270102130000_porte_tablette` à appliquer avant la fusion.
 - **Écran d'entrée : bouton « Retour au menu Nido »** dans ses réglages (retour de Max, 02/01 : il restait bloqué en mode tablette), et message clair
   au lieu d'une erreur 404 quand aucune version Android officielle n'est publiée. Prêt, à fusionner
 - **Onglet Serveur** (demande de Max, 23/12) : état et commandes de la tour, vue complète pour l'admin, vue simple pour Léa,
