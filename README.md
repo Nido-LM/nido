@@ -91,7 +91,10 @@ redemandent toujours Face ID.
 - Page `/entree/`, pour une tablette fixée au mur, en paysage ou en portrait, au design de Homy : **cadre photo** en veille (jusqu’à
   4 photos, gardées sur la tablette), puis au toucher l’heure en grand, la **météo** de deux villes et des trois jours suivants
   (Open-Meteo), et un petit mot.
-- Écran noir la nuit, plein écran. Chauffage, portail, courrier, lave-linge, train et sonnette s’y ajouteront une fois reliés.
+- **Reliée par un code** (Réglages › Écran d’entrée), la tablette n’a pas besoin de compte : on lui envoie des **photos depuis le
+  téléphone** (40 au plus, privées, partagées avec son groupe), on choisit l’affichage (fixe, aléatoire à chaque veille, une par
+  jour, diaporama) et elle montre les **rappels du jour** d’un agenda Google. Un bloc vide ne s’affiche pas.
+- Écran noir la nuit, plein écran, bouton pour revenir au Nido normal. Chauffage, portail, courrier, lave-linge, train et sonnette s’y ajouteront une fois reliés.
 
 ### Documents
 - Un coffre **privé** commun à toutes les applis : PDF, images, textes, tableurs, traces GPX… 20 Mo par fichier, 150 Mo par personne.
@@ -480,6 +483,10 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
   commande affichée par l'onglet, donner l'accès simple à Léa, essayer l'alerte. Mode d'emploi : `docs/serveur.md`.
 - **Écran d'entrée pour tablette** (demande de Max, 01/01) : page `/entree/` en ligne, au design de Homy et sans exemples depuis le
   02/01. Reste : l'essayer sur la Galaxy Tab A11.
+- **Écran d'entrée : photos partagées, agenda et sortie** (demandes de Max, 02/01) : tablette reliée par un code dans Réglages ›
+  Écran d'entrée, photos du téléphone, quatre modes d'affichage, rappels du jour de Google Agenda, blocs vides cachés, bouton
+  « Revenir au Nido normal ». Avant la fusion : migration `20270102190000_entree_ecrans` et Edge Function `entree`
+  (verify_jwt = false). Reste ensuite : l'essayer avec le vrai agenda et la vraie tablette.
 
 **dIAy (menuiserie)**
 

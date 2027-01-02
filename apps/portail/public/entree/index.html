@@ -49,7 +49,7 @@ svg{display:block}
 .corps{display:flex;min-height:100%}
 .carte{background:#fff;border-radius:1.25em;padding:1.25em}
 .carte h2{margin:0 0 .5em;font-size:1.15em;font-weight:600}
-.droite{flex:1 1 0%;display:flex;flex-direction:column}
+.droite{flex:1 1 0%;min-width:0;display:flex;flex-direction:column}
 .droite>*{flex:0 0 auto;margin-bottom:.75em}
 .droite>:last-child{margin-bottom:0}
 .horloge{flex:1 0 auto;display:flex;flex-direction:column;justify-content:space-between}
@@ -60,6 +60,10 @@ svg{display:block}
 .outils svg{width:1.5em;height:1.5em;margin:auto}
 .outils button:active,.b:active,.duo button:active{opacity:.7}
 #mot{background:#ead0f0;color:#4a2a52;font-size:1.3em;font-weight:500;line-height:1.3;border-radius:1em;padding:.8em 1em;word-wrap:break-word}
+#rappels div{display:flex;font-size:1.25em;line-height:1.3;padding:.3em 0}
+#rappels b{font-weight:600;flex:0 0 auto;min-width:4.2em}
+#rappels span{flex:1 1 0%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#rappels .plus{color:#5d6353}
 #jours div{display:flex;align-items:center;font-size:1.25em;padding:.5em 0;border-top:1px solid rgba(35,41,26,.1)}
 #jours div:first-child{border-top:0;padding-top:0}#jours div:last-child{padding-bottom:0}
 #jours .ic{width:2.1em;height:2.1em;border-radius:.6em;background:#dbe6bd;color:#35511e;margin-right:.7em;padding:.4em;flex:0 0 auto}
@@ -67,7 +71,7 @@ svg{display:block}
 #jours .p{color:#5d6353;margin-right:1em}
 #jours b{font-weight:600;min-width:2.2em;text-align:right}#jours em{font-style:normal;color:#5d6353;min-width:2.2em;text-align:right}
 /* la carte vedette de Homy : verre strié sur un feuillage flou */
-.meteo{position:relative;overflow:hidden;width:58%;margin-right:.75em;color:#fff;display:flex;flex-direction:column;justify-content:space-between;background-color:#4d6232;
+.meteo{position:relative;overflow:hidden;flex:0 0 auto;width:58%;margin-right:.75em;color:#fff;display:flex;flex-direction:column;justify-content:space-between;background-color:#4d6232;
 background-image:linear-gradient(rgba(18,22,13,.12),rgba(18,22,13,.12)),linear-gradient(transparent 50%,rgba(34,48,15,.42)),repeating-linear-gradient(90deg,rgba(255,255,255,.07) 0,rgba(22,32,12,.13) 5px,rgba(255,255,255,.07) 10px),url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 340 190%22 preserveAspectRatio=%22none%22%3E%3Cfilter id=%22b%22 x=%22-60%25%22 y=%22-60%25%22 width=%22220%25%22 height=%22220%25%22%3E%3CfeGaussianBlur stdDeviation=%2220%22/%3E%3C/filter%3E%3Crect width=%22340%22 height=%22190%22 fill=%22%234d6232%22/%3E%3Cg filter=%22url(%23b)%22%3E%3Cellipse cx=%22290%22 cy=%2220%22 rx=%2280%22 ry=%2240%22 fill=%22%23a9b78c%22/%3E%3Cellipse cx=%22225%22 cy=%2290%22 rx=%2250%22 ry=%2246%22 fill=%22%2375803a%22/%3E%3Cellipse cx=%22320%22 cy=%22150%22 rx=%2250%22 ry=%2240%22 fill=%22%236b8550%22/%3E%3Cellipse cx=%2220%22 cy=%2295%22 rx=%2240%22 ry=%2230%22 fill=%22%2362773f%22/%3E%3Cellipse cx=%2260%22 cy=%22180%22 rx=%22130%22 ry=%2234%22 fill=%22%232d3f1c%22/%3E%3C/g%3E%3C/svg%3E");background-size:100% 100%}
 .meteo:before{content:"";position:absolute;top:0;right:0;bottom:0;left:0;background:repeating-linear-gradient(90deg,rgba(255,255,255,.14) 0,rgba(255,255,255,0) 5px,rgba(22,32,12,.3) 10px);-webkit-mask-image:linear-gradient(#000 52%,transparent 82%);mask-image:linear-gradient(#000 52%,transparent 82%)}
 .meteo>*{position:relative;flex:0 0 auto}
@@ -90,7 +94,7 @@ background-image:linear-gradient(rgba(18,22,13,.12),rgba(18,22,13,.12)),linear-g
 .fort{min-height:48px;padding:0 1.5em;border-radius:2em;background:#fff;color:#1c3306;font-weight:600}
 .debout .corps{flex-direction:column}
 .debout .meteo{width:100%;margin:0 0 .75em;flex:1 0 34em}
-.debout .droite{flex:0 0 auto}
+.debout .droite{flex:0 0 auto;width:100%}
 .debout .horloge{flex-direction:row-reverse}
 
 /* fenêtres */
@@ -116,6 +120,7 @@ background-image:linear-gradient(rgba(18,22,13,.12),rgba(18,22,13,.12)),linear-g
 .boite label.titre{display:block;font-weight:600;margin:.9em 0 .3em}
 .trouve button{display:block;width:100%;text-align:left;min-height:46px;padding:.3em .8em;border-bottom:1px solid rgba(35,41,26,.1)}
 .essais{margin:0 -.3em}.essais .b{margin:.3em}
+#code{font-size:2.6em;font-weight:600;letter-spacing:.12em;text-align:center;color:#23291a;margin:.2em 0;-webkit-user-select:text;user-select:text}
 #vign{display:flex;flex-wrap:wrap;margin:.3em -.3em}
 #vign div{width:8.6em;margin:.3em}
 #vign span{display:block;height:5.6em;border-radius:.7em;background-size:cover;background-position:center}
@@ -177,23 +182,30 @@ background-image:linear-gradient(rgba(18,22,13,.12),rgba(18,22,13,.12)),linear-g
     <div class="outils"><button id="plein" class="cache" aria-label="Plein écran"><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M220,48V88a12,12,0,0,1-24,0V60H168a12,12,0,0,1,0-24h40A12,12,0,0,1,220,48ZM88,196H60V168a12,12,0,0,0-24,0v40a12,12,0,0,0,12,12H88a12,12,0,0,0,0-24Zm120-40a12,12,0,0,0-12,12v28H168a12,12,0,0,0,0,24h40a12,12,0,0,0,12-12V168A12,12,0,0,0,208,156ZM88,36H48A12,12,0,0,0,36,48V88a12,12,0,0,0,24,0V60H88a12,12,0,0,0,0-24Z"/></svg></button><button id="rouage" aria-label="Réglages"><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M237.94,107.21a8,8,0,0,0-3.89-5.4l-29.83-17-.12-33.62a8,8,0,0,0-2.83-6.08,111.91,111.91,0,0,0-36.72-20.67,8,8,0,0,0-6.46.59L128,41.85,97.88,25a8,8,0,0,0-6.47-.6A111.92,111.92,0,0,0,54.73,45.15a8,8,0,0,0-2.83,6.07l-.15,33.65-29.83,17a8,8,0,0,0-3.89,5.4,106.47,106.47,0,0,0,0,41.56,8,8,0,0,0,3.89,5.4l29.83,17,.12,33.63a8,8,0,0,0,2.83,6.08,111.91,111.91,0,0,0,36.72,20.67,8,8,0,0,0,6.46-.59L128,214.15,158.12,231a7.91,7.91,0,0,0,3.9,1,8.09,8.09,0,0,0,2.57-.42,112.1,112.1,0,0,0,36.68-20.73,8,8,0,0,0,2.83-6.07l.15-33.65,29.83-17a8,8,0,0,0,3.89-5.4A106.47,106.47,0,0,0,237.94,107.21ZM128,168a40,40,0,1,1,40-40A40,40,0,0,1,128,168Z"/></svg></button></div>
     <div><span class="h"></span><span class="dl"></span></div></div>
    <div id="mot"></div>
+   <div class="carte cache" id="rappels"></div>
    <div class="carte" id="jours"></div>
   </div>
  </div>
 </div>
 
 <div class="vue voile" id="regl"><div class="boite"><h2>Réglages</h2>
- <button class="b menu" id="nido">Retour au menu Nido</button>
+ <button class="b menu" id="nido">Revenir au Nido normal</button>
  <label class="titre" for="imot">Le petit mot</label>
  <div class="champ"><input type="text" id="imot" maxlength="90" placeholder="Rien d'affiché"></div>
  <label class="titre" for="ville0">Votre ville</label>
  <div class="champ"><input type="text" id="ville0" maxlength="40" autocorrect="off"><button class="b" id="c0">Chercher</button></div><div class="trouve" id="r0"></div>
  <label class="titre" for="ville1">La deuxième ville</label>
  <div class="champ"><input type="text" id="ville1" maxlength="40" autocorrect="off"><button class="b" id="c1">Chercher</button></div><div class="trouve" id="r1"></div>
+ <h3>Relier à Nido</h3>
+ <p id="lient"></p>
+ <div id="code" class="cache"></div>
+ <button class="b" id="lier">Afficher un code</button>
+ <div id="locales">
  <h3>Vos photos</h3>
  <p id="phs">Jusqu'à 4 photos. Elles restent sur cette tablette.</p>
  <div id="vign"></div>
  <label class="b fich">Ajouter des photos<input type="file" id="ph" accept="image/*" multiple></label>
+ </div>
  <h3>Veille</h3>
  <label class="lg"><span>Écran noir de 23 h à 6 h 30</span><input type="checkbox" id="inuit"></label>
  <h3>Essayer</h3>
@@ -224,6 +236,8 @@ var meteos = lire('meteos', [null, null]);
 var echec = [false, false];
 var photos = lire('photos', []);
 var mot = lire('mot', '');
+var SERVEUR = 'https://xekskwmyyafnjuumunqc.supabase.co';
+var jeton = lire('jeton', ''), relie = lire('relie', false), reglage = lire('reglage', { mode: 'veille' }), rappels = lire('rappels', null), partage = [];
 var nuitAuto = lire('nuit', true);
 var lieu = villes[0] ? 0 : 1;
 
@@ -235,7 +249,7 @@ function taille() {
   /* Android agrandit le texte selon le réglage de la tablette : on le ramène à la taille prévue pour que tout tienne. */
   k = parseFloat(window.getComputedStyle(b).fontSize) / f;
   if (k > 1.02 || k < .98) b.style.fontSize = f / k + 'px';
-  cl(document.body, 'debout', debout);
+  cl(document.body, 'debout', debout); serrer();
   $('nuit').style.lineHeight = h + 'px';
 }
 window.addEventListener('resize', taille);
@@ -244,7 +258,7 @@ window.addEventListener('orientationchange', function () { setTimeout(taille, 30
 /* Vues : cadre, nuit, accueil. Retour au cadre après 90 secondes sans toucher. */
 var vue = 'veille', dodo;
 function ouvrir(i, o) { cl($(i), 'on', o); }
-function aller(v) { vue = v; ['veille', 'nuit', 'accueil'].forEach(function (x) { ouvrir(x, x === v); }); relance(); }
+function aller(v) { if (v === 'veille' && vue !== 'veille') changer('veille'); if (v === 'accueil' && vue !== v) synchro(60000); vue = v; ['veille', 'nuit', 'accueil'].forEach(function (x) { ouvrir(x, x === v); }); relance(); }
 function estNuit() { var d = new Date(), m = d.getHours() * 60 + d.getMinutes(); return nuitAuto && (m >= 1380 || m < 390); }
 function repos() { fermer(); aller(estNuit() ? 'nuit' : 'veille'); }
 function relance() {
@@ -258,7 +272,7 @@ clic('veille', function () { aller('accueil'); });
 clic('nuit', function () { aller('accueil'); });
 var tt;
 function dire(t) { txt('toastt', t); ouvrir('toast', true); clearTimeout(tt); tt = setTimeout(function () { ouvrir('toast', false); }, 3200); }
-function fermer() { ouvrir('regl', false); }
+function fermer() { ouvrir('regl', false); clearInterval(attente); }
 tous('[data-ferme]', function (b) { b.addEventListener('click', function () { if (document.activeElement) document.activeElement.blur(); ouvrir(b.getAttribute('data-ferme'), false); }); });
 
 /* Heure */
@@ -267,6 +281,7 @@ function tic() {
   var d = new Date(), j = JOURS[d.getDay()] + ' ' + (d.getDate() === 1 ? '1er' : d.getDate()) + ' ' + MOIS[d.getMonth()], n = estNuit();
   tous('.h', function (e) { e.textContent = heure(d); });
   tous('.dl', function (e) { e.textContent = j; });
+  agenda();
   if (n !== derniereNuit) { derniereNuit = n; if (vue !== 'accueil') aller(n ? 'nuit' : 'veille'); }
 }
 
@@ -320,7 +335,7 @@ function meteo() {
   var i, m = fraiche(lieu), vm, c, h = '', k;
   for (i = 0; i < 2; i++) { vm = fraiche(i); txt('l' + i, villes[i] ? villes[i].n + (vm ? '  ' + vm.t + '°' : '') : 'Votre ville'); cl($('l' + i), 'on', lieu === i); }
   ['ciel', 'hs', 'mes', 'maj'].forEach(function (x) { cl($(x), 'cache', !m); });
-  cl($('sans'), 'cache', !!m); cl($('jours'), 'cache', !m || !m.d || !m.d.length);
+  cl($('sans'), 'cache', !!m); $('jours').innerHTML = '';
   if (!m) {
     txt('sanst', !villes[lieu] ? 'Quelle est votre ville ?' : echec[lieu] ? 'La météo ne répond pas.' : 'La météo arrive…');
     txt('sansb', villes[lieu] ? 'Réessayer' : 'Choisir ma ville');
@@ -335,6 +350,7 @@ function meteo() {
     $('jours').innerHTML = h;
     txt('maj', 'Barres : risque de pluie. Relevé à ' + heureFr(new Date(m.q)) + (echec[lieu] ? ', la suite ne répond pas' : ''));
   }
+  agenda(); serrer();
   vm = fraiche(0) || fraiche(1);
   txt('vmeteo', vm ? vm.t + '° à ' + (vm === meteos[0] ? villes[0] : villes[1]).n + (pluieBientot(vm) ? ', pluie bientôt' : '') : '');
 }
@@ -363,7 +379,15 @@ function chercher(i) {
   }, function () { z.textContent = 'La recherche ne répond pas. Vérifiez la connexion.'; });
 }
 
-function dessine() { txt('mot', mot); cl($('mot'), 'cache', !mot); }
+function dessine() { txt('mot', mot); cl($('mot'), 'cache', !mot); serrer(); }
+
+/* Rien de vide à l'écran ; et s'il y a trop à montrer, les jours les plus lointains laissent la place. */
+function serrer() {
+  var a = $('accueil'), l = $('jours').children, i;
+  for (i = 0; i < l.length; i++) cl(l[i], 'cache', false);
+  cl($('jours'), 'cache', !l.length);
+  for (i = l.length - 1; i >= 0 && a.scrollHeight > a.clientHeight + 1; i--) { cl(l[i], 'cache', true); if (!i) cl($('jours'), 'cache', true); }
+}
 
 var scenes = {
   veille: function () { fermer(); aller('veille'); },
@@ -374,11 +398,16 @@ tous('[data-s]', function (b) { b.addEventListener('click', function () { scenes
 /* Réglages */
 function reglages() {
   $('imot').value = mot; $('ville0').value = villes[0] ? villes[0].n : ''; $('ville1').value = villes[1].n; $('inuit').checked = nuitAuto;
-  txt('r0', ''); txt('r1', ''); vignettes(); ouvrir('regl', true);
+  txt('r0', ''); txt('r1', ''); etatLien(); vignettes(); ouvrir('regl', true);
 }
 clic('rouage', reglages);
 /* Seule sortie vers le portail : en mode tablette (appli Android), il n'y a ni barre ni bouton retour. */
-clic('nido', function () { window.location.href = '/'; });
+clic('nido', function () {
+  var A = window.NidoAndroid;
+  /* Dans l'appli Android, on coupe aussi le mode tablette : sinon Nido resterait en plein écran et se rouvrirait ici. */
+  try { if (A && A.tablette && A.tablette()) A.definirTablette(false); } catch (e) {}
+  window.location.href = '/';
+});
 $('imot').addEventListener('input', function () { mot = this.value; garder('mot', mot); dessine(); });
 $('inuit').addEventListener('change', function () { nuitAuto = this.checked; garder('nuit', nuitAuto); derniereNuit = estNuit(); });
 
@@ -390,20 +419,109 @@ clic('plein', function () { var p; try { p = enGrand() ? sortir.call(document) :
 document.addEventListener('fullscreenchange', boutonPlein); document.addEventListener('webkitfullscreenchange', boutonPlein);
 
 /* Photos : réduites puis gardées sur la tablette, jamais envoyées. */
-var tour = 0, face = 0;
+var tour = 0, face = 0, affichee = '';
+function liste() { return partage.length ? partage : photos.map(function (p) { return { n: p, u: p }; }); }
 function montre() {
-  var im = [$('pa'), $('pb')];
-  if (!photos.length) { cl(im[0], 'on', false); cl(im[1], 'on', false); return; }
-  face = 1 - face; im[face].style.backgroundImage = 'url(' + photos[tour % photos.length] + ')'; cl(im[face], 'on', true); cl(im[1 - face], 'on', false);
+  var im = [$('pa'), $('pb')], l = liste(), p = l.length && l[tour % l.length];
+  if (p && p.n === affichee) return;
+  affichee = p ? p.n : '';
+  if (!p) { cl(im[0], 'on', false); cl(im[1], 'on', false); return; }
+  face = 1 - face; im[face].style.backgroundImage = 'url(' + p.u + ')'; cl(im[face], 'on', true); cl(im[1 - face], 'on', false);
 }
-setInterval(function () { if (photos.length > 1 && vue === 'veille') { tour++; montre(); } }, 15000);
+/* Modes : fixe, veille (au hasard à chaque mise en veille), jour (une par jour), diapo (toutes les 30 secondes). */
+function changer(quand) {
+  var l = liste(), m = partage.length ? reglage.mode : 'diapo', n = l.length, t = tour, d = new Date(), i;
+  if (m === 'fixe') { t = 0; for (i = 0; i < n; i++) if (l[i].n === reglage.fixe) t = i; }
+  else if (m === 'jour') t = Math.floor((d.getTime() / 60000 - d.getTimezoneOffset()) / 1440);
+  else if (n > 1 && m === quand) t = m === 'diapo' ? tour + 1 : (tour % n + 1 + Math.floor(Math.random() * (n - 1))) % n;
+  tour = t; montre();
+}
+setInterval(function () { if (vue === 'veille') changer('diapo'); }, 30000);
+
+/* Photos et agenda partagés depuis Nido. La tablette n'a qu'un jeton secret : le serveur lui rend ses photos et les rappels
+   du jour, rien d'autre. Les photos sont gardées ici (IndexedDB) : chacune n'est téléchargée qu'une fois, et reste sans réseau. */
+function appeler(corps, ok, ko) {
+  var x = new XMLHttpRequest();
+  x.open('POST', SERVEUR + '/functions/v1/entree'); x.timeout = 30000; x.setRequestHeader('content-type', 'application/json');
+  x.onload = function () { var r; try { r = JSON.parse(x.responseText); } catch (e) {} if (x.status === 200 && r) ok(r); else ko(); };
+  x.onerror = x.ontimeout = ko; x.send(JSON.stringify(corps));
+}
+var bd = null;
+function coffre(mode, f) { if (!bd) return null; try { return f(bd.transaction('photos', mode).objectStore('photos')); } catch (e) { return null; } }
+function ajouterPhoto(n, blob) { partage.push({ n: n, u: (window.URL || window.webkitURL).createObjectURL(blob) }); }
+function ranger(ordre) {
+  var avant = partage.length;
+  partage = partage.filter(function (p) {
+    if (ordre.indexOf(p.n) >= 0) return true;
+    coffre('readwrite', function (c) { c['delete'](p.n); }); (window.URL || window.webkitURL).revokeObjectURL(p.u); return false;
+  });
+  partage.sort(function (a, b) { return ordre.indexOf(a.n) - ordre.indexOf(b.n); });
+  if (avant && !partage.length) tour = 0;
+}
+var derniere = 0, enCours = false, attente;
+function synchro(delai) {
+  if (!jeton || enCours || Date.now() - derniere < delai) return;
+  enCours = true; derniere = Date.now();
+  appeler({ action: 'etat', jeton: jeton, ai: partage.map(function (p) { return p.n; }) }, function (r) {
+    var noms, change;
+    if (!r.relie) { enCours = false; if (relie) { relie = false; garder('relie', false); ranger([]); rappels = null; garder('rappels', null); reglage = { mode: 'veille' }; etatLien(); changer(''); agenda(); serrer(); } return; }
+    if (!relie) { relie = true; garder('relie', true); clearInterval(attente); dire('Tablette reliée à Nido'); }
+    change = reglage.mode !== r.mode || reglage.fixe !== r.fixe;
+    reglage = { mode: r.mode, fixe: r.fixe, ordre: r.photos }; garder('reglage', reglage);
+    /* Agenda en panne : on garde les rappels du jour déjà reçus. */
+    if (r.agenda || r.agenda_etat === 'aucun') { rappels = r.agenda; garder('rappels', rappels); }
+    etatLien(); agenda(); serrer(); ranger(r.photos);
+    noms = r.photos.filter(function (n) { return r.liens[n]; });
+    (function suite(i) {
+      var x;
+      if (i === noms.length) { enCours = false; ranger(r.photos); changer(change ? r.mode : ''); return; }
+      x = new XMLHttpRequest(); x.open('GET', SERVEUR + r.liens[noms[i]]); x.responseType = 'blob'; x.timeout = 60000;
+      x.onload = function () { if (x.status === 200 && x.response) { coffre('readwrite', function (c) { c.put(x.response, noms[i]); }); ajouterPhoto(noms[i], x.response); } suite(i + 1); };
+      x.onerror = x.ontimeout = function () { suite(i + 1); }; x.send();
+    })(0);
+  }, function () { enCours = false; });
+}
+function etatLien() {
+  txt('lient', relie ? 'Reliée. Les photos, leur affichage et l\'agenda se règlent sur le téléphone : Nido › Réglages › Écran d\'entrée.' :
+    'Pour choisir les photos et l\'agenda depuis vos téléphones.');
+  cl($('lier'), 'cache', relie); cl($('code'), 'cache', true); cl($('locales'), 'cache', relie && partage.length > 0);
+}
+clic('lier', function () {
+  var b = this, o, i;
+  if (!jeton) {
+    o = new Uint8Array(32); (window.crypto || window.msCrypto).getRandomValues(o);
+    for (i = 0; i < 32; i++) jeton += (o[i] < 16 ? '0' : '') + o[i].toString(16);
+    if (!garder('jeton', jeton)) { jeton = ''; txt('lient', 'Cette tablette ne peut rien garder : quittez la navigation privée.'); return; }
+  }
+  b.disabled = true;
+  appeler({ action: 'code', jeton: jeton }, function (r) {
+    b.disabled = false; txt('code', r.code.slice(0, 3) + ' ' + r.code.slice(3)); cl($('code'), 'cache', false);
+    txt('lient', 'Sur votre téléphone : Nido › Réglages › Écran d\'entrée, puis saisissez ce code dans les 10 minutes.');
+    clearInterval(attente); i = 0; attente = setInterval(function () { if (++i > 120) { clearInterval(attente); etatLien(); } else { relance(); synchro(0); } }, 5000);
+  }, function () { b.disabled = false; txt('lient', 'Nido ne répond pas. Vérifiez la connexion.'); });
+});
+
+/* Rappels du jour : ce qui est fini disparaît, et la carte aussi quand il n'y a plus rien. */
+function agenda() {
+  var d = new Date(), t = d.getTime() / 1000, z = $('rappels'), l, cle;
+  l = rappels && rappels.jour === d.getFullYear() + '-' + deux(d.getMonth() + 1) + '-' + deux(d.getDate()) ? rappels.rappels.filter(function (e) { return e.j || Math.max(e.f, e.d + 900) > t; }) : [];
+  cle = JSON.stringify(l); if (cle === z.getAttribute('data-l')) return;
+  z.setAttribute('data-l', cle); z.innerHTML = ''; cl(z, 'cache', !l.length);
+  if (l.length) { var h = document.createElement('h2'); h.textContent = 'Aujourd\'hui'; z.appendChild(h); }
+  l.slice(0, l.length > 4 ? 3 : 4).concat(l.length > 4 ? [null] : []).forEach(function (e) {
+    var v = document.createElement('div'), b = document.createElement('b'), n = document.createElement('span');
+    if (e) { b.textContent = e.j || e.d < t - 86400 ? 'Journée' : heureFr(new Date(e.d * 1000)); n.textContent = e.t; v.appendChild(b); } else { n.className = 'plus'; n.textContent = 'et ' + (l.length - 3) + ' autres'; }
+    v.appendChild(n); z.appendChild(v);
+  });
+  serrer();
+}
 function dessinPhoto(img, quart) {
   var k = Math.min(1, 1100 / Math.max(img.width, img.height)), w = Math.round(img.width * k), h = Math.round(img.height * k), c = document.createElement('canvas'), x;
   c.width = quart ? h : w; c.height = quart ? w : h; x = c.getContext('2d');
   if (quart) { x.translate(h, 0); x.rotate(Math.PI / 2); }
   x.drawImage(img, 0, 0, w, h); return c.toDataURL('image/jpeg', .75);
 }
-function photosChangees() { var g = garder('photos', photos); txt('phs', g ? 'Jusqu\'à 4 photos. Elles restent sur cette tablette.' : 'Trop lourd pour être gardé : ces photos partiront à la fermeture.'); tour = 0; montre(); vignettes(); }
+function photosChangees() { var g = garder('photos', photos); affichee = ''; txt('phs', g ? 'Jusqu\'à 4 photos. Elles restent sur cette tablette.' : 'Trop lourd pour être gardé : ces photos partiront à la fermeture.'); tour = 0; montre(); vignettes(); }
 function vignettes() {
   var z = $('vign'); z.innerHTML = '';
   photos.forEach(function (p, i) {
@@ -429,8 +547,20 @@ $('ph').addEventListener('change', function () {
 });
 
 boutonPlein(); tic(); meteo(); dessine(); montre(); aller(estNuit() ? 'nuit' : 'veille'); actualiser();
+/* Les photos déjà reçues d'abord, puis les nouveautés. */
+(function () {
+  function pret() { ranger(reglage.ordre || []); changer('veille'); synchro(0); }
+  var q; try { q = window.indexedDB.open('entree', 1); } catch (e) { return pret(); }
+  q.onupgradeneeded = function () { q.result.createObjectStore('photos'); };
+  q.onerror = pret;
+  q.onsuccess = function () {
+    bd = q.result; var c = coffre('readonly', function (c) { return c.openCursor(); });
+    if (!c) return pret();
+    c.onerror = pret; c.onsuccess = function () { var k = c.result; if (k) { ajouterPhoto(k.key, k.value); k['continue'](); } else pret(); };
+  };
+})();
 setInterval(tic, 5000);
-setInterval(function () { meteo(); actualiser(); }, 900000);
+setInterval(function () { meteo(); actualiser(); synchro(0); }, 900000);
 })();
 </script>
 </body>
