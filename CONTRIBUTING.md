@@ -30,15 +30,18 @@ Le [README](README.md) décrit **tout** ce que fait Nido et porte toutes les tâ
 
 ## Mise en production (Vercel)
 
-Vercel gratuit = **100 mises en ligne par jour pour tout le compte**, et chaque fusion peut en coûter une par appli modifiée.
-On les garde pour ce qui est fini.
+Vercel gratuit = **100 mises en ligne par jour pour tout le compte**. Une mise en ligne annulée compte aussi : les projets
+Vercel n'écoutent donc pas `main` (ça en coûtait 11 par fusion), mais chacun sa branche `en-ligne/<appli>`. Après une fusion,
+le workflow « Mise en ligne des applis modifiées » ([`scripts/en-ligne.mjs`](scripts/en-ligne.mjs)) n'avance que les branches
+des applis qui ont changé. **On ne pousse jamais à la main sur une branche `en-ligne/…`.**
 
 1. **On développe et on vérifie en local** (`npm run dev`, tests, build : voir « Lancer une appli sur son ordi »).
 2. **On pousse sur sa branche GitHub** autant qu'on veut : ça sauvegarde le travail et lance la CI,
-   mais **ne déploie rien** (les `vercel.json` n'autorisent le déploiement que depuis `main`, pas d'aperçu Vercel).
+   mais **ne déploie rien** (les `vercel.json` n'autorisent que `en-ligne/<appli>`, pas d'aperçu Vercel).
 3. **On fusionne dans `main` = on met en prod**, et seulement quand le sujet est fini et testé,
    ou quand Max ou Léa le demandent expressément. On regroupe plusieurs petites corrections dans une même fusion.
-4. Une fusion qui ne touche que `docs/`, le README principal, la base ou les workflows ne redéploie aucun site (`ignoreCommand`).
+4. Une fusion qui ne touche que `docs/`, le README principal, la base ou les workflows ne redéploie aucun site.
+5. **Limite du jour atteinte ?** Rien à faire : le workflow renvoie toutes les 4 heures ce que Vercel a refusé.
 
 ## Sécurité
 
@@ -65,7 +68,8 @@ Utiliser l'outil commun `src/lib/serveur.ts` (copie de `apps/_modele/src/lib/ser
    (avec `paths: ['apps/<appli>/**']` pour ne tourner que si l'appli change).
 6. Créer sa liste `docs/taches/<appli>.md`, et l'ajouter dans le README (tableau des applis et description).
 7. Ouvrir la pull request.
-8. Après la fusion (fait par Max) : créer le projet Vercel (Root Directory `apps/<appli>`),
+8. Après la fusion (fait par Max) : créer le projet Vercel (Root Directory `apps/<appli>`), y mettre la branche
+   `en-ligne/<appli>` dans Settings › Environments › Production › Branch Tracking et couper Preview › Branch Tracking,
    ajouter la redirection dans `apps/portail/vercel.json`, appliquer la migration, et ajouter l'appli
    dans la table `portail_apps` pour qu'elle apparaisse dans le portail.
 
