@@ -87,6 +87,12 @@ redemandent toujours Face ID.
   par-dessus l’accueil, comme sur iPhone.
 - Téléchargement du logiciel complet de dIAy et d’Auto dIAg, pour Windows ou Mac.
 
+### Écran d’entrée (tablette)
+- Page `/entree/`, pour une tablette fixée au mur, en paysage ou en portrait : **cadre photo** en veille (jusqu’à 4 photos, gardées
+  sur la tablette), puis au toucher l’heure, la **météo** de deux villes (Open-Meteo) et un petit mot.
+- Écran noir la nuit, plein écran depuis l’écran d’accueil. Chauffage, portail, courrier, lave-linge, train et sonnette sont
+  encore des **exemples** : aucun appareil n’est relié.
+
 ### Documents
 - Un coffre **privé** commun à toutes les applis : PDF, images, textes, tableurs, traces GPX… 20 Mo par fichier, 150 Mo par personne.
 - Dossiers, étiquettes, notes, recherche en français, **versions** successives d’un même document.
@@ -408,7 +414,7 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 
 | Liste | 🔨 En cours | 🚀 Mise en prod | 📋 À faire | ✅ Terminé |
 | --- | :-: | :-: | :-: | :-: |
-| [Portail et Nido Core](docs/taches/portail.md) | · | 1 | 10 | 30 |
+| [Portail et Nido Core](docs/taches/portail.md) | · | 2 | 11 | 30 |
 | [dIAy (menuiserie)](docs/taches/diay.md) | · | 1 | 13 | 20 |
 | [Auto dIAg (auto et moto)](docs/taches/auto-diag.md) | · | · | 2 | 11 |
 | [Parley (anglais)](docs/taches/parley.md) | · | · | 4 | 8 |
@@ -424,7 +430,7 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 2 | 8 | 19 |
 | [Nido Remote](docs/taches/remote.md) | · | 2 | 5 | 9 |
 | [Nido Transports](docs/taches/transports.md) | · | · | 4 | 2 |
-| **Total** | **0** | **10** | **91** | **140** |
+| **Total** | **0** | **11** | **92** | **140** |
 
 ### 🔨 En cours
 
@@ -437,6 +443,8 @@ _Rien pour l’instant._
 - **Onglet Serveur** (demande de Max, 23/12) : état et commandes de la tour, vue complète pour l'admin, vue simple pour Léa,
   alerte si la tour s'allume sans demande (PR 68, migration `20261223214903_serveur` appliquée). Reste : lancer sur la tour la
   commande affichée par l'onglet, donner l'accès simple à Léa, essayer l'alerte. Mode d'emploi : `docs/serveur.md`.
+- **Écran d'entrée pour tablette** (demande de Max, 01/01) : page `/entree/` prête. Reste : l'essayer sur une vraie tablette
+  avec la vraie météo.
 
 **dIAy (menuiserie)**
 
@@ -479,8 +487,10 @@ _Rien pour l’instant._
 ### 📋 À faire
 
 <details>
-<summary><b>Portail et Nido Core</b> · 10</summary>
+<summary><b>Portail et Nido Core</b> · 11</summary>
 
+- **Écran d'entrée, suite** : relier le chauffage, le portail, le courrier, le lave-linge et la sonnette (aujourd'hui marqués
+  « Exemple »), et y afficher le vrai prochain train (`/transports/?encart`).
 - **Serveur : allumer à distance** : acheter la prise Shelly Plug M Gen3, la régler dans l'onglet, déployer l'Edge Function
   `serveur-prise` et l'essayer pour de vrai (testée seulement avec une fausse prise).
 - **Serveur : nouvelle base sur la tour** (choix de Max, 23/12) : usage à décider avec lui avant de coder.
