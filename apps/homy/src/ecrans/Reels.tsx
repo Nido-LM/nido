@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ArrowLeftIcon } from '@phosphor-icons/react'
-import { budgetMensuel, debutMois, euros, lireMontant, moisDe, type Reel } from '../lib/budget'
+import { budgetMensuel, debut, debutMois, euros, lireMontant, moisDe, type Reel } from '../lib/budget'
 import { chargerAnnee, enregistrerReel } from '../lib/donnees'
 import { NOMS_MOIS, unite, type Ctx } from '../contexte'
 
@@ -17,6 +17,9 @@ export function Reels({ etat, aller, recharger, id, an, donnees }: Ctx & { id: s
   }, [etat, an, id, donnees]) // relu à chaque mise à jour du budget : on affiche toujours la valeur du serveur
 
   if (!c) return <p className="page muted">Cette catégorie n'existe plus.</p>
+  // L'année d'avant reste accessible : ses factures montrent les mois chers (voir `versement`).
+  const courante = new Date().getFullYear()
+  const anneesSaisie = [courante - 1, courante].filter((x) => debut(c) <= x)
   const estime = `${euros(c.montant)} ${unite(c)}`
 
   const enregistrer = async (m: number) => {
@@ -38,9 +41,16 @@ export function Reels({ etat, aller, recharger, id, an, donnees }: Ctx & { id: s
         <div><h1>{c.nom}</h1><span className="sous">Vrais montants de {an}</span></div>
         <span className="vis-a-vis" />
       </div>
+      {anneesSaisie.length > 1 && (
+        <div className="pills segment egal" role="group" aria-label="Année des factures">
+          {anneesSaisie.map((x) => <button key={x} className="pill" aria-pressed={x === an} onClick={() => aller({ nom: 'reels', id, an: x })}>{x}</button>)}
+        </div>
+      )}
+      {c.periodicite === 'mensuel' && an < courante && <p className="muted note">Les factures de {an} servent à calculer ton fonds d'urgence de {an + 1} : il met de côté ce qui dépasse la plus petite.</p>}
       <p className="muted note">
         Estimation : {estime}. Laisse vide pour garder l'estimation.
         {c.periodicite === 'trimestriel' && ' Saisis chaque facture dans son mois : elle compte pour tout son trimestre (janvier à mars, etc.).'}
+        {c.periodicite === 'semestriel' && ' Saisis chaque facture dans son mois : elle compte pour tout son semestre (janvier à juin, juillet à décembre).'}
         {c.periodicite === 'annuel' && ' Dès qu’un vrai montant est saisi, seuls les vrais montants comptent pour l’année.'}
       </p>
       {!reels && <p className="muted">Chargement…</p>}

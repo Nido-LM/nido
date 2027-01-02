@@ -1,15 +1,16 @@
 import { useEffect, useState } from 'react'
 import { ArrowLeftIcon, CalendarCheckIcon, CaretRightIcon, HouseIcon, PencilSimpleIcon, UsersIcon } from '@phosphor-icons/react'
-import { anneeAPreparer, arrondi, budgetMensuel, dansPortee, debut, euros, lignesModifiees, lireMontant, pourAnnee, type Categorie, type Genre, type Periodicite, type Portee } from '../lib/budget'
-import { enregistrerBudgets, enregistrerCategorie, mesGroupes, partager, renommerFoyer, type Groupe } from '../lib/donnees'
+import { anneeAPreparer, arrondi, budgetMensuel, dansPortee, debut, euros, finCategorie, lignesModifiees, lireMontant, pourAnnee, type Categorie, type Genre, type Periodicite, type Portee } from '../lib/budget'
+import { chargerAnnee, enregistrerBudgets, enregistrerCategorie, mesGroupes, partager, renommerFoyer, type Groupe } from '../lib/donnees'
 import { ICONES, Icone } from '../icones'
-import { quiPaye, teinteMembre, unite, type Ctx } from '../contexte'
-import { couleurTheme, THEMES } from '../themes'
+import { quiPaye, teinteMembre, UNITES, unite, type Ctx } from '../contexte'
+import { caseTheme, couleurTheme, THEMES } from '../themes'
 
 const GENRES: Record<Genre, string> = { variable: 'Budget du mois', fixe: 'Charge fixe', cagnotte: 'Cagnotte' }
 const TITRES: Record<Genre, string> = { variable: 'Budgets du mois', fixe: 'Charges fixes', cagnotte: 'Cagnottes' }
 const FREQUENCES: Record<Periodicite, string> = {
-  mensuel: 'Chaque mois', trimestriel: 'Tous les 3 mois (compté 1/3 par mois)', annuel: 'Une fois par an (compté 1/12 par mois)',
+  mensuel: 'Chaque mois', trimestriel: 'Tous les 3 mois (compté 1/3 par mois)', semestriel: 'Tous les 6 mois (compté 1/6 par mois)',
+  annuel: 'Une fois par an (compté 1/12 par mois)',
 }
 
 // Un frais ajouté ou supprimé en préparant l'année suivante.
@@ -37,8 +38,8 @@ export function Reglages({ etat, moi, portee, setPortee, aller, recharger }: Ctx
   const archivees = cats.filter((c) => c.archivee)
   const quand = (c: Categorie) => {
     const qui = portee === 'commun' && c.genre !== 'cagnotte' && etat.membres.length > 1 && (c.parts || c.genre === 'variable') ? quiPaye(etat, c.parts) : ''
-    const rythme = c.genre === 'cagnotte' ? 'Objectif' : c.genre === 'variable' ? (qui ? '' : 'Chaque mois')
-      : c.periodicite === 'annuel' ? 'Une fois par an' : c.periodicite === 'trimestriel' ? 'Tous les 3 mois'
+    const rythme = c.genre === 'cagnotte' ? 'Objectif' : c.periodicite !== 'mensuel' ? FREQUENCES[c.periodicite].split(' (')[0]
+      : c.genre === 'variable' ? (qui ? '' : 'Chaque mois')
       : c.jour ? `Le ${c.jour === 1 ? '1er' : c.jour} du mois` : 'Chaque mois'
     return [rythme, qui].filter(Boolean).join(', ') + dates(c)
   }
@@ -46,7 +47,7 @@ export function Reglages({ etat, moi, portee, setPortee, aller, recharger }: Ctx
     <div className="groupe">
       {l.map((c) => (
         <button key={c.id} className="item" onClick={() => aller({ nom: 'editer', id: c.id, portee })}>
-          <span className="av"><Icone nom={c.icone} size={20} /></span>
+          <span className="av" style={c.archivee ? { color: 'var(--h-muted)' } : caseTheme(c.theme)}><Icone nom={c.icone} size={20} /></span>
           <span className="nom">{c.nom}<br /><span className="sous">{quand(c)}</span></span>
           {c.montant ? <span className="droite">{euros(c.montant)}</span> : <span className="droite sous">à définir</span>}
           <CaretRightIcon weight="bold" size={16} className="chevron" aria-hidden />
@@ -121,7 +122,7 @@ export function Reglages({ etat, moi, portee, setPortee, aller, recharger }: Ctx
       {cats.length === archivees.length && <p className="muted">Aucune catégorie ici pour l'instant.</p>}
       {archivees.length > 0 && (
         <details className="repli">
-          <summary className="h2"><span>Archivées ({archivees.length})</span><CaretRightIcon weight="bold" size={16} className="chevron" aria-hidden /></summary>
+          <summary className="h2"><span>Supprimées ({archivees.length})</span><CaretRightIcon weight="bold" size={16} className="chevron" aria-hidden /></summary>
           {liste(archivees)}
         </details>
       )}
@@ -151,8 +152,7 @@ export function EditerCategorie({ etat, aller, recharger, id, pour }: Ctx & { id
   const passe = c?.cree_le && Number(c.cree_le.slice(0, 4)) < an
   const maj = (o: Partial<Categorie>) => { setF({ ...f, ...o }); setErreur('') }
 
-  const etiquette = f.genre === 'fixe' ? `Montant ${unite({ genre: 'fixe', periodicite: f.periodicite ?? 'mensuel' })}`
-    : f.genre === 'cagnotte' ? 'Objectif' : 'Budget par mois'
+  const etiquette = f.genre === 'cagnotte' ? 'Objectif' : `${f.genre === 'fixe' ? 'Montant' : 'Budget'} ${UNITES[f.periodicite ?? 'mensuel']}`
 
   const valider = async (archivee = f.archivee) => {
     if (!f.nom?.trim()) return setErreur('Donne un nom à la catégorie.')
@@ -176,6 +176,18 @@ export function EditerCategorie({ etat, aller, recharger, id, pour }: Ctx & { id
     } catch (e) { setErreur((e as Error).message) }
   }
 
+  // Rien n'est effacé : la catégorie s'arrête, et les années d'avant la gardent.
+  const supprimer = async () => {
+    if (!c) return
+    try {
+      const { depenses, reels } = await chargerAnnee(etat.foyer.id, an)
+      const utilisee = [...depenses, ...reels].some((x) => x.categorie_id === c.id)
+      await enregistrerCategorie({ id: c.id, foyer_id: etat.foyer.id, archivee: an <= new Date().getFullYear(), archivee_le: finCategorie(c, an, utilisee, new Date()) })
+      await recharger()
+      aller({ nom: 'reglages' })
+    } catch (e) { setErreur((e as Error).message) }
+  }
+
   return (
     <main className="page etroite">
       <div className="ligne entete">
@@ -193,7 +205,7 @@ export function EditerCategorie({ etat, aller, recharger, id, pour }: Ctx & { id
           ))}
         </div>
       </div>
-      {f.genre === 'fixe' && (
+      {f.genre !== 'cagnotte' && (
         <div className="champ">Fréquence
           <div className="pills">
             {(Object.keys(FREQUENCES) as Periodicite[]).map((p) => (
@@ -265,11 +277,10 @@ export function EditerCategorie({ etat, aller, recharger, id, pour }: Ctx & { id
 
       {erreur && <p className="erreur" role="alert">{erreur}</p>}
       <button className="bouton" onClick={() => valider()}>Enregistrer</button>
-      {c && (
-        <button className="bouton discret" onClick={() => valider(!f.archivee)}>
-          {f.archivee ? 'Réactiver cette catégorie' : 'Archiver cette catégorie'}
-        </button>
-      )}
+      {c && (f.archivee ? <button className="bouton second" onClick={() => valider(false)}>Remettre cette catégorie</button> : <>
+        <button className="bouton discret" onClick={supprimer}>Supprimer de {an}</button>
+        <p className="muted note">{debut(c) < an && `Elle reste dans ${an - 1} et les années d'avant, `}{debut(c) < an ? `et dans les mois de ${an} où elle a servi.` : `Elle reste dans les mois où elle a servi.`} Tu pourras la remettre depuis les réglages.</p>
+      </>)}
     </main>
   )
 }

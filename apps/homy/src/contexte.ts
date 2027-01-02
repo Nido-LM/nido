@@ -1,4 +1,4 @@
-import type { Categorie, Depense, Portee } from './lib/budget'
+import type { Categorie, Depense, Periodicite, Portee } from './lib/budget'
 import type { Etat, Membre } from './lib/donnees'
 
 export type Ecran =
@@ -24,10 +24,12 @@ export type Ctx = {
   recharger(): Promise<void>
 }
 
-const TEINTES = ['sauge', 'lilas', 'peche', 'glacier', 'rose']
+// Lilas pour qui a créé le foyer (Léa), vert pour la deuxième personne (Max) : l'ordre du groupe Nido peut varier, pas ça.
+const TEINTES = ['sauge', 'peche', 'glacier']
 export const teinteMembre = (etat: Etat, id: string | null) => {
-  const i = etat.membres.findIndex((m) => m.user_id === id)
-  return TEINTES[(i < 0 ? 4 : i) % TEINTES.length]
+  if (id === etat.foyer.user_id) return 'lilas'
+  const i = etat.membres.filter((m) => m.user_id !== etat.foyer.user_id).findIndex((m) => m.user_id === id)
+  return i < 0 ? 'rose' : TEINTES[i % TEINTES.length]
 }
 export const nomMembre = (etat: Etat, id: string | null) => etat.membres.find((m) => m.user_id === id)?.nom ?? '?'
 
@@ -35,9 +37,9 @@ export const nomMembre = (etat: Etat, id: string | null) => etat.membres.find((m
 export const sections = (etat: Etat): { portee: Portee; titre: string }[] =>
   [{ portee: 'commun', titre: 'Commun' }, ...etat.membres.map((m) => ({ portee: m.user_id, titre: `Perso ${m.nom}` }))]
 
+export const UNITES: Record<Periodicite, string> = { mensuel: 'par mois', trimestriel: 'tous les 3 mois', semestriel: 'tous les 6 mois', annuel: 'par an' }
 export const unite = (c: Pick<Categorie, 'genre' | 'periodicite'>) =>
-  c.genre === 'cagnotte' ? 'd’objectif' : c.genre === 'variable' ? 'par mois'
-    : { mensuel: 'par mois', trimestriel: 'tous les 3 mois', annuel: 'par an' }[c.periodicite]
+  c.genre === 'cagnotte' ? 'd’objectif' : UNITES[c.periodicite]
 
 // « Moitié-moitié », « Léa paye tout » ou « Léa 60 %, Max 40 % ».
 export function quiPaye(etat: Etat, parts: Categorie['parts']) {
