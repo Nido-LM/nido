@@ -7,6 +7,8 @@
 - **Retours de Léa du 2 janvier** : onglet Commun avec entrées, sorties et récurrences, entrées séparées (salaires, virements…), recherche de dépenses,
   notes, apparence des catégories, un seul onglet perso, livret Bourso+ pour les vacances et le fonds d’urgence, budget d’une année d’après les vraies
   dépenses, page qui ne bouge plus. Migration `20270102170000_homy_notes_apparences` à appliquer avant la mise en ligne.
+- **Même contenu sur tous les appareils** (demande de Léa, 02/01) : ce qui est enregistré sur l’un apparaît sur l’autre, le code du partage ne se redonne plus sur un deuxième
+  appareil qui a la même clé d’accès, et les entrées sont en nuances de vert. Migration `20270102180000_homy_reliures` à appliquer avant la mise en ligne.
 - **Face ID à l’ouverture, puis tout reste affiché** (demande de Léa, 02/01) : à essayer sur un vrai iPhone et un vrai Mac.
 - **Comptes perso privés** (demande de Léa, 02/01) : le compte commun visible par les deux, chaque compte perso par sa seule personne.
   En ligne (PR 131). À essayer avec le compte perso de Léa.

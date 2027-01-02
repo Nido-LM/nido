@@ -93,6 +93,11 @@ L'ordre est dans [`src/themes.ts`](src/themes.ts).
 | Scolarité (suivi, eucalyptus) | `--t-scolarite` | `#3f8f86` | `#3f8f86` |
 | Épargne | `--t-epargne` | `#c9ab7c` | `#c9ab7c` |
 | Autres | `--t-autres` | `#cfd0c8` | `#80857a` |
+| Entrées, forêt | `--t-foret` | `#3b4f1e` | `#c3d99a` |
+| Entrées, sauge | `--t-sauge` | `#8ca34c` | `#3b4f1e` |
+| Entrées, tilleul | `--t-tilleul` | `#dbe6bd` | `#9cb45a` |
+
+Les **entrées d'argent** sont toutes en vert (choix de Léa) : les quatre premiers verts du tableau, puis forêt, sauge et tilleul (`VERTS`).
 
 ## Une rubrique, une couleur
 

@@ -4,6 +4,7 @@ import { supabase } from './lib/supabase'
 import { kit } from './lib/nido'
 import { mois as moisDe, type Portee } from './lib/budget'
 import { charger, chargerFoyer, type Etat, type Foyer } from './lib/donnees'
+import { useAJour, usePrevenir } from './lib/direct'
 import { poserThemes } from './themes'
 import type { Ctx, Ecran } from './contexte'
 import { Cadre } from './cadre'
@@ -67,21 +68,9 @@ export function App() {
   }, [session, mois])
 
   useEffect(() => { recharger() }, [recharger])
-  // Vérification régulière : ce que l'autre a saisi apparaît au retour sur l'appli, au retour du réseau,
-  // et toutes les 20 s tant que l'appli est visible.
-  useEffect(() => {
-    const f = () => document.visibilityState === 'visible' && recharger()
-    document.addEventListener('visibilitychange', f)
-    window.addEventListener('focus', f)
-    window.addEventListener('online', f)
-    const minuteur = setInterval(f, 20_000)
-    return () => {
-      document.removeEventListener('visibilitychange', f)
-      window.removeEventListener('focus', f)
-      window.removeEventListener('online', f)
-      clearInterval(minuteur)
-    }
-  }, [recharger])
+  // Ce qui est enregistré sur un autre appareil apparaît ici (lib/direct.ts).
+  usePrevenir(foyer?.id)
+  useAJour(recharger)
 
   const acces = useComptes(etat, recharger, session?.user.id)
 
@@ -102,7 +91,7 @@ export function App() {
 
   // D'abord Face ID : sinon le budget s'afficherait un instant sans les dépenses de la banque.
   if (acces.statut === null) return <p className="page muted">Chargement…</p>
-  if (acces.verrouille) return <Verrou relire={acces.relire} passer={acces.passer} />
+  if (acces.verrouille) return <Verrou relire={acces.relire} passer={acces.passer} avecCode={acces.avecCode} />
 
   const ctx: Ctx = { etat: acces.etat ?? etat, moi, portee, setPortee, mois, setMois, aller, recharger }
   return (

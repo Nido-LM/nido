@@ -3,7 +3,7 @@ import { CaretLeftIcon, MagnifyingGlassIcon, PlusIcon } from '@phosphor-icons/re
 import { nomLibre } from '../lib/rubriques'
 import { trouve } from '../lib/recherche'
 import { Icone, ICONES_SUIVI } from '../icones'
-import { caseTeinte, couleurTeinte, TEINTES } from '../themes'
+import { caseTeinte, couleurTeinte, TEINTES, VERTS } from '../themes'
 
 type Sous = { id: string; nom: string; icone: string }
 export type Groupe = Sous & { teinte: string; sous: Sous[] }
@@ -35,7 +35,7 @@ export function Creation({ deja, sansCouleur, groupes, depart, creer, annuler, b
           </select></label>
       ) : !sansCouleur && (
         <div className="champ">Couleur
-          <div className="teintes">{TEINTES.filter((t) => t !== 'revenus').map((t, i) => <button key={t} type="button" aria-label={`Couleur ${i + 1}`} aria-pressed={t === n.teinte} onClick={() => setN({ ...n, teinte: t })}><i style={{ background: couleurTeinte(t) }} /></button>)}</div>
+          <div className="teintes">{[...new Set([...VERTS, ...TEINTES])].filter((t) => t !== 'revenus').map((t, i) => <button key={t} type="button" aria-label={`Couleur ${i + 1}`} aria-pressed={t === n.teinte} onClick={() => setN({ ...n, teinte: t })}><i style={{ background: couleurTeinte(t) }} /></button>)}</div>
         </div>
       )}
       <div className="champ">Icône

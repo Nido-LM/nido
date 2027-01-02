@@ -133,6 +133,13 @@ Face ID à l’ouverture, garde tout affiché, et ne se reverrouille qu’après
 **effacer les données de l’écran**. `fermerAcces()` referme tout de suite, à appeler aussi à la déconnexion ;
 `oublierAppareil(supabase)` oublie l’appareil.
 
+### Dans Homy : un code, plusieurs appareils
+
+Ce que `activerFaceId` retient sur l’appareil (le code, chiffré par un secret que seule la clé d’accès peut rendre) est aussi gardé dans `homy_reliures`
+(migration `20270102180000`, `apps/homy/src/lib/reliure.ts`), lisible par la seule personne. Un deuxième appareil qui a la même clé d’accès, par exemple grâce au trousseau
+iCloud, s’ouvre alors sans code. Le serveur n’a pas de quoi ouvrir ce code. Si la clé d’accès n’est pas sur l’appareil, le code sert de secours, puis Homy repropose Face ID.
+Essayé avec un appareil simulé, **pas encore** entre un vrai iPhone et un vrai Mac.
+
 ### Quels appareils
 
 | Appareil | Face ID ou équivalent |

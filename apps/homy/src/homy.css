@@ -11,7 +11,8 @@
   --t-logement: #1c3306; --t-alimentation: #657b27; --t-animaux: #9cb45a; --t-energie: #c3d99a; --t-banque: #56264f;
   --t-abonnements: #94699f; --t-loisirs: #c995d6; --t-transport: #efcbdc; --t-epargne: #c9ab7c; --t-autres: #cfd0c8;
   --t-achats: #c07a35; --t-sante: #4f86ad; --t-impots: #85705e;
-  --t-revenus: #9cb45a; --t-scolarite: #3f8f86;
+  --t-revenus: #9cb45a; --t-scolarite: #3f8f86; --t-foret: #3b4f1e; --t-sauge: #8ca34c; --t-tilleul: #dbe6bd;
+  --ti-foret: #3b4f1e; --ti-sauge: #51650f; --ti-tilleul: #5f7237; --tp-foret: #9cb45a; --tp-sauge: #3b4a00; --tp-tilleul: #6f8347;
   /* icône ton sur ton : --ti dans une case, --tp sur une part du camembert */
   --ti-logement: #35511e; --ti-alimentation: #4b6000; --ti-animaux: #576b00; --ti-energie: #5f7237; --ti-banque: #6b3a63;
   --ti-abonnements: #734a7e; --ti-loisirs: #81518d; --ti-transport: #935a78; --ti-epargne: #805f26; --ti-autres: #6b6c65;
@@ -35,7 +36,8 @@
   --t-logement: #e3eecb; --t-alimentation: #b9cd84; --t-animaux: #8ca34c; --t-energie: #657b27; --t-banque: #efcbdc;
   --t-abonnements: #d3a0e0; --t-loisirs: #a474b2; --t-transport: #94547f; --t-epargne: #c9ab7c; --t-autres: #80857a;
   --t-achats: #c07a35; --t-sante: #4f86ad; --t-impots: #85705e;
-  --t-revenus: #8ca34c; --t-scolarite: #3f8f86;
+  --t-revenus: #8ca34c; --t-scolarite: #3f8f86; --t-foret: #c3d99a; --t-sauge: #3b4f1e; --t-tilleul: #9cb45a;
+  --ti-foret: #c3d99a; --ti-sauge: #98b05e; --ti-tilleul: #b9cd84; --tp-foret: #6f8347; --tp-sauge: #b9cd84; --tp-tilleul: #3b4a00;
   /* icône ton sur ton : --ti dans une case, --tp sur une part du camembert */
   --ti-logement: #d6e8a9; --ti-alimentation: #c2d68d; --ti-animaux: #abc36b; --ti-energie: #98b05e; --ti-banque: #ffc4e1;
   --ti-abonnements: #e6b2f3; --ti-loisirs: #cf9ddd; --ti-transport: #d28dba; --ti-epargne: #e1bd84; --ti-autres: #acb1a6;

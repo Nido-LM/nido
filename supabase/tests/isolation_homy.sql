@@ -79,6 +79,7 @@ insert into public.homy_notes (foyer_id, qui, operation, texte) values (:'f', 'c
 insert into public.homy_notes (foyer_id, qui, operation, texte) values (:'f', 'commun', 'op-1', 'Fête')
   on conflict (foyer_id, qui, operation) do update set foyer_id = excluded.foyer_id, qui = excluded.qui, operation = excluded.operation, texte = excluded.texte;
 select test.refuse(format($$insert into public.homy_notes (foyer_id, qui, operation, texte) values (%L, test.id('lea')::text, 'op-4', 'X')$$, :'f'), 'note : pas au nom de l''autre');
+insert into public.homy_reliures (reliure) values ('{}');
 insert into public.homy_apparences (foyer_id, cible, nom, icone, teinte) values (:'f', 'logement', 'Maison', 'home', 'sante');
 insert into public.homy_apparences (foyer_id, qui, cible, nom, icone) values (:'f', test.id('partenaire')::text, 'loisirs-sport', 'Foot', 'basketball');
 select test.egal(test.lignes(format($$update public.homy_foyers set nom = 'À moi' where id = %L$$, :'f')), 0, 'seule la propriétaire renomme le foyer');
@@ -91,6 +92,8 @@ select test.en_tant_que('lea');
 select test.egal((select string_agg(sous, ',') from public.homy_classements where sous is not null), 'commun:revenus-salaires', 'rangement perso de l''autre invisible, entrée commune partagée');
 select test.egal((select string_agg(texte, ',') from public.homy_notes), 'Fête', 'note : la commune partagée, la perso de l''autre invisible');
 select test.egal((select string_agg(nom, ',') from public.homy_apparences), 'Maison', 'apparence : la commune partagée, la perso de l''autre invisible');
+select test.egal((select count(*) from public.homy_reliures), 0::bigint, 'reliure de l''autre invisible');
+select test.refuse(format($$insert into public.homy_reliures (user_id, reliure) values (%L, '{}')$$, test.id('partenaire')), 'reliure : pas au nom de l''autre');
 select test.egal(test.lignes($$delete from public.homy_notes where operation = 'op-4'$$), 0, 'note perso de l''autre : pas de suppression');
 select test.egal((select count(*) from public.homy_rubriques), 0::bigint, 'catégorie perso de l''autre invisible');
 select test.egal((select count(*) from public.homy_classements where operation in ('op-1', 'op-2')), 2::bigint, 'rangements du compte commun partagés');

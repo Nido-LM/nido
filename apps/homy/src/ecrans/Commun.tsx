@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { CaretDownIcon, CaretLeftIcon, CaretRightIcon, GearSixIcon, PlusIcon } from '@phosphor-icons/react'
 import { arrondi, budgetMensuel, dansPortee, depenseCategorie, euros, mois as moisCourant, moisDe, resume, type Categorie } from '../lib/budget'
 import { nomMois, type Ctx } from '../contexte'
-import { iconeTheme, parOrdre, teinte, TEINTES, theme } from '../themes'
+import { iconeTheme, parOrdre, teinte, place, theme } from '../themes'
 import { trouve } from '../lib/recherche'
 import { analyse, chercherOperations, sousDe } from '../lib/suivi'
 import { OU_DEPENSE, Recherche } from './ChoixCategorie'
@@ -57,7 +57,7 @@ export function Commun({ etat, mois, setMois, aller }: Ctx) {
   const e = banque && vue === 'entrees' ? analyse(banque.comptes, banque.rubriques, null, mois, 'entrees') : null
   const entree = e?.rubriques.find((x) => x.id === page.theme)
   const noteEntree = (x: { valeur: number; nombre: number }) => `${e?.total ? Math.round((x.valeur / e.total) * 100) : 0} %, ${x.nombre} entrée${x.nombre > 1 ? 's' : ''}`
-  const parts = e ? e.rubriques.filter((x) => x.valeur > 0).sort((x, y) => TEINTES.indexOf(x.teinte) - TEINTES.indexOf(y.teinte)).map((x) => ({ theme: x.id, valeur: x.valeur, nom: x.nom, icone: x.icone, teinte: x.teinte }))
+  const parts = e ? e.rubriques.filter((x) => x.valeur > 0).sort((x, y) => place(x.teinte) - place(y.teinte)).map((x) => ({ theme: x.id, valeur: x.valeur, nom: x.nom, icone: x.icone, teinte: x.teinte }))
     : vue === 'entrees' ? [] : parOrdre(themes.filter((x) => x.valeur > 0)).map(({ theme, valeur, nom, icone }) => ({ theme, valeur, nom, icone }))
   const affiche = vue === 'entrees' ? e?.total ?? 0 : total
 

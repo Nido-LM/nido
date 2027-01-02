@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type ComponentProps } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from 'react'
 import { supabase } from '../lib/supabase'
 import { activerFaceId, appareilRelie, etatPartage, fermerAcces, lirePartage, ouvrirAvecCode, ouvrirAvecFaceId, reglerFermeture, surFermeture, type Partage } from '../lib/banque'
 import { choixPour, dejaSaisies, figer, fusionner, livretParmi, ranger, type Annuel, type Choix } from '../lib/commun'
@@ -6,6 +6,8 @@ import { semblables } from '../lib/apprendre'
 import { entreesCommunes, rangerSuivi, type Banque } from '../lib/suivi'
 import { ajouterCategories, ajouterRubriquePerso, ajouterTheme, chargerChoix, enregistrerChoix, enregistrerNote, type Etat } from '../lib/donnees'
 import { rubriquesAvec } from '../lib/rubriques'
+import { useAJour } from '../lib/direct'
+import { accorderReliure, envoyerReliure, refuserReliure } from '../lib/reliure'
 import { Accueil } from './Accueil'
 
 // Le raccord entre Nido Banque et Homy. Mode d'emploi : docs/banque/homy.md.
@@ -37,23 +39,43 @@ export function useComptes(budget: Etat | null, recharger: () => Promise<void>, 
   const [essais, setEssais] = useState(memoire.essais)
   const foyer = budget?.foyer.id
 
+  // Les rangements, faits ici ou sur un autre appareil. Une lecture partie avant un rangement fait ici ne l'efface pas.
+  const ecritures = useRef(0)
+  const relireChoix = useCallback(async () => {
+    if (!foyer) return
+    const n = ecritures.current
+    const lus = await chargerChoix(foyer)
+    if (n !== ecritures.current || JSON.stringify(lus) === JSON.stringify(memoire.choix)) return
+    memoire.choix = lus
+    setChoix(lus)
+  }, [foyer])
+  useAJour(() => { if (memoire.partage) relireChoix().catch(() => {}) })
+
   // Chacun ne voit que ses comptes et ceux du coffre commun. Le serveur ne donne déjà rien d'autre ; l'écran ne l'afficherait pas non plus.
   const relire = useCallback(async () => {
     const tout = await lirePartage(supabase)
     const comptes = tout?.comptes.filter((c) => c.proprietaire === null || c.proprietaire === moi)
     const lu = tout && comptes ? { ...tout, comptes, operations: tout.operations.filter((o) => comptes.some((c) => c.id === o.compte)) } : null
-    if (lu && foyer) { memoire.choix = await chargerChoix(foyer); setChoix(memoire.choix) }
+    if (lu) await relireChoix()
     const e = await etatPartage(supabase) // relu après : l'accès a pu se refermer pendant la lecture
     memoire.partage = e === 'ouvert' ? lu : null
     setRelie(await appareilRelie(supabase))
     if (e === 'ouvert') setPasse(false)
     setStatut(e)
     setPartage(memoire.partage)
-  }, [foyer, moi])
+  }, [relireChoix, moi])
+
+  const avecCode = useCallback(async (code: string) => {
+    await ouvrirAvecCode(supabase, code)
+    if (moi) refuserReliure(moi)
+    await relire()
+  }, [moi, relire])
 
   useEffect(() => {
     if (!foyer || !moi) return
     let vivant = true
+    // Un autre appareil a peut-être déjà reçu le code : on le sait avant de le redemander.
+    const accord = accorderReliure(moi).catch(() => {})
     // En cas de panne, on ne montre rien de plus : le budget reste utilisable.
     const verifier = () => {
       if (document.hidden) return
@@ -63,7 +85,7 @@ export function useComptes(budget: Etat | null, recharger: () => Promise<void>, 
         const { data } = await (qui === 'commun' ? table().is('user_id', null) : table().eq('user_id', qui))
         return data && { oui: data.length > 0 }
       })).then((l) => { if (!vivant) return; setVerifie(l.every(Boolean)); setPartages((avant) => qui.filter((x, i) => l[i]?.oui ?? avant.includes(x))) }, () => {})
-      relire().catch(() => etatPartage(supabase).then((e) => { if (vivant) setStatut(e) }, () => {}))
+      accord.then(relire).catch(() => etatPartage(supabase).then((e) => { if (vivant) setStatut(e) }, () => {}))
     }
     verifier()
     const minuteur = setInterval(verifier, RELIRE)
@@ -74,7 +96,8 @@ export function useComptes(budget: Etat | null, recharger: () => Promise<void>, 
 
   const noter = useCallback(async (n: Choix[]) => {
     if (!foyer || !choix) { memoire.essais = remplacer(memoire.essais, n); setEssais(memoire.essais); return }
-    await enregistrerChoix(foyer, n)
+    ecritures.current++
+    try { await enregistrerChoix(foyer, n) } finally { ecritures.current++ }
     setChoix((l) => (memoire.choix = remplacer(l ?? [], n)))
   }, [foyer, choix])
 
@@ -116,7 +139,7 @@ export function useComptes(budget: Etat | null, recharger: () => Promise<void>, 
     } }
   }, [budget, partage, choix, essais, noter, recharger])
 
-  return { etat, noter, choix: choix ?? essais, provisoire: !choix && essais.length > 0, partage, statut, partages, relire, relie,
+  return { etat, noter, choix: choix ?? essais, provisoire: !choix && essais.length > 0, partage, statut, partages, relire, relie, avecCode,
     communFerme: partages.includes('commun') && !!statut && statut !== 'ouvert',
     // Rien de partagé : rien à ouvrir.
     verrouille: statut === 'ferme' && relie && !passe && !(verifie && !partages.length), passer: () => setPasse(true) }
@@ -136,7 +159,8 @@ export function AccueilBanque({ acces, ...props }: ComponentProps<typeof Accueil
     setMessage('')
     try { await f(); await relire() } catch (e) { setMessage((e as Error).message) } finally { setOccupe(false) }
   }
-  const avecCode = () => faire(async () => { await ouvrirAvecCode(supabase, code); setCode('') })
+  const avecCode = () => faire(async () => { await acces.avecCode(code); setCode('') })
+  const faceId = () => faire(async () => { await activerFaceId(supabase); await envoyerReliure(props.moi.user_id) })
 
   const visible = analyse && partage?.comptes.some((c) => c.proprietaire === (commun ? null : portee)) ? partage : null
   const { rubriques: persos, apparences, notes, foyer } = props.etat
@@ -166,7 +190,7 @@ export function AccueilBanque({ acces, ...props }: ComponentProps<typeof Accueil
           {message && <p className="erreur" role="alert">{message}</p>}
           {etat === 'ferme' && <button className="bouton" disabled={occupe} onClick={() => faire(() => ouvrirAvecFaceId(supabase))}>Ouvrir avec Face ID</button>}
           <details open={etat === 'a_relier'}>
-            <summary className="muted">{etat === 'ferme' ? 'Ouvrir avec le code' : 'Le code est dans Nido Banque, Réglages, « Partager avec Homy ».'}</summary>
+            <summary className="muted">{etat === 'ferme' ? 'Ouvrir avec le code' : 'Cet appareil ne connaît pas encore le code. Il est dans Nido Banque, Réglages, « Partager avec Homy ».'}</summary>
             <form className="fiche champ" style={{ padding: '12px 0 0' }} onSubmit={(e) => { e.preventDefault(); avecCode() }}>
               <input type="text" name="username" autoComplete="username" value="Comptes du foyer" readOnly hidden />
               <label className="champ">Code de partage
@@ -185,8 +209,8 @@ export function AccueilBanque({ acces, ...props }: ComponentProps<typeof Accueil
         {relie ? <button className="lien" onClick={fermerAcces}>Verrouiller Homy</button> : (
           <div className="fiche">
             <h2 className="h2">Ne plus saisir le code</h2>
-            <p className="muted">Homy demandera Face ID à l'ouverture, puis les comptes resteront affichés. Sans cela, il faut redonner le code à chaque fois.</p>
-            <button className="bouton" disabled={occupe} onClick={() => faire(() => activerFaceId(supabase))}>Activer Face ID</button>
+            <p className="muted">Homy demandera Face ID ou Touch ID à l'ouverture, ici et sur tes autres appareils Apple. Sans cela, il faut redonner le code à chaque fois.</p>
+            <button className="bouton" disabled={occupe} onClick={faceId}>Activer Face ID ou Touch ID</button>
           </div>
         )}
       </div>

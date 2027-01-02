@@ -4,7 +4,7 @@ import { euros, mois as moisDe, moisDe as moisLe } from '../lib/budget'
 import { A_CLASSER, type Rubrique } from '../lib/rubriques'
 import { analyse, chercherOperations, nomOperation, sousDe, type Banque, type Operation, type Vue } from '../lib/suivi'
 import { nomMois, type Ctx } from '../contexte'
-import { caseTeinte, caseTheme, TEINTES } from '../themes'
+import { caseTeinte, caseTheme, place } from '../themes'
 import { trouve } from '../lib/recherche'
 import { Icone } from '../icones'
 import { Note, Resume } from './Operation'
@@ -67,7 +67,7 @@ export function Suivi({ banque, personne, mois, setMois }: { banque: Banque; per
         </div>
         <div className="tuile camembert-compte">
           {a.total > 0 ? <Camembert total={a.total} centre={{ valeur: a.total, texte: v.centre }} choisi={survole ?? r?.id} survoler={setSurvole} ouvrir={(id) => { detail.remplacer({ rubrique: id }); setSurvole(null) }}
-            parts={a.rubriques.filter((x) => x.valeur > 0).sort((x, y) => TEINTES.indexOf(x.teinte) - TEINTES.indexOf(y.teinte)).map((x) => ({ theme: x.id, valeur: x.valeur, nom: x.nom, teinte: x.teinte, icone: x.icone }))} />
+            parts={a.rubriques.filter((x) => x.valeur > 0).sort((x, y) => place(x.teinte) - place(y.teinte)).map((x) => ({ theme: x.id, valeur: x.valeur, nom: x.nom, teinte: x.teinte, icone: x.icone }))} />
             : <p className="muted vide">Rien en {titreMois(mois).toLowerCase()}.</p>}
           {siens.length > 1 ? (
             <label className="choix-mois compte">{siens.find((c) => c.id === compte)?.nom ?? `${siens.length} comptes`}<CaretDownIcon weight="bold" size={14} aria-hidden />

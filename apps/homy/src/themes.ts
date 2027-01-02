@@ -36,7 +36,11 @@ export const iconeTheme = (id: string) => choisies[id]?.icone ?? persos[id]?.ico
 // Toutes les couleurs des catégories, dans l'ordre du camembert : verts, violets, puis tons chauds et neutres.
 // achats, sante, impots, scolarite et revenus ne servent qu'au suivi des comptes (lib/rubriques.ts).
 export const TEINTES = ['logement', 'alimentation', 'animaux', 'energie', 'scolarite', 'sante', 'banque', 'abonnements', 'loisirs', 'transport', 'achats', 'impots', 'epargne', 'autres', 'revenus']
-const bornee = (t: string) => (TEINTES.includes(t) ? t : 'autres')
+// Les entrées d'argent sont toutes en vert (choix de Léa) : les quatre verts ci-dessus, puis ces trois-là. L'ordre alterne foncé et clair.
+export const VERTS = ['logement', 'alimentation', 'animaux', 'energie', 'foret', 'sauge', 'tilleul']
+/** La place d'une couleur sur le camembert. */
+export const place = (t: string) => { const i = [...VERTS, ...TEINTES].indexOf(t); return i < 0 ? 99 : i }
+const bornee = (t: string) => (TEINTES.includes(t) || VERTS.includes(t) ? t : 'autres')
 /** La couleur d'un thème du budget (un nom de TEINTES). */
 export const teinte = (id: string) => bornee(choisies[id]?.teinte ?? persos[id]?.teinte ?? id)
 export const theme = (id: string) => {
@@ -51,5 +55,5 @@ export const caseTheme = (id: string) => caseTeinte(teinte(id))
 // Même idée sur une part du camembert, qui garde sa couleur pleine.
 export const iconePart = (t: string) => `var(--tp-${bornee(t)})`
 
-const rang = (id: string) => TEINTES.indexOf(teinte(id))
+const rang = (id: string) => place(teinte(id))
 export const parOrdre = <T extends { theme: string }>(l: T[]) => [...l].sort((a, b) => rang(a.theme) - rang(b.theme))

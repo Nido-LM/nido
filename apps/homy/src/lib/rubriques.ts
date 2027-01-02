@@ -29,9 +29,9 @@ export const RUBRIQUES: Rubrique[] = [
   r('impots', 'Impôts & Taxes', 'scales', 'impots', [['revenu', 'Impôt sur le revenu', 'percent'], ['fonciers', 'Impôts fonciers', 'home'], ['amendes', 'Amendes', 'warning'], ['taxes', 'Taxes', 'receipt']]),
   r('scolarite', 'Scolarité & Enfants', 'pencil', 'scolarite', [['creche', 'Crèche et garde', 'baby'], ['ecole', 'École', 'student'], ['fournitures', 'Fournitures scolaires', 'backpack'], ['jouets', 'Jouets', 'lego'], ['pensions', 'Pensions', 'hand-coins']]),
   // Les entrées : chacune est une catégorie à part, pour voir d'un coup d'œil ce qui est un salaire ou un virement.
-  entree('salaires', 'Salaires', 'briefcase', 'alimentation'), entree('virements', 'Virements reçus', 'arrows', 'sante'), entree('remboursements', 'Remboursements', 'receipt', 'abonnements'),
-  entree('allocations', 'Allocations et pensions', 'hand-coins', 'scolarite'), entree('ventes', 'Ventes', 'tag', 'achats'), entree('interets', 'Intérêts', 'percent', 'epargne'),
-  entree('autres', 'Autres entrées', 'trend-up', 'autres'),
+  entree('salaires', 'Salaires', 'briefcase', 'logement'), entree('virements', 'Virements reçus', 'arrows', 'alimentation'), entree('remboursements', 'Remboursements', 'receipt', 'animaux'),
+  entree('allocations', 'Allocations et pensions', 'hand-coins', 'energie'), entree('ventes', 'Ventes', 'tag', 'sauge'), entree('interets', 'Intérêts', 'percent', 'foret'),
+  entree('autres', 'Autres entrées', 'trend-up', 'tilleul'),
 ]
 
 // Nido Banque ne donne qu'un thème large : voici où va une opération tant que personne ne l'a rangée.
