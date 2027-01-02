@@ -8,6 +8,7 @@ import { caseTheme, couleurTheme, parOrdre, theme } from '../themes'
 import { calculAnnee, Camembert, useAnnuel, type Annuel } from './Annee'
 import { RappelRevision } from './Revision'
 import { BoutonAClasser } from './Classer'
+import { surLivret } from '../lib/commun'
 
 // `ferme` : le compte commun est partagé, mais son accès n'est pas ouvert sur cet appareil.
 type Props = Ctx & { annuel?: Annuel; ferme?: boolean }
@@ -59,7 +60,7 @@ function AccueilTelephone(ctx: Props) {
       </div>
       <Reste {...ctx} />
       <RappelBanque {...ctx} />
-      <RappelRevision etat={etat} aller={aller} />
+      <RappelRevision etat={etat} moi={ctx.moi} aller={aller} />
       {suite.length > 0 && (
         <section className="pile">
           <h2 className="h2">Prochains prélèvements</h2>
@@ -98,7 +99,10 @@ function TableauDeBord({ annuel, ...ctx }: Props) {
   const { donnees } = useAnnuel(etat, auj.getFullYear(), annuel)
   const cats = etat.categories.filter((c) => !c.archivee && dansPortee(c, 'commun'))
   const variables = cats.filter((c) => c.genre === 'variable')
-  const cagnottes = cats.filter((c) => c.genre === 'cagnotte')
+  const livret = etat.banque?.livret
+  const toutes = cats.filter((c) => c.genre === 'cagnotte')
+  const cagnottes = toutes.filter((c) => !(livret && surLivret(c)))
+  const objectif = toutes.filter(surLivret).reduce((s, c) => s + c.montant, 0)
   const suite = prochainsPrelevements(etat.brutes, etat.budgets, auj).slice(0, 4)
   const parts = etat.membres.length > 1 ? partsDuMois(etat.categories, etat.depenses, etat.membres.map((x) => x.user_id), m, auj, etat.reels) : []
   const a = donnees && calculAnnee(etat, donnees, 'commun', auj.getFullYear())
@@ -111,7 +115,7 @@ function TableauDeBord({ annuel, ...ctx }: Props) {
         <div className="ligne"><BoutonAjouter aller={aller} /><BoutonReglages aller={aller} /></div>
       </div>
       <RappelBanque {...ctx} />
-      <RappelRevision etat={etat} aller={aller} />
+      <RappelRevision etat={etat} moi={ctx.moi} aller={aller} />
       <div className="tableau">
         <Reste {...ctx} />
         {parts.map((p) => (
@@ -165,10 +169,17 @@ function TableauDeBord({ annuel, ...ctx }: Props) {
           )}
         </section>
 
-        {cagnottes.length > 0 && (
+        {toutes.length > 0 && (
           <section className="tuile">
             <h2>Cagnottes</h2>
             <div className="suivis seul">
+              {livret && toutes.some(surLivret) && (
+                <button onClick={() => { setPortee('commun'); aller({ nom: 'budget' }) }}>
+                  <span className="ligne"><span>{toutes.filter(surLivret).map((c) => c.nom).join(' et ')}</span><CaretRightIcon weight="bold" size={16} className="chevron" aria-hidden /></span>
+                  <span className="chiffres"><b>{livret.solde ? euros(livret.solde.montant / 100) : 'Solde inconnu'}</b>{objectif > 0 && ` / ${euros(objectif)}`}</span>
+                  {livret.solde && objectif > 0 && <span className="barre"><i style={{ width: `${Math.max(0, Math.min(100, livret.solde.montant / objectif))}%` }} /></span>}
+                </button>
+              )}
               {cagnottes.map((c) => {
                 const v = etat.cagnottes[c.id] ?? 0
                 return (

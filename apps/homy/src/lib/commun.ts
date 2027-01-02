@@ -96,6 +96,14 @@ export const figer = (avant: Rangee[], apres: Rangee[]): Choix[] => {
   return apres.flatMap((o) => { const c = places.get(o.id); return c && c !== o.categorie ? [{ operation: o.id, categorie_id: c, seule: false, sous: null }] : [] })
 }
 
+/** Le livret d'épargne parmi les comptes communs : un seul compte pour les vacances et le fonds d'urgence. */
+export const livretParmi = (comptes: Comptes['comptes']) => {
+  const l = comptes.filter((c) => c.proprietaire === null && /livret|epargne|bourso ?\+/.test(simple(c.nom)))
+  return l.find((c) => /bourso/.test(simple(c.nom))) ?? l[0]
+}
+/** Les cagnottes qui sont sur ce livret. shortcut: reconnues à leur nom, à remplacer par un réglage si une autre s'y ajoute. */
+export const surLivret = (c: Categorie) => c.portee === 'commun' && c.genre === 'cagnotte' && /urgence|vacance/i.test(c.nom)
+
 const jours = (a: string, b: string) => Math.round((Date.parse(a) - Date.parse(b)) / 86_400_000)
 
 /** Les dépenses de la banque déjà saisies à la main : même montant au centime, passées en banque de 2 jours avant à 6 jours après. */

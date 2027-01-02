@@ -88,10 +88,10 @@ redemandent toujours Face ID.
 - Téléchargement du logiciel complet de dIAy et d’Auto dIAg, pour Windows ou Mac.
 
 ### Écran d’entrée (tablette)
-- Page `/entree/`, pour une tablette fixée au mur, en paysage ou en portrait : **cadre photo** en veille (jusqu’à 4 photos, gardées
-  sur la tablette), puis au toucher l’heure, la **météo** de deux villes (Open-Meteo) et un petit mot.
-- Écran noir la nuit, plein écran depuis l’écran d’accueil. Chauffage, portail, courrier, lave-linge, train et sonnette sont
-  encore des **exemples** : aucun appareil n’est relié.
+- Page `/entree/`, pour une tablette fixée au mur, en paysage ou en portrait, au design de Homy : **cadre photo** en veille (jusqu’à
+  4 photos, gardées sur la tablette), puis au toucher l’heure en grand, la **météo** de deux villes et des trois jours suivants
+  (Open-Meteo), et un petit mot.
+- Écran noir la nuit, plein écran. Chauffage, portail, courrier, lave-linge, train et sonnette s’y ajouteront une fois reliés.
 
 ### Documents
 - Un coffre **privé** commun à toutes les applis : PDF, images, textes, tableurs, traces GPX… 20 Mo par fichier, 150 Mo par personne.
@@ -357,7 +357,7 @@ Pas encore en ligne. Installation, sécurité et deuxième copie : [docs/drive.m
 ## Homy, la maison
 
 L’appli de **Léa** : le budget commun et les frais perso, les charges fixes, les cagnottes et la vue de l’année, partagés
-avec un groupe, avec qui paye quoi et un formulaire de fin d’année pour préparer les budgets suivants. Avec Nido Banque, elle range seule les dépenses dans les catégories et retient les corrections. Sa documentation et ses idées sont dans [le README de Homy](apps/homy/README.md).
+avec un groupe, avec qui paye quoi et un formulaire de fin d’année pour préparer les budgets suivants. Avec Nido Banque, elle range seule les dépenses et les entrées dans les catégories, retient les corrections, et permet d’ajouter des notes et de tout rechercher. Sa documentation et ses idées sont dans [le README de Homy](apps/homy/README.md).
 **On ne modifie pas Homy sans l’accord de Léa.**
 
 ## L’appli Nido pour ordinateur
@@ -429,12 +429,12 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Nido Banque (version de test)](docs/taches/banque.md) | 1 | 5 | 6 | 6 |
 | [Nido Connect](docs/taches/connect.md) | · | · | 3 | 7 |
 | [Nido Drive (les fichiers sur la tour)](docs/taches/drive.md) | · | 1 | 6 | · |
-| [Homy](docs/taches/homy.md) | 6 | · | 3 | 5 |
+| [Homy](docs/taches/homy.md) | 9 | · | 3 | 5 |
 | [Nido IA (discuter avec des agents qui se relaient)](docs/taches/ia.md) | · | 3 | 5 | · |
 | [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 2 | 8 | 19 |
 | [Nido Remote](docs/taches/remote.md) | · | 2 | 5 | 9 |
 | [Nido Transports](docs/taches/transports.md) | · | · | 4 | 2 |
-| **Total** | **7** | **18** | **96** | **147** |
+| **Total** | **10** | **18** | **96** | **147** |
 
 ### 🔨 En cours
 
@@ -445,9 +445,15 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 
 **Homy**
 
+- **Retours de Léa du 2 janvier** : onglet Commun avec entrées, sorties et récurrences, entrées séparées (salaires, virements…), recherche de dépenses,
+  notes, apparence des catégories, un seul onglet perso, livret Bourso+ pour les vacances et le fonds d’urgence, budget d’une année d’après les vraies
+  dépenses, page qui ne bouge plus. Migration `20270102170000_homy_notes_apparences` à appliquer avant la mise en ligne.
+- **Même contenu sur tous les appareils** (demande de Léa, 02/01) : ce qui est enregistré sur l’un apparaît sur l’autre, le code du partage ne se redonne plus sur un deuxième
+  appareil qui a la même clé d’accès, et les entrées sont en nuances de vert. Migration `20270102180000_homy_reliures` à appliquer avant la mise en ligne.
+- **Clair, sombre ou auto** dans les réglages de Homy (demande de Léa, 02/01) : pour Homy seulement, retenu sur l’appareil.
 - **Face ID à l’ouverture, puis tout reste affiché** (demande de Léa, 02/01) : à essayer sur un vrai iPhone et un vrai Mac.
 - **Comptes perso privés** (demande de Léa, 02/01) : le compte commun visible par les deux, chaque compte perso par sa seule personne.
-  Migrations `20270102160000_banque_partages_prives` et `20270102161000_homy_suivi_prive`, à valider par Max et à appliquer avant la mise en ligne.
+  En ligne (PR 131). À essayer avec le compte perso de Léa.
 - **À lire en premier : le branchement avec Nido Banque** ([état et suite](/docs/banque/homy.md#où-on-en-est-et-la-suite-2-janvier-2027), passé
   par Max à Léa le 02/01) : compte commun dans l’onglet Commun, solde, rangements à enregistrer, rafraîchissement automatique.
 - **Essayer le compte commun avec de vraies données** (PR 130) : code puis Face ID, dépenses « à classer », rangement automatique des dépenses
@@ -467,8 +473,8 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 - **Onglet Serveur** (demande de Max, 23/12) : état et commandes de la tour, vue complète pour l'admin, vue simple pour Léa,
   alerte si la tour s'allume sans demande (PR 68, migration `20261223214903_serveur` appliquée). Reste : lancer sur la tour la
   commande affichée par l'onglet, donner l'accès simple à Léa, essayer l'alerte. Mode d'emploi : `docs/serveur.md`.
-- **Écran d'entrée pour tablette** (demande de Max, 01/01) : page `/entree/` prête. Reste : l'essayer sur une vraie tablette
-  avec la vraie météo.
+- **Écran d'entrée pour tablette** (demande de Max, 01/01) : page `/entree/` en ligne, au design de Homy et sans exemples depuis le
+  02/01. Reste : l'essayer sur la Galaxy Tab A11.
 
 **dIAy (menuiserie)**
 
@@ -533,8 +539,8 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 <details>
 <summary><b>Portail et Nido Core</b> · 11</summary>
 
-- **Écran d'entrée, suite** : relier le chauffage, le portail, le courrier, le lave-linge et la sonnette (aujourd'hui marqués
-  « Exemple »), et y afficher le vrai prochain train (`/transports/?encart`).
+- **Écran d'entrée, suite** : relier le chauffage, le portail, le courrier, le lave-linge et la sonnette, chacun affiché
+  seulement quand il marche vraiment (anciens exemples : commit 9c1b60a), et y afficher le vrai prochain train (`/transports/?encart`).
 - **Serveur : allumer à distance** : acheter la prise Shelly Plug M Gen3, la régler dans l'onglet, déployer l'Edge Function
   `serveur-prise` et l'essayer pour de vrai (testée seulement avec une fausse prise).
 - **Serveur : nouvelle base sur la tour** (choix de Max, 23/12) : usage à décider avec lui avant de coder.

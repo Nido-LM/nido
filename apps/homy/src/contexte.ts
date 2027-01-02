@@ -6,7 +6,9 @@ export type Ecran =
   | { nom: 'budget'; vue?: 'mois' | 'annee'; an?: number }
   | { nom: 'categorie'; id: string }
   | { nom: 'saisie'; categorie?: string; depense?: Depense }
-  | { nom: 'classer' }
+  | { nom: 'classer'; an?: number } // toute l'année `an`, sinon le mois affiché
+  | { nom: 'ajuster'; an: number }
+  | { nom: 'apparences' }
   | { nom: 'reels'; id: string; an: number }
   | { nom: 'revision'; an: number }
   | { nom: 'reglages' }
@@ -34,9 +36,8 @@ export const teinteMembre = (etat: Etat, id: string | null) => {
 }
 export const nomMembre = (etat: Etat, id: string | null) => etat.membres.find((m) => m.user_id === id)?.nom ?? '?'
 
-// Les budgets du foyer : le commun, puis les frais perso de chacun.
-export const sections = (etat: Etat): { portee: Portee; titre: string }[] =>
-  [{ portee: 'commun', titre: 'Commun' }, ...etat.membres.map((m) => ({ portee: m.user_id, titre: `Perso ${m.nom}` }))]
+// Les onglets : le commun, puis le sien. L'onglet de l'autre personne n'existe pas pour soi.
+export const onglets = (moi: Membre): { portee: Portee; nom: string }[] => [{ portee: 'commun', nom: 'Commun' }, { portee: moi.user_id, nom: moi.nom }]
 
 export const UNITES: Record<Periodicite, string> = { mensuel: 'par mois', trimestriel: 'tous les 3 mois', semestriel: 'tous les 6 mois', annuel: 'par an' }
 export const unite = (c: Pick<Categorie, 'genre' | 'periodicite'>) =>

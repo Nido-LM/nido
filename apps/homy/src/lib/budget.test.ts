@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { annee, anneeAPreparer, anneesConnues, arrondi, budgetMensuel, convertir, depensesParTheme, euros, finCategorie, lignesModifiees, lireMontant, mois, moisDe, partsAnnee, partsDuMois, partsSelonSalaires, pourAnnee, pourMois, prochainsPrelevements, prevuAnnuel, reelMoyen, resume, versement, vueAnnee, type Categorie, type Depense, type Reel } from './budget.ts'
+import { annee, anneeAPreparer, anneesConnues, arrondi, budgetMensuel, budgetReel, convertir, depensesParTheme, euros, finCategorie, lignesModifiees, lireMontant, mois, moisDe, partsAnnee, partsDuMois, partsSelonSalaires, pourAnnee, pourMois, prochainsPrelevements, prevuAnnuel, reelMoyen, resume, versement, vueAnnee, type Categorie, type Depense, type Reel } from './budget.ts'
 import { couleurTheme, parOrdre } from '../themes.ts'
 
 const cat = (o: Partial<Categorie>): Categorie => ({
@@ -234,4 +234,17 @@ test('supprimer une catégorie en 2027 : elle reste en 2026, et dans les mois o�
   assert.deepEqual(en2027(juin).mensuel.map((x) => x.reel), [15, 15, 15, 15, 15, 15, 0, 0, 0, 0, 0, 0])
   // Créée par erreur ce mois-ci : elle ne reste nulle part.
   assert.equal(finCategorie({ ...c, cree_le: '2027-06-01' }, 2027, false, new Date(2027, 5, 10)), '2026-12-31')
+})
+
+test('budget d’après les vraies dépenses : le total de l’année tombe juste, sinon la moyenne des mois connus', () => {
+  const [courses, eau, taxe] = [cat({ id: 'courses' }), cat({ id: 'eau', genre: 'fixe' }), cat({ id: 'taxe', genre: 'fixe', periodicite: 'annuel' })]
+  const communes = new Set(['courses', 'eau', 'taxe'])
+  const janvier = new Date(2027, 0, 2)
+  const reels: Reel[] = [{ categorie_id: 'eau', mois: '2026-02-01', montant: 60 }, { categorie_id: 'eau', mois: '2026-08-01', montant: 60 }, { categorie_id: 'taxe', mois: '2026-10-01', montant: 1100 }]
+  const an = { depenses: [dep('courses', 500, '2026-01-10'), dep('courses', 700, '2026-12-30'), dep('perso', 999, '2026-01-02')], reels }
+  const b = (c: Categorie, d = an, auj = janvier) => budgetReel(c, d, communes, 2026, auj)
+  assert.deepEqual([b(courses), b(eau), b(taxe), b(cat({ id: 'vide' }))], [100, 10, 1100, null])
+  const partiel = { depenses: [dep('courses', 300, '2026-10-10'), dep('courses', 600, '2026-11-10')], reels: reels.slice(2) }
+  assert.deepEqual([b(courses, partiel), b(taxe, partiel)], [300, 1100]) // octobre à décembre
+  assert.equal(b(courses, partiel, le18dec), 450) // décembre, pas fini, ne compte pas
 })

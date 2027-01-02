@@ -6,7 +6,9 @@
   Écran d'entrée de Nido, version pour vieilles tablettes (iOS 9 et plus).
   Volontairement en un seul fichier, en JavaScript ES5 et en CSS ancien : pas de grid, pas de gap, pas de
   variables CSS, pas de fetch. Ne pas moderniser sans essayer sur une tablette ancienne.
-  Vrai : l'heure, la météo (Open-Meteo), les photos, le mot. Exemple : tout le reste, aucun appareil n'est relié.
+  Tout est vrai : l'heure, la météo (Open-Meteo), les photos, le mot. Chauffage, portail, courrier, lave-linge, train et
+  sonnette reviendront un par un, une fois reliés (leurs exemples sont dans l'historique git, commit 9c1b60a).
+  Couleurs, police et formes : la DA de Homy (apps/homy/DESIGN.md), recopiée ici. Icônes Phosphor (MIT), police Instrument Sans (OFL).
 -->
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="robots" content="noindex">
@@ -16,9 +18,10 @@
 <link rel="apple-touch-icon" href="icone.png">
 <title>Écran d'entrée</title>
 <style>
+@font-face{font-family:"Instrument Sans";font-weight:400 700;src:url(instrument-sans.woff2) format("woff2")}
 *{-webkit-box-sizing:border-box;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:#000}
-body{color:#fff;font-family:-apple-system,"Helvetica Neue",Helvetica,Arial,sans-serif;font-size:15px;line-height:1.4;-webkit-user-select:none;user-select:none;-webkit-text-size-adjust:100%}
+body{color:#23291a;font-family:"Instrument Sans",-apple-system,Roboto,"Helvetica Neue",Helvetica,Arial,sans-serif;font-size:15px;line-height:1.4;-webkit-user-select:none;user-select:none;-webkit-text-size-adjust:100%}
 button,input{font:inherit;color:inherit;margin:0}
 button{border:0;background:none;cursor:pointer;padding:0;border-radius:0;-webkit-appearance:none;appearance:none}
 button:disabled{opacity:.5}
@@ -28,119 +31,101 @@ svg{display:block}
 .vue.on{opacity:1;visibility:visible}
 
 /* veille */
-#veille{width:100%;height:100%;background:#f4f1ea;text-align:left}
-#photo{position:absolute;top:2.6em;right:2.6em;bottom:2.6em;left:2.6em;overflow:hidden;border:2px solid #dcd6ca}
+#veille{width:100%;height:100%;background:#ecece3;text-align:left}
+#photo{position:absolute;top:1.25em;right:1.25em;bottom:1.25em;left:1.25em;overflow:hidden;border-radius:1.25em}
 #photo svg{position:absolute;top:0;left:0;width:100%;height:100%}
 .cliche{position:absolute;top:0;right:0;bottom:0;left:0;background-color:#000;background-position:center;background-size:cover;background-repeat:no-repeat;opacity:0;-webkit-transition:opacity 1.4s;transition:opacity 1.4s}
 .cliche.on{opacity:1}
 #ombre{position:absolute;left:0;right:0;bottom:0;height:13em;background:-webkit-linear-gradient(top,rgba(0,0,0,0),rgba(0,0,0,.55));background:linear-gradient(to bottom,rgba(0,0,0,0),rgba(0,0,0,.55))}
-#infos{position:absolute;left:4.6em;right:4.6em;bottom:4.2em;display:flex;justify-content:space-between;align-items:flex-end;color:#fff}
-#infos .h{display:block;font-size:5em;font-weight:200;line-height:1}
+#infos{position:absolute;left:3em;right:3em;bottom:2.6em;display:flex;justify-content:space-between;align-items:flex-end;color:#fff}
+#infos .h{display:block;font-size:6.5em;font-weight:500;letter-spacing:-.035em;line-height:1}
 #infos .dl{font-size:1.4em;font-weight:500}
 #vmeteo{font-size:1.4em;font-weight:500;text-align:right}
-#vcour{display:inline-block;background:#fff;color:#1b2b44;border-radius:2em;padding:.3em 1em;margin-bottom:.5em}
 #nuit{width:100%;height:100%;background:#000;color:#4d4038;text-align:center}
-#nuit .h{font-size:11em;font-weight:100}
+#nuit .h{font-size:11em;font-weight:400;letter-spacing:-.035em}
 
 /* accueil */
-#accueil{background:#1c2636;background:-webkit-linear-gradient(top,#31465f,#11161f);background:linear-gradient(to bottom,#31465f,#11161f);padding:1.4em;display:flex;flex-direction:column;overflow:auto;-webkit-overflow-scrolling:touch}
-#accueil>*{flex:0 0 auto}
-.tete{display:flex;align-items:center;justify-content:space-between;margin-bottom:1em}
-.tete .h{font-size:4em;font-weight:200;line-height:1;margin-right:.35em}
-.tete .dl{flex:1 1 auto;font-size:1.2em;color:#c9d6e6}
-#mot{max-width:24em;background:#ffd98a;color:#3a2703;border-radius:.4em 1.2em 1.2em 1.2em;padding:.6em 1em;font-size:1.1em;line-height:1.3;word-wrap:break-word}
-#rouage{width:3.4em;height:3.4em;min-width:44px;min-height:44px;margin-left:1em;border-radius:50%;background:rgba(255,255,255,.14);flex:0 0 auto}
-#plein{min-height:44px;padding:0 1.1em;margin-left:1em;border-radius:1.6em;background:rgba(255,255,255,.14);font-weight:600;white-space:nowrap}
-#rouage svg{width:1.7em;height:1.7em;margin:auto}
-#train{display:flex;align-items:center;background:#fff;color:#1b2b44;border-radius:1.2em;padding:.7em 1.2em;margin-bottom:1em}
-#train .rond{width:2.2em;height:2.2em;line-height:2.2em;border-radius:50%;background:#7a4b2a;color:#fff;font-weight:700;font-size:1.3em;text-align:center;margin-right:.8em;flex:0 0 auto}
-#train b{display:block;font-size:1.3em;line-height:1.2}
-#train .mn{font-size:1.9em;font-weight:700;margin:0 1em}
-#train .etat{margin-left:auto;text-align:right}
-#te{color:#17703f}.retard #te{color:#b3261e}
-#accueil>.corps{display:flex;flex:1 1 auto;min-height:27em}
-.carte{background:rgba(255,255,255,.09);border-radius:1.4em;padding:1.1em;display:flex;flex-direction:column;justify-content:space-between}
-.carte>*{flex:0 0 auto}
-.carte h2{margin:0;font-size:1.15em;font-weight:600;display:flex;justify-content:space-between;align-items:center}
-.ex{font-size:.72em;font-weight:500;border:1px solid rgba(255,255,255,.45);border-radius:1em;padding:.1em .7em;color:#dfe8f2}
-.carte small{display:block;font-size:1em;color:#c5d0de}
-.gros{font-size:2.7em;font-weight:600;line-height:1.1}
-.moyen{font-size:1.6em;font-weight:600;line-height:1.2}
-.meteo{width:42%;background:#3b6695;background:-webkit-linear-gradient(top,#4f86bd,#2f527a);background:linear-gradient(to bottom,#4f86bd,#2f527a);margin-right:1em}
-.droite{width:58%;display:flex;flex-wrap:wrap;margin:-.5em}
-.droite .carte{width:calc(50% - 1em);margin:.5em}
-.chaud{background:#8a3b27}
-.chaud small{color:#ffdccd}
-#seg{display:flex;background:rgba(0,0,0,.2);border-radius:1em;padding:.3em}
-#seg button{width:50%;min-height:44px;border-radius:.8em;padding:.4em .6em;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#seg .on{background:#fff;color:#1d3f63}
+#accueil{background:#ecece3;padding:1em;overflow:auto;-webkit-overflow-scrolling:touch}
+.corps{display:flex;min-height:100%}
+.carte{background:#fff;border-radius:1.25em;padding:1.25em}
+.carte h2{margin:0 0 .5em;font-size:1.15em;font-weight:600}
+.droite{flex:1 1 0%;display:flex;flex-direction:column}
+.droite>*{flex:0 0 auto;margin-bottom:.75em}
+.droite>:last-child{margin-bottom:0}
+.horloge{flex:1 0 auto;display:flex;flex-direction:column;justify-content:space-between}
+.horloge .h{display:block;font-size:7em;font-weight:500;letter-spacing:-.045em;line-height:1}
+.horloge .dl{display:block;margin-top:.35em;font-size:1.5em;color:#5d6353}
+.outils{display:flex;justify-content:flex-end}
+.outils button{width:3.25em;height:3.25em;min-width:48px;min-height:48px;margin-left:.5em;border-radius:50%;background:#ecece3;color:#23291a}
+.outils svg{width:1.5em;height:1.5em;margin:auto}
+.outils button:active,.b:active,.duo button:active{opacity:.7}
+#mot{background:#ead0f0;color:#4a2a52;font-size:1.3em;font-weight:500;line-height:1.3;border-radius:1em;padding:.8em 1em;word-wrap:break-word}
+#jours div{display:flex;align-items:center;font-size:1.25em;padding:.5em 0;border-top:1px solid rgba(35,41,26,.1)}
+#jours div:first-child{border-top:0;padding-top:0}#jours div:last-child{padding-bottom:0}
+#jours .ic{width:2.1em;height:2.1em;border-radius:.6em;background:#dbe6bd;color:#35511e;margin-right:.7em;padding:.4em;flex:0 0 auto}
+#jours .n{flex:1 1 0%;font-weight:600}
+#jours .p{color:#5d6353;margin-right:1em}
+#jours b{font-weight:600;min-width:2.2em;text-align:right}#jours em{font-style:normal;color:#5d6353;min-width:2.2em;text-align:right}
+/* la carte vedette de Homy : verre strié sur un feuillage flou */
+.meteo{position:relative;overflow:hidden;width:58%;margin-right:.75em;color:#fff;display:flex;flex-direction:column;justify-content:space-between;background-color:#4d6232;
+background-image:linear-gradient(rgba(18,22,13,.12),rgba(18,22,13,.12)),linear-gradient(transparent 50%,rgba(34,48,15,.42)),repeating-linear-gradient(90deg,rgba(255,255,255,.07) 0,rgba(22,32,12,.13) 5px,rgba(255,255,255,.07) 10px),url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 340 190%22 preserveAspectRatio=%22none%22%3E%3Cfilter id=%22b%22 x=%22-60%25%22 y=%22-60%25%22 width=%22220%25%22 height=%22220%25%22%3E%3CfeGaussianBlur stdDeviation=%2220%22/%3E%3C/filter%3E%3Crect width=%22340%22 height=%22190%22 fill=%22%234d6232%22/%3E%3Cg filter=%22url(%23b)%22%3E%3Cellipse cx=%22290%22 cy=%2220%22 rx=%2280%22 ry=%2240%22 fill=%22%23a9b78c%22/%3E%3Cellipse cx=%22225%22 cy=%2290%22 rx=%2250%22 ry=%2246%22 fill=%22%2375803a%22/%3E%3Cellipse cx=%22320%22 cy=%22150%22 rx=%2250%22 ry=%2240%22 fill=%22%236b8550%22/%3E%3Cellipse cx=%2220%22 cy=%2295%22 rx=%2240%22 ry=%2230%22 fill=%22%2362773f%22/%3E%3Cellipse cx=%2260%22 cy=%22180%22 rx=%22130%22 ry=%2234%22 fill=%22%232d3f1c%22/%3E%3C/g%3E%3C/svg%3E");background-size:100% 100%}
+.meteo:before{content:"";position:absolute;top:0;right:0;bottom:0;left:0;background:repeating-linear-gradient(90deg,rgba(255,255,255,.14) 0,rgba(255,255,255,0) 5px,rgba(22,32,12,.3) 10px);-webkit-mask-image:linear-gradient(#000 52%,transparent 82%);mask-image:linear-gradient(#000 52%,transparent 82%)}
+.meteo>*{position:relative;flex:0 0 auto}
+#seg{display:flex;background:rgba(28,51,6,.35);border-radius:2em;padding:.25em}
+#seg button{width:50%;min-height:48px;height:3em;border-radius:2em;padding:0 .8em;font-size:1.1em;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#seg .on{background:#fff;color:#1c3306}
+#sans p{margin:0 0 .6em;font-size:1.6em;font-weight:500}
 .ciel{display:flex;justify-content:space-between;align-items:center}
-.ciel .t{font-size:5.4em;font-weight:200;line-height:1}
-.ciel .c{font-size:1.25em;font-weight:500}
-.ciel svg{width:7em;height:7em}
-#hs{display:flex;text-align:center}
+.ciel .t{font-size:8.5em;font-weight:400;letter-spacing:-.035em;line-height:1}
+.ciel .c{font-size:1.7em;font-weight:500;line-height:1.25;margin-top:.2em}
+#mp{font-size:1.25em}
+.ciel svg{width:9.5em;height:9.5em}
+#hs{display:flex;text-align:center;font-size:1.15em}
 #hs div{flex:1 1 0%}
-#hs i{display:block;position:relative;width:.75em;height:3.4em;margin:.35em auto;border-radius:1em;background:rgba(255,255,255,.15);overflow:hidden}
-#hs u{position:absolute;left:0;right:0;bottom:0;background:#bfe3ff;border-radius:1em}
-#mes{display:flex;border-top:1px solid rgba(255,255,255,.25);padding-top:.7em}
-#mes div{flex:1 1 0%}#mes b{display:block;font-size:1.2em}
-.pm{display:flex;align-items:center;justify-content:space-between}
-.pm button{width:3em;height:3em;min-width:44px;min-height:44px;border-radius:50%;background:rgba(255,255,255,.18);font-size:1em}
-.pm button span{font-size:1.9em;line-height:1}
-.act{width:100%;min-height:44px;height:2.9em;border-radius:1em;background:rgba(255,255,255,.16);font-weight:600}
-.act:active,.pm button:active{background:rgba(255,255,255,.35)}
-.fort{background:#fff;color:#1b2b44}
-.grille{width:100%;height:4.2em}
-#pars{width:100%;min-height:50px;height:3.5em;margin-top:1em;border-radius:1.2em;background:#fff;color:#1b2b44;font-size:1.15em;font-weight:700}
+#hs i{display:block;position:relative;width:1em;height:3.6em;margin:.4em auto;border-radius:4px;background:rgba(255,255,255,.3);overflow:hidden}
+#hs u{position:absolute;left:0;right:0;bottom:0;background:#fff}
+#mes{display:flex;justify-content:space-between;border-top:1px solid rgba(255,255,255,.25);padding-top:.8em;font-size:1.1em}
+#mes b{display:block;font-size:1.25em;font-weight:600}
+#maj{display:block;font-size:.95em}
+.fort{min-height:48px;padding:0 1.5em;border-radius:2em;background:#fff;color:#1c3306;font-weight:600}
 .debout .corps{flex-direction:column}
-.debout .meteo{width:100%;margin:0 0 1em;flex:1 0 auto}
-.debout .droite{width:auto;flex:1 0 auto}
+.debout .meteo{width:100%;margin:0 0 .75em;flex:1 0 34em}
+.debout .droite{flex:0 0 auto}
+.debout .horloge{flex-direction:row-reverse}
 
 /* fenêtres */
-.voile{background:rgba(10,16,24,.8);display:flex;align-items:center;justify-content:center;padding:1em;z-index:3}
-.boite{background:#f6f4ef;color:#1b2b44;border-radius:1.6em;padding:1.6em;width:36em;max-width:100%;max-height:100%;overflow:auto;-webkit-overflow-scrolling:touch}
+.voile{background:rgba(18,22,13,.6);display:flex;align-items:center;justify-content:center;padding:1em;z-index:3}
+.boite{background:#ecece3;color:#23291a;border-radius:1.25em;padding:1.6em;width:36em;max-width:100%;max-height:100%;overflow:auto;-webkit-overflow-scrolling:touch}
 .boite h2{margin:0 0 .3em;font-size:1.8em;line-height:1.15}
 .boite h3{margin:1.3em 0 .4em;font-size:1.15em}
-.boite p{margin:0 0 .8em;color:#47566b;font-size:1.05em}
+.boite p{margin:0 0 .8em;color:#5d6353;font-size:1.05em}
 .duo{display:flex;margin-top:1.2em}
-.duo button,.trio button{flex:1 1 0%;min-height:50px;border-radius:1em;font-weight:700;background:#e2dfd6}
-.duo button+button,.trio button+button{margin-left:.7em}
-.duo .ok{background:#1d4f86;color:#fff}
-.trio{display:flex;margin-bottom:.8em}
-.trio .on{background:#a2492c;color:#fff}
-.lg{display:flex;align-items:center;justify-content:space-between;min-height:48px;padding:.5em 0;border-top:1px solid #dcd8cd;font-size:1.05em}
+.duo button{flex:1 1 0%;min-height:50px;border-radius:25px;font-weight:700;background:#fff}
+.duo button+button{margin-left:.7em}
+.duo .ok{background:#1c3306;color:#fff}
+.lg{display:flex;align-items:center;justify-content:space-between;min-height:48px;padding:.5em 0;border-top:1px solid rgba(35,41,26,.1);font-size:1.05em}
 .lg input[type=checkbox]{-webkit-appearance:none;appearance:none;width:54px;height:32px;border-radius:16px;background:#a9a598;position:relative;flex:0 0 auto;cursor:pointer}
 .lg input[type=checkbox]:after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff}
-.lg input[type=checkbox]:checked{background:#1d4f86}
+.lg input[type=checkbox]:checked{background:#1c3306}
 .lg input[type=checkbox]:checked:after{left:25px}
-.pas{display:flex;align-items:center}
-.pas b{width:3.4em;text-align:center;font-size:1.2em}
-.pas button{width:44px;height:44px;border-radius:50%;background:#e2dfd6;font-size:1.4em;line-height:1}
 .champ{display:flex}
-.champ input{flex:1 1 auto;width:50%;height:46px;border-radius:12px;border:1px solid #8d8a80;background:#fff;padding:0 12px;font-size:16px;-webkit-appearance:none;appearance:none;-webkit-user-select:text;user-select:text}
-.b{min-height:46px;padding:0 1.1em;border-radius:12px;background:#e2dfd6;font-weight:600}
+.champ input{flex:1 1 auto;width:50%;height:46px;border-radius:12px;border:1px solid rgba(35,41,26,.25);background:#fff;padding:0 12px;font-size:16px;-webkit-appearance:none;appearance:none;-webkit-user-select:text;user-select:text}
+.b{min-height:46px;padding:0 1.1em;border-radius:23px;background:#fff;font-weight:600}
 .champ .b{margin-left:.6em}
-.menu{width:100%;min-height:50px;margin:.5em 0 .3em;background:#1d4f86;color:#fff}
+.menu{width:100%;min-height:50px;margin:.5em 0 .3em;background:#1c3306;color:#fff}
 .boite label.titre{display:block;font-weight:600;margin:.9em 0 .3em}
-.trouve button{display:block;width:100%;text-align:left;min-height:46px;padding:.3em .8em;border-bottom:1px solid #dcd8cd}
+.trouve button{display:block;width:100%;text-align:left;min-height:46px;padding:.3em .8em;border-bottom:1px solid rgba(35,41,26,.1)}
 .essais{margin:0 -.3em}.essais .b{margin:.3em}
 #vign{display:flex;flex-wrap:wrap;margin:.3em -.3em}
 #vign div{width:8.6em;margin:.3em}
 #vign span{display:block;height:5.6em;border-radius:.7em;background-size:cover;background-position:center}
-#vign button{width:50%;min-height:44px;font-weight:600;color:#1d4f86}
-.fich{display:inline-block;position:relative;overflow:hidden;line-height:46px;background:#1d4f86;color:#fff}
+#vign button{width:50%;min-height:44px;font-weight:600;color:#1c3306}
+.fich{display:inline-block;position:relative;overflow:hidden;line-height:46px;background:#1c3306;color:#fff}
 .fich input{position:absolute;top:0;left:0;width:100%;height:100%;opacity:0;cursor:pointer}
 
-/* visiophone */
-#visio{z-index:4;background:#111}
-#visio>svg{position:absolute;top:0;left:0;width:100%;height:100%}
-.vh{position:absolute;top:0;left:0;right:0;padding:1.4em 1.6em 3em;background:-webkit-linear-gradient(top,rgba(0,0,0,.6),rgba(0,0,0,0));background:linear-gradient(to bottom,rgba(0,0,0,.6),rgba(0,0,0,0))}
-.vh b{display:block;font-size:2.1em;line-height:1.15}
-.vb{position:absolute;left:0;right:0;bottom:0;padding:3em 1em 1.6em;text-align:center;background:-webkit-linear-gradient(top,rgba(0,0,0,0),rgba(0,0,0,.7));background:linear-gradient(to bottom,rgba(0,0,0,0),rgba(0,0,0,.7))}
-.vb button{min-height:56px;padding:0 1.6em;margin:.4em;border-radius:28px;font-weight:700;font-size:1.15em;background:#fff;color:#1b2b44}
-.vb .rep{background:#17803f;color:#fff}.vb .non{background:#c9322a;color:#fff}
+/* message */
 #toast{position:absolute;z-index:6;left:0;right:0;top:1.4em;text-align:center;opacity:0;pointer-events:none;-webkit-transition:opacity .3s;transition:opacity .3s}
-#toast span{display:inline-block;max-width:90%;background:#fff;color:#1b2b44;font-weight:600;font-size:1.1em;padding:.7em 1.4em;border-radius:2em;box-shadow:0 4px 20px rgba(0,0,0,.5)}
+#toast span{display:inline-block;max-width:90%;background:#1c3306;color:#fff;font-weight:600;font-size:1.1em;padding:.7em 1.4em;border-radius:2em;}
 #toast.on{opacity:1}
 </style>
 </head>
@@ -172,57 +157,30 @@ svg{display:block}
     </svg>
   <div class="cliche" id="pa"></div><div class="cliche" id="pb"></div><div id="ombre"></div>
  </div>
- <div id="infos"><div><span class="h"></span><span class="dl"></span></div><div><span id="vcour" class="cache">Du courrier</span><div id="vmeteo"></div></div></div>
+ <div id="infos"><div><span class="h"></span><span class="dl"></span></div><div id="vmeteo"></div></div>
 </button>
 
 <button class="vue" id="nuit" aria-label="Écran de nuit, toucher pour réveiller"><span class="h"></span></button>
 
 <div class="vue" id="accueil">
- <div class="tete"><span class="h"></span><span class="dl"></span><div id="mot"></div>
-  <button id="plein" class="cache">Plein écran</button>
-  <button id="rouage" aria-label="Réglages"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/></svg></button></div>
- <div id="train" class="cache"><span class="rond">H</span><div>Prochain train pour Paris (exemple)<b id="th"></b></div><span class="mn" id="tmn"></span><div class="etat"><b id="te"></b><span id="ts"></span></div></div>
  <div class="corps">
   <div class="carte meteo">
    <div id="seg"><button id="l0"></button><button id="l1"></button></div>
-   <div id="sans" class="cache"><p class="moyen" id="sanst"></p><button class="act fort" id="sansb"></button></div>
-   <div class="ciel" id="ciel"><div><div class="t" id="mt"></div><div class="c" id="mc"></div></div><div id="mi"></div></div>
+   <div id="sans" class="cache"><p id="sanst"></p><button class="fort" id="sansb"></button></div>
+   <div class="ciel" id="ciel"><div><div class="t" id="mt"></div><div class="c" id="mc"></div><div id="mp"></div></div><div id="mi"></div></div>
    <div id="hs"></div>
    <div id="mes"></div>
-   <small id="maj"></small>
+   <span id="maj"></span>
   </div>
   <div class="droite">
-   <div class="carte chaud"><h2>Chauffage <span class="ex">Exemple</span></h2>
-    <div class="pm"><button id="moins" aria-label="Baisser"><span>−</span></button><span class="gros" id="cons"></span><button id="plus" aria-label="Monter"><span>+</span></button></div>
-    <small id="piece"></small><button class="act" id="dbtn">Réglages Daikin</button></div>
-   <div class="carte"><h2>Portail <span class="ex">Exemple</span></h2>
-    <svg class="grille" viewBox="0 0 200 74"><defs><clipPath id="pc"><rect x="18" y="0" width="170" height="74"/></clipPath></defs><path d="M20 70h160" stroke="#8796a8" stroke-width="3"/><g clip-path="url(#pc)"><g id="vantail" stroke="#dfe8f2" stroke-width="5" fill="none"><path d="M24 22h152M24 62h152M26 22v40M51 22v40M76 22v40M100 22v40M125 22v40M150 22v40M174 22v40"/></g></g><path d="M6 8h14v62H6zM180 8h14v62h-14z" fill="#d9a877"/></svg>
-    <small id="petat"></small><button class="act fort" id="pbtn"></button></div>
-   <div class="carte"><h2>Courrier <span class="ex">Exemple</span></h2>
-    <div><div class="moyen" id="ct"></div><small id="cs"></small></div><button class="act" id="cbtn">C'est relevé</button></div>
-   <div class="carte"><h2>Lave-linge <span class="ex">Exemple</span></h2>
-    <div><div class="moyen">42 min</div><small>Rinçage</small></div>
-    <div style="height:.6em;border-radius:1em;background:rgba(255,255,255,.15)"><div style="height:100%;width:62%;border-radius:1em;background:#bfe3ff"></div></div></div>
+   <div class="carte horloge">
+    <div class="outils"><button id="plein" class="cache" aria-label="Plein écran"><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M220,48V88a12,12,0,0,1-24,0V60H168a12,12,0,0,1,0-24h40A12,12,0,0,1,220,48ZM88,196H60V168a12,12,0,0,0-24,0v40a12,12,0,0,0,12,12H88a12,12,0,0,0,0-24Zm120-40a12,12,0,0,0-12,12v28H168a12,12,0,0,0,0,24h40a12,12,0,0,0,12-12V168A12,12,0,0,0,208,156ZM88,36H48A12,12,0,0,0,36,48V88a12,12,0,0,0,24,0V60H88a12,12,0,0,0,0-24Z"/></svg></button><button id="rouage" aria-label="Réglages"><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M237.94,107.21a8,8,0,0,0-3.89-5.4l-29.83-17-.12-33.62a8,8,0,0,0-2.83-6.08,111.91,111.91,0,0,0-36.72-20.67,8,8,0,0,0-6.46.59L128,41.85,97.88,25a8,8,0,0,0-6.47-.6A111.92,111.92,0,0,0,54.73,45.15a8,8,0,0,0-2.83,6.07l-.15,33.65-29.83,17a8,8,0,0,0-3.89,5.4,106.47,106.47,0,0,0,0,41.56,8,8,0,0,0,3.89,5.4l29.83,17,.12,33.63a8,8,0,0,0,2.83,6.08,111.91,111.91,0,0,0,36.72,20.67,8,8,0,0,0,6.46-.59L128,214.15,158.12,231a7.91,7.91,0,0,0,3.9,1,8.09,8.09,0,0,0,2.57-.42,112.1,112.1,0,0,0,36.68-20.73,8,8,0,0,0,2.83-6.07l.15-33.65,29.83-17a8,8,0,0,0,3.89-5.4A106.47,106.47,0,0,0,237.94,107.21ZM128,168a40,40,0,1,1,40-40A40,40,0,0,1,128,168Z"/></svg></button></div>
+    <div><span class="h"></span><span class="dl"></span></div></div>
+   <div id="mot"></div>
+   <div class="carte" id="jours"></div>
   </div>
  </div>
- <button id="pars">Je pars</button>
 </div>
-
-<div class="vue voile" id="conf"><div class="boite"><h2 id="qt"></h2><p id="qp"></p><div class="duo"><button data-ferme="conf">Annuler</button><button class="ok" id="qo"></button></div></div></div>
-
-<div class="vue voile" id="depart"><div class="boite"><h2>Avant de partir</h2><p id="dpluie"></p>
- <label class="lg"><span>Éteindre la lampe du salon</span><input type="checkbox" id="d1" checked></label>
- <label class="lg"><span>Baisser le chauffage à 17°</span><input type="checkbox" id="d2" checked></label>
- <label class="lg" id="d3l"><span>Ouvrir le portail</span><input type="checkbox" id="d3" checked></label>
- <div class="duo"><button data-ferme="depart">Annuler</button><button class="ok" id="dok">C'est parti</button></div></div></div>
-
-<div class="vue voile" id="daikin"><div class="boite"><h2>Pompe à chaleur Daikin</h2><p>Exemple : rien n'est commandé pour l'instant.</p>
- <div class="trio" id="trio"><button data-t="20">Confort<br>20°</button><button data-t="18">Nuit<br>18°</button><button data-t="17">Absents<br>17°</button></div>
- <label class="lg"><span>Chauffage</span><input type="checkbox" id="k1"></label>
- <div class="lg"><span>Température voulue</span><div class="pas"><button id="tm" aria-label="Baisser le chauffage">−</button><b id="tv"></b><button id="tp" aria-label="Monter le chauffage">+</button></div></div>
- <label class="lg"><span>Eau chaude</span><input type="checkbox" id="k2"></label>
- <div class="lg"><span>Température de l'eau</span><div class="pas"><button id="em" aria-label="Baisser l'eau chaude">−</button><b id="ev"></b><button id="ep" aria-label="Monter l'eau chaude">+</button></div></div>
- <div class="duo"><button class="ok" data-ferme="daikin">Terminé</button></div></div></div>
 
 <div class="vue voile" id="regl"><div class="boite"><h2>Réglages</h2>
  <button class="b menu" id="nido">Retour au menu Nido</button>
@@ -239,29 +197,10 @@ svg{display:block}
  <h3>Veille</h3>
  <label class="lg"><span>Écran noir de 23 h à 6 h 30</span><input type="checkbox" id="inuit"></label>
  <h3>Essayer</h3>
- <div class="essais"><button class="b" data-s="sonne">Quelqu'un sonne</button><button class="b" data-s="courrier">Le courrier arrive</button><button class="b" data-s="matin">Le train du matin</button><button class="b" data-s="retard">Ligne H perturbée</button><button class="b" data-s="veille">Cadre photo</button><button class="b" data-s="nuit">La nuit</button></div>
- <p style="margin-top:1em">La météo vient d'Open-Meteo, qui reçoit seulement la ville choisie. Tout ce qui porte « Exemple » est inventé : aucun appareil n'est relié.</p>
+ <div class="essais"><button class="b" data-s="veille">Cadre photo</button><button class="b" data-s="nuit">La nuit</button></div>
+ <p style="margin-top:1em">La météo vient d'Open-Meteo, qui reçoit seulement la ville choisie.</p>
  <div class="duo"><button class="ok" data-ferme="regl">Terminé</button></div></div></div>
 
-<div class="vue" id="visio">
- <svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-    <defs><linearGradient id="v1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fb0cc"/><stop offset="1" stop-color="#dfe6e6"/></linearGradient><radialGradient id="v2" r=".75"><stop offset=".55" stop-opacity="0"/><stop offset="1" stop-opacity=".65"/></radialGradient></defs>
-    <rect width="1600" height="1000" fill="url(#v1)"/>
-    <path d="M0 470Q260 380 520 450T1060 430T1600 450V700H0z" fill="#7d9a82"/>
-    <path d="M150 440V330l140-90 140 90v110z" fill="#e9dccb"/><path d="M130 335l160-108 160 108z" fill="#8a4f44"/><path d="M215 350h50v50h-50zM315 350h50v50h-50z" fill="#56718c"/>
-    <path d="M0 640Q800 560 1600 640V1000H0z" fill="#b8b3a8"/><path d="M620 1000L740 602H880L1060 1000z" fill="#d3cec2"/>
-    <path d="M0 430h520v230H0zM1090 430h510v230H1090z" fill="#a9785a"/><path d="M0 418h530v22H0zM1080 418h520v22H1080z" fill="#d8c0a6"/>
-    <path d="M1180 560h250q50 0 60 50l12 90h-340v-90z" fill="#f2f4f5"/><path d="M1400 580h40q26 0 32 40h-72z" fill="#56718c"/><circle cx="1230" cy="704" r="34" fill="#222"/><circle cx="1430" cy="704" r="34" fill="#222"/>
-    <path d="M500 1000c0-230 60-330 190-356h200c130 26 190 126 190 356z" fill="#c8452f"/><path d="M500 1000c0-230 60-330 190-356h60c-90 70-110 190-110 356z" fill="#a13421"/>
-    <path d="M725 560h130v110q-65 60-130 0z" fill="#b57a58"/><path d="M670 400c0-110 240-110 240 0 0 130-40 216-120 216S670 530 670 400z" fill="#d99b76"/><path d="M670 400c0-60 20-80 60-90-30 100 0 220 50 306-76-6-110-96-110-216z" fill="#b57a58" opacity=".55"/>
-    <path d="M656 376c-4-150 272-150 268 0l-10 12H666z" fill="#27364d"/><path d="M700 372h250q34 4 44 30-150-26-294-4z" fill="#1b2739"/>
-    <circle cx="742" cy="436" r="11" fill="#2a1a12"/><circle cx="842" cy="436" r="11" fill="#2a1a12"/><path d="M750 526q42 36 84 0" stroke="#6e3526" stroke-width="9" fill="none" stroke-linecap="round"/><path d="M792 446q-14 40 6 46" stroke="#a96b4c" stroke-width="7" fill="none" stroke-linecap="round"/>
-    <path d="M590 800h400v200H590z" fill="#c99a63"/><path d="M590 800h400v34H590z" fill="#deb37e"/><path d="M760 800h60v200h-60z" fill="#efe0c4"/>
-    <path d="M560 880q0-40 50-36t46 54q-10 40-60 34t-36-52zM1020 880q0-40-50-36t-46 54q10 40 60 34t36-52z" fill="#d99b76"/>
-    <rect width="1600" height="1000" fill="url(#v2)"/>
-   </svg>
- <div class="vh"><b id="vt"></b><span id="vs"></span></div><div class="vb" id="vb"></div>
-</div>
 <div id="toast"><span id="toastt"></span></div>
 
 <script>
@@ -277,7 +216,6 @@ function clic(i, f) { $(i).addEventListener('click', f); }
 function deux(n) { return (n < 10 ? '0' : '') + n; }
 function heure(d) { return d.getHours() + ':' + deux(d.getMinutes()); }
 function heureFr(d) { return d.getHours() + ' h ' + deux(d.getMinutes()); }
-function deg(n) { return String(n).replace('.', ',') + '°'; }
 
 var JOURS = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
 var MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
@@ -288,13 +226,15 @@ var photos = lire('photos', []);
 var mot = lire('mot', '');
 var nuitAuto = lire('nuit', true);
 var lieu = villes[0] ? 0 : 1;
-var S = { cons: 20, eau: 48, chauf: true, eauOn: true, portail: 'ferme', courrier: '' };
 
 /* Taille : tout est en em, calé sur l'écran. */
 function taille() {
   var w = window.innerWidth, h = window.innerHeight, debout = h > w;
-  var f = debout ? Math.min(w / 50, h / 68) : Math.min(w / 68, h / 50);
-  document.body.style.fontSize = Math.max(12, Math.round(f * 10) / 10) + 'px';
+  var f = Math.max(11, Math.round((debout ? Math.min(w / 44, h / 66) : Math.min(w / 66, h / 40)) * 10) / 10), b = document.body, k;
+  b.style.fontSize = f + 'px';
+  /* Android agrandit le texte selon le réglage de la tablette : on le ramène à la taille prévue pour que tout tienne. */
+  k = parseFloat(window.getComputedStyle(b).fontSize) / f;
+  if (k > 1.02 || k < .98) b.style.fontSize = f / k + 'px';
   cl(document.body, 'debout', debout);
   $('nuit').style.lineHeight = h + 'px';
 }
@@ -306,10 +246,10 @@ var vue = 'veille', dodo;
 function ouvrir(i, o) { cl($(i), 'on', o); }
 function aller(v) { vue = v; ['veille', 'nuit', 'accueil'].forEach(function (x) { ouvrir(x, x === v); }); relance(); }
 function estNuit() { var d = new Date(), m = d.getHours() * 60 + d.getMinutes(); return nuitAuto && (m >= 1380 || m < 390); }
-function repos() { fermer(); matin = ''; train(); aller(estNuit() ? 'nuit' : 'veille'); }
+function repos() { fermer(); aller(estNuit() ? 'nuit' : 'veille'); }
 function relance() {
   clearTimeout(dodo);
-  if (vue === 'accueil') dodo = setTimeout(function () { if ($('visio').classList.contains('on')) relance(); else repos(); }, 90000);
+  if (vue === 'accueil') dodo = setTimeout(repos, 90000);
 }
 document.addEventListener('touchstart', relance);
 document.addEventListener('click', relance, true);
@@ -318,7 +258,7 @@ clic('veille', function () { aller('accueil'); });
 clic('nuit', function () { aller('accueil'); });
 var tt;
 function dire(t) { txt('toastt', t); ouvrir('toast', true); clearTimeout(tt); tt = setTimeout(function () { ouvrir('toast', false); }, 3200); }
-function fermer() { clearInterval(appel); clearInterval(rappel); ['conf', 'depart', 'daikin', 'regl', 'visio'].forEach(function (i) { ouvrir(i, false); }); }
+function fermer() { ouvrir('regl', false); }
 tous('[data-ferme]', function (b) { b.addEventListener('click', function () { if (document.activeElement) document.activeElement.blur(); ouvrir(b.getAttribute('data-ferme'), false); }); });
 
 /* Heure */
@@ -328,18 +268,6 @@ function tic() {
   tous('.h', function (e) { e.textContent = heure(d); });
   tous('.dl', function (e) { e.textContent = j; });
   if (n !== derniereNuit) { derniereNuit = n; if (vue !== 'accueil') aller(n ? 'nuit' : 'veille'); }
-  train();
-}
-
-/* Train du matin : un exemple, montré seulement quand on l'essaie. */
-var matin = '';
-function train() {
-  cl($('train'), 'cache', !matin); cl($('train'), 'retard', matin === 'retard');
-  if (!matin) return;
-  var d = new Date(), t = new Date(d.getTime() + (matin === 'retard' ? 27 : 12) * 60000);
-  txt('th', 'à ' + heureFr(t)); txt('tmn', (matin === 'retard' ? 27 : 12) + ' min');
-  txt('te', matin === 'retard' ? 'Ligne H perturbée' : 'Ligne H normale');
-  txt('ts', matin === 'retard' ? '15 min de retard' : 'Le suivant à ' + heureFr(new Date(t.getTime() + 1800000)));
 }
 
 /* Météo réelle : Open-Meteo, sans compte. */
@@ -354,14 +282,16 @@ function charger(i) {
   var v = villes[i]; if (!v) return;
   demander('https://api.open-meteo.com/v1/forecast?latitude=' + v.a + '&longitude=' + v.o +
     '&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m,is_day&hourly=temperature_2m,precipitation_probability' +
-    '&daily=precipitation_sum&timezone=auto&timeformat=unixtime&forecast_days=2', function (r) {
+    '&daily=precipitation_sum,weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&timeformat=unixtime&forecast_days=4', function (r) {
     if (villes[i] !== v) return;
     try {
-      var h0 = Math.floor(Date.now() / 3600000) * 3600, hs = [], k;
+      var h0 = Math.floor(Date.now() / 3600000) * 3600, hs = [], js = [], k;
       for (k = 0; k < r.hourly.time.length && hs.length < 7; k++) if (r.hourly.time[k] >= h0)
         hs.push([r.hourly.time[k], Math.round(r.hourly.temperature_2m[k]), r.hourly.precipitation_probability[k] || 0]);
+      for (k = 1; k < r.daily.time.length; k++)
+        js.push([r.daily.time[k] + 43200, r.daily.weather_code[k], Math.round(r.daily.temperature_2m_max[k]), Math.round(r.daily.temperature_2m_min[k]), r.daily.precipitation_probability_max[k] || 0]);
       meteos[i] = { q: Date.now(), t: Math.round(r.current.temperature_2m), c: r.current.weather_code, j: r.current.is_day,
-        v: Math.round(r.current.wind_speed_10m), u: r.current.relative_humidity_2m, p: r.daily.precipitation_sum[0], h: hs };
+        v: Math.round(r.current.wind_speed_10m), u: r.current.relative_humidity_2m, p: r.daily.precipitation_sum[0], h: hs, d: js };
       echec[i] = false; garder('meteos', meteos);
     } catch (e) { echec[i] = true; }
     meteo();
@@ -370,34 +300,40 @@ function charger(i) {
 function actualiser() { charger(0); charger(1); }
 function ciel(c) {
   if (c === 0) return ['Ciel dégagé', 's']; if (c <= 2) return ['Quelques nuages', 'sn']; if (c === 3) return ['Couvert', 'n'];
-  if (c <= 48) return ['Brouillard', 'n']; if (c <= 57) return ['Bruine', 'p']; if (c <= 67) return ['Pluie', 'p'];
+  if (c <= 48) return ['Brouillard', 'b']; if (c <= 57) return ['Bruine', 'p']; if (c <= 67) return ['Pluie', 'p'];
   if (c <= 77) return ['Neige', 'g']; if (c <= 82) return ['Averses', 'p']; if (c <= 86) return ['Averses de neige', 'g']; return ['Orage', 'o'];
 }
+var DESSINS = {"s": "M120,40V16a8,8,0,0,1,16,0V40a8,8,0,0,1-16,0Zm8,24a64,64,0,1,0,64,64A64.07,64.07,0,0,0,128,64ZM58.34,69.66A8,8,0,0,0,69.66,58.34l-16-16A8,8,0,0,0,42.34,53.66Zm0,116.68-16,16a8,8,0,0,0,11.32,11.32l16-16a8,8,0,0,0-11.32-11.32ZM192,72a8,8,0,0,0,5.66-2.34l16-16a8,8,0,0,0-11.32-11.32l-16,16A8,8,0,0,0,192,72Zm5.66,114.34a8,8,0,0,0-11.32,11.32l16,16a8,8,0,0,0,11.32-11.32ZM48,128a8,8,0,0,0-8-8H16a8,8,0,0,0,0,16H40A8,8,0,0,0,48,128Zm80,80a8,8,0,0,0-8,8v24a8,8,0,0,0,16,0V216A8,8,0,0,0,128,208Zm112-88H216a8,8,0,0,0,0,16h24a8,8,0,0,0,0-16Z", "l": "M235.54,150.21a104.84,104.84,0,0,1-37,52.91A104,104,0,0,1,32,120,103.09,103.09,0,0,1,52.88,57.48a104.84,104.84,0,0,1,52.91-37,8,8,0,0,1,10,10,88.08,88.08,0,0,0,109.8,109.8,8,8,0,0,1,10,10Z", "sn": "M164,72a76.2,76.2,0,0,0-20.26,2.73,55.63,55.63,0,0,0-9.41-11.54l9.51-13.57a8,8,0,1,0-13.11-9.18L121.22,54A55.9,55.9,0,0,0,96,48c-.59,0-1.16,0-1.74,0L91.37,31.71a8,8,0,1,0-15.75,2.77L78.5,50.82A56.1,56.1,0,0,0,55.23,65.67L41.61,56.14a8,8,0,1,0-9.17,13.11L46,78.77A55.55,55.55,0,0,0,40,104c0,.57,0,1.15,0,1.72L23.71,108.6a8,8,0,0,0,1.38,15.88,8.24,8.24,0,0,0,1.39-.12l16.32-2.88a55.74,55.74,0,0,0,5.86,12.42A52,52,0,0,0,84,224h80a76,76,0,0,0,0-152ZM92.92,120.76a52.14,52.14,0,0,0-31,4.17,40,40,0,0,1,66.62-44.17A76.26,76.26,0,0,0,92.92,120.76Z", "ln": "M172,72a76.35,76.35,0,0,0-12.36,1A71.93,71.93,0,0,0,104.17,9.83a8,8,0,0,0-9.59,9.58A56.05,56.05,0,0,1,40,88a56.45,56.45,0,0,1-12.59-1.42,8,8,0,0,0-9.59,9.59,72.22,72.22,0,0,0,32.29,45.06A52,52,0,0,0,92,224h80a76,76,0,0,0,0-152ZM37.37,104c.87,0,1.75,0,2.63,0a72.08,72.08,0,0,0,72-72c0-.89,0-1.78,0-2.67a55.64,55.64,0,0,1,32,48.05A76.4,76.4,0,0,0,101,120.78a52.38,52.38,0,0,0-9-.78,51.69,51.69,0,0,0-30,9.59A56.22,56.22,0,0,1,37.37,104Z", "n": "M160.06,40A88.1,88.1,0,0,0,81.29,88.67h0A87.48,87.48,0,0,0,72,127.73,8.18,8.18,0,0,1,64.57,136,8,8,0,0,1,56,128a103.66,103.66,0,0,1,5.34-32.92,4,4,0,0,0-4.75-5.18A64.09,64.09,0,0,0,8,152c0,35.19,29.75,64,65,64H160a88.09,88.09,0,0,0,87.93-91.48C246.11,77.54,207.07,40,160.06,40Z", "b": "M168,232a8,8,0,0,1-8,8H104a8,8,0,0,1,0-16h56A8,8,0,0,1,168,232Zm-40-32a8,8,0,0,0-8-8H72a8,8,0,0,0,0,16h48A8,8,0,0,0,128,200Zm56-8H160a8,8,0,0,0,0,16h24a8,8,0,0,0,0-16Zm47.87-96.45a76,76,0,0,0-151.78.73A8.18,8.18,0,0,1,72,104l-.6,0A8.14,8.14,0,0,1,64,95.39a92.48,92.48,0,0,1,2.33-16.51,4,4,0,0,0-5-4.78A52.09,52.09,0,0,0,24,124.36C24.2,153.07,48.12,176,76.84,176H156A76.08,76.08,0,0,0,231.87,95.55Z", "p": "M158.66,196.44l-32,48a8,8,0,1,1-13.32-8.88l32-48a8,8,0,0,1,13.32,8.88ZM231.87,87.55a76,76,0,0,0-151.78.73A8.18,8.18,0,0,1,72,96l-.6,0A8.14,8.14,0,0,1,64,87.39a92.48,92.48,0,0,1,2.33-16.51,4,4,0,0,0-5-4.78A52.09,52.09,0,0,0,24,116.36C24.2,145.07,48.12,168,76.84,168h36.21L89.34,203.56a8,8,0,0,0,13.32,8.88L132.28,168H156A76.08,76.08,0,0,0,231.87,87.55Z", "g": "M88,196a12,12,0,1,1-12-12A12,12,0,0,1,88,196Zm28,4a12,12,0,1,0,12,12A12,12,0,0,0,116,200Zm48-16a12,12,0,1,0,12,12A12,12,0,0,0,164,184ZM68,224a12,12,0,1,0,12,12A12,12,0,0,0,68,224Zm88,0a12,12,0,1,0,12,12A12,12,0,0,0,156,224ZM231.87,87.55a76,76,0,0,0-151.78.73A8.18,8.18,0,0,1,72,96l-.6,0A8.14,8.14,0,0,1,64,87.39a92.48,92.48,0,0,1,2.33-16.51,4,4,0,0,0-5-4.78A52.09,52.09,0,0,0,24,116.36C24.2,145.07,48.12,168,76.84,168H156A76.08,76.08,0,0,0,231.87,87.55Z", "o": "M156,168H132.53l-14.4,24H144a8,8,0,0,1,6.86,12.12l-24,40a8,8,0,0,1-13.72-8.24L129.87,208H104a8,8,0,0,1-6.86-12.12L113.87,168h-37C48.12,168,24.2,145.07,24,116.36A52.09,52.09,0,0,1,61.35,66.1a4,4,0,0,1,5,4.78A92.48,92.48,0,0,0,64,87.39,8.14,8.14,0,0,0,71.41,96l.6,0a8.18,8.18,0,0,0,8.08-7.72A76,76,0,1,1,156,168Z"};
 function icone(k, jour) {
-  var astre = jour ? '#ffd98a' : '#dfe6f5', nu = '<path d="M26 66a18 18 0 0 1 0-36 25 25 0 0 1 48-4 20 20 0 0 1 2 40z" fill="#fff"/>';
-  var s = k === 's' ? '<circle cx="50" cy="50" r="28" fill="' + astre + '"/>' : k === 'sn' ? '<circle cx="68" cy="26" r="20" fill="' + astre + '"/>' + nu : nu;
-  if (k === 'p') s += '<path d="M32 76l-5 14M50 76l-5 14M68 76l-5 14" stroke="#bfe3ff" stroke-width="6" stroke-linecap="round"/>';
-  if (k === 'g') s += '<path d="M30 82h.1M50 90h.1M70 82h.1" stroke="#fff" stroke-width="9" stroke-linecap="round"/>';
-  if (k === 'o') s += '<path d="M54 70L40 86h12l-5 12 16-18H52z" fill="#ffd98a"/>';
-  return '<svg viewBox="0 0 100 100">' + s + '</svg>';
+  if (!jour) k = k === 's' ? 'l' : k === 'sn' ? 'ln' : k;
+  return '<svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="' + DESSINS[k] + '"/></svg>';
 }
 /* Une météo de plus de 3 heures n'est plus montrée comme actuelle. */
 function fraiche(i) { var m = meteos[i]; return villes[i] && m && Date.now() - m.q < 10800000 ? m : null; }
 function pluieBientot(m) { var k; for (k = 0; k < 3 && k < m.h.length; k++) if (m.h[k][2] >= 50) return true; return false; }
+function prochainePluie(m) {
+  var k;
+  for (k = 0; k < m.h.length; k++) if (m.h[k][2] >= 50) return k ? 'Pluie probable vers ' + new Date(m.h[k][0] * 1000).getHours() + ' h' : 'Pluie probable maintenant';
+  return 'Pas de pluie prévue avant ' + (new Date(m.h[m.h.length - 1][0] * 1000).getHours() + 1) % 24 + ' h';
+}
 function meteo() {
   var i, m = fraiche(lieu), vm, c, h = '', k;
   for (i = 0; i < 2; i++) { vm = fraiche(i); txt('l' + i, villes[i] ? villes[i].n + (vm ? '  ' + vm.t + '°' : '') : 'Votre ville'); cl($('l' + i), 'on', lieu === i); }
   ['ciel', 'hs', 'mes', 'maj'].forEach(function (x) { cl($(x), 'cache', !m); });
-  cl($('sans'), 'cache', !!m);
+  cl($('sans'), 'cache', !!m); cl($('jours'), 'cache', !m || !m.d || !m.d.length);
   if (!m) {
     txt('sanst', !villes[lieu] ? 'Quelle est votre ville ?' : echec[lieu] ? 'La météo ne répond pas.' : 'La météo arrive…');
     txt('sansb', villes[lieu] ? 'Réessayer' : 'Choisir ma ville');
   } else {
-    c = ciel(m.c); txt('mt', m.t + '°'); txt('mc', c[0]); $('mi').innerHTML = icone(c[1], m.j);
+    c = ciel(m.c); txt('mt', m.t + '°'); txt('mc', c[0]); txt('mp', prochainePluie(m)); $('mi').innerHTML = icone(c[1], m.j);
     for (k = 0; k < m.h.length; k++) h += '<div>' + new Date(m.h[k][0] * 1000).getHours() + ' h<i><u style="height:' + Number(m.h[k][2]) + '%"></u></i>' + Number(m.h[k][1]) + '°</div>';
     $('hs').innerHTML = h;
     $('mes').innerHTML = '<div>Vent<b>' + Number(m.v) + ' km/h</b></div><div>Pluie du jour<b>' + String(Number(m.p)).replace('.', ',') + ' mm</b></div><div>Humidité<b>' + Number(m.u) + ' %</b></div>';
-    txt('maj', 'Barres bleues : risque de pluie. Relevé à ' + heureFr(new Date(m.q)) + (echec[lieu] ? ', la suite ne répond pas' : ''));
+    h = '';
+    for (k = 0; m.d && k < m.d.length; k++) h += '<div><span class="ic">' + icone(ciel(m.d[k][1])[1], 1) + '</span><span class="n">' + (k ? JOURS[new Date(m.d[k][0] * 1000).getDay()] : 'Demain') +
+      '</span><span class="p">pluie ' + Number(m.d[k][4]) + ' %</span><em>' + Number(m.d[k][3]) + '°</em><b>' + Number(m.d[k][2]) + '°</b></div>';
+    $('jours').innerHTML = h;
+    txt('maj', 'Barres : risque de pluie. Relevé à ' + heureFr(new Date(m.q)) + (echec[lieu] ? ', la suite ne répond pas' : ''));
   }
   vm = fraiche(0) || fraiche(1);
   txt('vmeteo', vm ? vm.t + '° à ' + (vm === meteos[0] ? villes[0] : villes[1]).n + (pluieBientot(vm) ? ', pluie bientôt' : '') : '');
@@ -427,75 +363,9 @@ function chercher(i) {
   }, function () { z.textContent = 'La recherche ne répond pas. Vérifiez la connexion.'; });
 }
 
-/* Cartes d'exemple */
-var P = { ferme: ['Fermé', 'Ouvrir'], ouvert: ['Ouvert', 'Fermer'], ouvre: ['Ouverture en cours', '…'], referme: ['Fermeture en cours', '…'] };
-function dessine() {
-  txt('cons', S.chauf ? deg(S.cons) : 'Éteint'); $('moins').disabled = $('plus').disabled = $('tm').disabled = $('tp').disabled = !S.chauf;
-  txt('piece', '19,5° dans la maison'); txt('tv', deg(S.cons)); txt('ev', deg(S.eau)); $('em').disabled = $('ep').disabled = !S.eauOn;
-  $('k1').checked = S.chauf; $('k2').checked = S.eauOn;
-  tous('#trio button', function (b) { cl(b, 'on', S.chauf && S.cons === Number(b.getAttribute('data-t'))); });
-  txt('petat', P[S.portail][0]); txt('pbtn', P[S.portail][1]); $('pbtn').disabled = P[S.portail][1] === '…';
-  txt('ct', S.courrier ? 'Il y a du courrier' : 'Boîte vide'); txt('cs', S.courrier ? 'Arrivé à ' + S.courrier : 'Rien depuis ce matin');
-  $('cbtn').style.visibility = S.courrier ? 'visible' : 'hidden'; cl($('vcour'), 'cache', !S.courrier);
-  txt('mot', mot); cl($('mot'), 'cache', !mot);
-}
-function regle(d) { S.cons = Math.min(24, Math.max(15, S.cons + d)); dessine(); }
-function eau(d) { S.eau = Math.min(60, Math.max(40, S.eau + d)); dessine(); }
-clic('moins', function () { regle(-.5); }); clic('plus', function () { regle(.5); });
-clic('tm', function () { regle(-.5); }); clic('tp', function () { regle(.5); });
-clic('em', function () { eau(-1); }); clic('ep', function () { eau(1); });
-$('k1').addEventListener('change', function () { S.chauf = this.checked; dessine(); });
-$('k2').addEventListener('change', function () { S.eauOn = this.checked; dessine(); });
-tous('#trio button', function (b) { b.addEventListener('click', function () { S.chauf = true; S.cons = Number(b.getAttribute('data-t')); dessine(); }); });
-clic('dbtn', function () { ouvrir('daikin', true); });
-clic('cbtn', function () { S.courrier = ''; dessine(); });
+function dessine() { txt('mot', mot); cl($('mot'), 'cache', !mot); }
 
-var pt, glisse, pos = 0;
-function portail(o) {
-  clearTimeout(pt); clearInterval(glisse); S.portail = o ? 'ouvre' : 'referme'; dessine();
-  glisse = setInterval(function () { pos = o ? Math.min(150, pos + 3) : Math.max(0, pos - 3); $('vantail').setAttribute('transform', 'translate(' + pos + ' 0)'); if (pos === (o ? 150 : 0)) clearInterval(glisse); }, 60);
-  pt = setTimeout(function () { S.portail = o ? 'ouvert' : 'ferme'; dessine(); dire(o ? 'Portail ouvert (exemple)' : 'Portail fermé (exemple)'); }, 3300);
-}
-clic('pbtn', function () {
-  var o = S.portail === 'ferme';
-  txt('qt', o ? 'Ouvrir le portail ?' : 'Fermer le portail ?'); txt('qp', o ? 'Il restera ouvert jusqu\'à ce que vous le refermiez.' : 'Vérifiez que le passage est libre.');
-  txt('qo', o ? 'Oui, ouvrir' : 'Oui, fermer'); ouvrir('conf', true);
-});
-clic('qo', function () { ouvrir('conf', false); portail(S.portail === 'ferme'); });
-clic('pars', function () {
-  var m = fraiche(0) || fraiche(1), f = S.portail === 'ferme';
-  txt('dpluie', !m ? 'La météo n\'est pas disponible.' : pluieBientot(m) ? 'De la pluie est probable dans les 3 heures : prenez un parapluie.' : 'Pas de pluie prévue dans les 3 heures.');
-  $('d3').checked = f; cl($('d3l'), 'cache', !f); ouvrir('depart', true);
-});
-clic('dok', function () { ouvrir('depart', false); if ($('d2').checked) S.cons = 17; dessine(); if ($('d3').checked && S.portail === 'ferme') portail(true); dire('Bonne route !'); });
-
-/* Visiophone d'exemple. Le son n'est permis qu'après un premier toucher. */
-var ac, appel, rappel;
-function son() { var A = window.AudioContext || window.webkitAudioContext; try { if (!ac && A) ac = new A(); if (ac && ac.resume) ac.resume(); } catch (e) {} }
-document.addEventListener('touchend', son); document.addEventListener('click', son);
-function ding() {
-  if (!ac) return;
-  try { [[659, 0], [523, .55]].forEach(function (x) { var o = ac.createOscillator(), g = ac.createGain(), n = ac.currentTime + x[1]; o.frequency.value = x[0]; g.gain.setValueAtTime(.3, n); g.gain.exponentialRampToValueAtTime(.001, n + 1.3); o.connect(g); g.connect(ac.destination); o.start(n); o.stop(n + 1.3); }); } catch (e) {}
-}
-function bouton(t, c, f) { var b = document.createElement('button'); b.textContent = t; b.className = c; b.addEventListener('click', f); $('vb').appendChild(b); return b; }
-function finVisite(t) { fermer(); aller('accueil'); dire(t); }
-function ouvreP() { if (S.portail === 'ferme') { portail(true); txt('vs', 'Le portail s\'ouvre'); } else dire('Le portail est déjà ouvert'); }
-function sonne() {
-  var n = 0; fermer(); son(); ouvrir('visio', true); ding();
-  rappel = setInterval(function () { if (++n > 3) clearInterval(rappel); else ding(); }, 5000);
-  txt('vt', 'On sonne'); txt('vs', 'Exemple de visiteur'); $('vb').innerHTML = '';
-  bouton('Répondre', 'rep', function () {
-    var s = 0; clearInterval(rappel); txt('vt', 'En conversation'); txt('vs', '0:00'); $('vb').innerHTML = '';
-    appel = setInterval(function () { s++; txt('vs', Math.floor(s / 60) + ':' + deux(s % 60)); }, 1000);
-    bouton('Ouvrir le portail', '', ouvreP); bouton('Raccrocher', 'non', function () { finVisite('Appel terminé'); });
-  });
-  bouton('Ouvrir le portail', '', ouvreP); bouton('Ignorer', 'non', function () { finVisite('Visite manquée à ' + heureFr(new Date())); });
-}
 var scenes = {
-  sonne: sonne,
-  courrier: function () { fermer(); S.courrier = heureFr(new Date()); dessine(); aller('accueil'); dire('Le facteur est passé (exemple)'); },
-  matin: function () { fermer(); matin = 'matin'; train(); aller('accueil'); },
-  retard: function () { fermer(); matin = 'retard'; train(); aller('accueil'); },
   veille: function () { fermer(); aller('veille'); },
   nuit: function () { fermer(); aller('nuit'); }
 };
@@ -515,7 +385,7 @@ $('inuit').addEventListener('change', function () { nuitAuto = this.checked; gar
 /* Plein écran : inutile si la page est déjà ouverte depuis l'écran d'accueil de la tablette. */
 var R = document.documentElement, entrer = R.requestFullscreen || R.webkitRequestFullscreen, sortir = document.exitFullscreen || document.webkitExitFullscreen;
 function enGrand() { return document.fullscreenElement || document.webkitFullscreenElement; }
-function boutonPlein() { txt('plein', enGrand() ? 'Quitter le plein écran' : 'Plein écran'); cl($('plein'), 'cache', !entrer || navigator.standalone); taille(); }
+function boutonPlein() { $('plein').setAttribute('aria-label', enGrand() ? 'Quitter le plein écran' : 'Plein écran'); cl($('plein'), 'cache', !entrer || navigator.standalone); taille(); }
 clic('plein', function () { var p; try { p = enGrand() ? sortir.call(document) : entrer.call(R); if (p && p['catch']) p['catch'](function () { dire('Le plein écran n\'est pas permis ici'); }); } catch (e) {} });
 document.addEventListener('fullscreenchange', boutonPlein); document.addEventListener('webkitfullscreenchange', boutonPlein);
 

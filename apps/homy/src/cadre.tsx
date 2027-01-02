@@ -28,7 +28,7 @@ export function BoutonReglages({ aller }: { aller(e: Ecran): void }) {
 
 export function Cadre({ ecran, aller, children }: { ecran: Ecran; aller(e: Ecran): void; children: ReactNode }) {
   const ordi = useOrdi()
-  const ici = ecran.nom === 'maison' ? 'maison' : ['reglages', 'groupe', 'editer'].includes(ecran.nom) ? 'reglages' : 'budget'
+  const ici = ecran.nom === 'maison' ? 'maison' : ['reglages', 'groupe', 'editer', 'apparences'].includes(ecran.nom) ? 'reglages' : 'budget'
   const lien = (nom: 'maison' | 'budget' | 'reglages', titre: string, Icone: Icon) => (
     <button title={titre} aria-label={titre} aria-current={ici === nom ? 'page' : undefined} onClick={() => aller({ nom })}>
       <Icone weight="fill" size={20} aria-hidden /><span>{titre}</span>
@@ -53,7 +53,7 @@ export function Cadre({ ecran, aller, children }: { ecran: Ecran; aller(e: Ecran
   return (
     <>
       {children}
-      {!['saisie', 'revision'].includes(ecran.nom) && (
+      {!['saisie', 'revision', 'ajuster'].includes(ecran.nom) && (
         <nav className="nav" aria-label="Navigation">
           <button aria-label="Accueil de Homy" aria-current={ici === 'maison' ? 'page' : undefined} onClick={() => aller({ nom: 'maison' })}><HouseIcon weight="fill" size={22} /></button>
           <button className="plus" aria-label="Ajouter une dépense" onClick={() => aller({ nom: 'saisie' })}><PlusIcon weight="bold" size={24} /></button>
