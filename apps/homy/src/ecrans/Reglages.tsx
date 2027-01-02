@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ArrowLeftIcon, CalendarCheckIcon, CaretRightIcon, HouseIcon, MoonIcon, PaletteIcon, PencilSimpleIcon, UsersIcon } from '@phosphor-icons/react'
-import { anneeAPreparer, arrondi, budgetMensuel, dansPortee, debut, euros, finCategorie, lignesModifiees, lireMontant, pourAnnee, type Categorie, type Genre, type Periodicite, type Portee } from '../lib/budget'
+import { anneeAPreparer, arrondi, budgetMensuel, dansPortee, debut, euros, finCategorie, lignesModifiees, lireBudget, pourAnnee, type Categorie, type Genre, type Periodicite, type Portee } from '../lib/budget'
 import { annuelComplet, enregistrerBudgets, enregistrerCategorie, mesGroupes, partager, renommerFoyer, type Groupe } from '../lib/donnees'
 import { Icone, ICONES_SUIVI } from '../icones'
 import { onglets, quiPaye, teinteMembre, UNITES, unite, type Ctx } from '../contexte'
@@ -174,7 +174,7 @@ export function EditerCategorie({ etat, aller, recharger, id, pour }: Ctx & { id
 
   const valider = async (archivee = f.archivee) => {
     if (!f.nom?.trim()) return setErreur('Donne un nom à la catégorie.')
-    const n = montant.trim() === '' ? 0 : lireMontant(montant)
+    const n = lireBudget(montant)
     if (n === null) return setErreur('Montant invalide, par exemple 400 ou 29,99.')
     if (f.genre === 'fixe' && f.periodicite === 'mensuel' && f.jour != null && (f.jour < 1 || f.jour > 31)) return setErreur('Le jour va de 1 à 31.')
     const pourcents = partage && parts
