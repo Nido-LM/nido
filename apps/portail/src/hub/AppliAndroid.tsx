@@ -31,6 +31,7 @@ type EtatMaj =
   | { etat: 'telechargement'; pourcent: number; derniere?: string }
   | { etat: 'autorisation' }
   | { etat: 'installation' }
+  | { etat: 'aucune' }
   | { etat: 'erreur'; message: string };
 
 export function pontAndroid(): Pont | null {
@@ -75,8 +76,11 @@ export function ReglagesAndroid() {
           case 'installation':
             setMaj({ etat: 'installation' });
             break;
-          default:
-            setMaj({ etat: 'erreur', message: String(d.message ?? 'Erreur inconnue.') });
+          default: {
+            const message = String(d.message ?? 'Erreur inconnue.');
+            // Tant qu'aucune version officielle n'est publiée, le fichier de version n'existe pas : ce n'est pas une panne.
+            setMaj(message.includes('réponse 404') ? { etat: 'aucune' } : { etat: 'erreur', message });
+          }
         }
       } else if (d.type === 'telechargement') {
         setMaj((m) => ({ etat: 'telechargement', pourcent: Number(d.pourcent ?? 0), derniere: 'derniere' in m ? m.derniere : undefined }));
@@ -136,6 +140,9 @@ export function ReglagesAndroid() {
       {maj.etat === 'installation' && (
         <p className="p-muted">Fichier vérifié. Touche « Installer » dans la fenêtre d’Android ; Nido se fermera puis se rouvrira à jour.</p>
       )}
+      {maj.etat === 'aucune' && (
+        <p className="p-muted">Aucune mise à jour pour l’instant : la première version officielle n’est pas encore publiée.</p>
+      )}
       {maj.etat === 'erreur' && <p className="p-error">{maj.message}</p>}
 
       <div className="p-row">
@@ -144,6 +151,7 @@ export function ReglagesAndroid() {
       </div>
       <p className="p-muted">
         Pour une tablette fixée au mur : plein écran, écran toujours allumé, ouverture sur l’écran d’entrée et relance quand la tablette redémarre.
+        Pour revenir ici : touche l’écran, puis les réglages en haut à droite › Retour au menu Nido.
         Réglage propre à cet appareil.
       </p>
       {infos.tablette && (

@@ -120,6 +120,7 @@ svg{display:block}
 .champ input{flex:1 1 auto;width:50%;height:46px;border-radius:12px;border:1px solid #8d8a80;background:#fff;padding:0 12px;font-size:16px;-webkit-appearance:none;appearance:none;-webkit-user-select:text;user-select:text}
 .b{min-height:46px;padding:0 1.1em;border-radius:12px;background:#e2dfd6;font-weight:600}
 .champ .b{margin-left:.6em}
+.menu{width:100%;min-height:50px;margin:.5em 0 .3em;background:#1d4f86;color:#fff}
 .boite label.titre{display:block;font-weight:600;margin:.9em 0 .3em}
 .trouve button{display:block;width:100%;text-align:left;min-height:46px;padding:.3em .8em;border-bottom:1px solid #dcd8cd}
 .essais{margin:0 -.3em}.essais .b{margin:.3em}
@@ -224,6 +225,7 @@ svg{display:block}
  <div class="duo"><button class="ok" data-ferme="daikin">Terminé</button></div></div></div>
 
 <div class="vue voile" id="regl"><div class="boite"><h2>Réglages</h2>
+ <button class="b menu" id="nido">Retour au menu Nido</button>
  <label class="titre" for="imot">Le petit mot</label>
  <div class="champ"><input type="text" id="imot" maxlength="90" placeholder="Rien d'affiché"></div>
  <label class="titre" for="ville0">Votre ville</label>
@@ -505,6 +507,8 @@ function reglages() {
   txt('r0', ''); txt('r1', ''); vignettes(); ouvrir('regl', true);
 }
 clic('rouage', reglages);
+/* Seule sortie vers le portail : en mode tablette (appli Android), il n'y a ni barre ni bouton retour. */
+clic('nido', function () { window.location.href = '/'; });
 $('imot').addEventListener('input', function () { mot = this.value; garder('mot', mot); dessine(); });
 $('inuit').addEventListener('change', function () { nuitAuto = this.checked; garder('nuit', nuitAuto); derniereNuit = estNuit(); });
 

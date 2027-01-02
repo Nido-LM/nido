@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { actualiser, conclure, deconnecter, demander, modifierLien } from './banques'
+import { actualiser, aChoisir, aRelireAujourdhui, aSuivre, conclure, deplacer, deconnecter, demander, modifierLien } from './banques'
 import * as c from './coffre'
 import { creerCommun, inviter, quitter, rejoindre, sessionCommune } from './commun'
-import { ajouterCompte, choisirTheme, importer, lire, noterSolde, nouvelles, operationsDe, supprimerCompte, type Session } from './depot'
+import { ajouterCompte, choisirTheme, importer, lire, noterSolde, nouvelles, operationsDe, renommerCompte, supprimerCompte, type Session } from './depot'
 import { lireDate, lireFichier, lireMontant } from './lecture'
 import { Conflit, type Communs, type Magasin } from './magasin'
 import { ErreurRelais, type Relais } from './relais'
@@ -44,6 +44,25 @@ const ouvrirSession = async () => {
   return { magasin, utilisateur: U, cle: await c.cleDeBlocs(c.hasard(32)) } satisfies Session
 }
 const op = (date: string, montant: number, libelle: string) => ({ date, montant, libelle })
+
+const page = (o: OperationLue[], suite: string | null = null) => ({ operations: o, ignorees: 0, suite })
+function fauxRelais() {
+  const appels: unknown[][] = []
+  const r: Relais & { appels: unknown[][]; etat: string; pages: Relais['operations']; leSolde: Awaited<ReturnType<Relais['solde']>> } = {
+    appels, etat: '', leSolde: null,
+    pages: async () => page([]),
+    banques: async () => [],
+    autoriser: async (_b, _d, etat) => { r.etat = etat; return 'https://auth.enablebanking.com/x' },
+    ouvrir: async () => ({
+      session: 'SESSION-SECRETE', jusqua: '2027-06-01T00:00:00Z',
+      comptes: [{ uid: `uid-${appels.length}`, cle: 'empreinte', nom: 'Compte', fin: '0189', devise: 'EUR' }],
+    }),
+    operations: (...a) => { appels.push(a); return r.pages(...a) },
+    solde: async () => r.leSolde,
+    fermer: async (x) => void appels.push(['fermer', x]),
+  }
+  return r
+}
 
 describe('coffre', () => {
   it('le code de secours ouvre, un autre non', async () => {
@@ -191,24 +210,6 @@ describe('dépôt', () => {
 })
 
 describe('banques', () => {
-  const page = (o: OperationLue[], suite: string | null = null) => ({ operations: o, ignorees: 0, suite })
-  function fauxRelais() {
-    const appels: unknown[][] = []
-    const r: Relais & { appels: unknown[][]; etat: string; pages: Relais['operations']; leSolde: Awaited<ReturnType<Relais['solde']>> } = {
-      appels, etat: '', leSolde: null,
-      pages: async () => page([]),
-      banques: async () => [],
-      autoriser: async (_b, _d, etat) => { r.etat = etat; return 'https://auth.enablebanking.com/x' },
-      ouvrir: async () => ({
-        session: 'SESSION-SECRETE', jusqua: '2027-06-01T00:00:00Z',
-        comptes: [{ uid: `uid-${appels.length}`, cle: 'empreinte', nom: 'Compte', fin: '0189', devise: 'EUR' }],
-      }),
-      operations: (...a) => { appels.push(a); return r.pages(...a) },
-      solde: async () => r.leSolde,
-      fermer: async (x) => void appels.push(['fermer', x]),
-    }
-    return r
-  }
   async function connecte() {
     const s = await ouvrirSession()
     const r = fauxRelais()
@@ -244,6 +245,19 @@ describe('banques', () => {
     r.solde = async () => { throw new ErreurRelais('acces', 'refusé') }
     expect((await actualiser(s, r)).erreurs).toEqual([])
     r.solde = solde
+  })
+  it('une lecture automatique par jour, et le nom du compte se change', async () => {
+    const { s, r, compte } = await connecte()
+    expect(aRelireAujourdhui(await lire(s))).toBe(true)
+    await actualiser(s, r)
+    const d = await lire(s)
+    expect([aRelireAujourdhui(d), aRelireAujourdhui(d, '2999-01-01')]).toEqual([false, true])
+    await ajouterCompte(s, 'Livret')
+    await renommerCompte(s, compte.id, ' Courant ')
+    expect((await lire(s)).comptes.map((x) => x.nom)).toEqual(['Courant', 'Livret'])
+    await expect(renommerCompte(s, compte.id, 'livret')).rejects.toThrow('déjà')
+    await expect(renommerCompte(s, compte.id, ' ')).rejects.toThrow('Donne un nom')
+    expect(aSuivre(await lire(s), (await lire(s)).liens[0].contenu.lien).length).toBeGreaterThan(0)
   })
   it('période refusée : relit sans date', async () => {
     const { s, r } = await connecte()
@@ -374,6 +388,56 @@ describe('coffre commun', () => {
     etat.invitations.set('piege', i)
     await expect(rejoindre(lea, pour('lea'), code)).rejects.toThrow('modifiée')
     expect(lea.magasin.blocs.size).toBe(0)
+  })
+})
+
+describe('compte joint relié à la banque', () => {
+  it('passe seul dans le commun, puis s’y met à jour ; l’autre personne ne voit que lui', async () => {
+    const magasins = new Map<string, ReturnType<typeof magasinMemoire>>()
+    let membre = true
+    const communs = {
+      creer: async (id: string) => void magasins.set(id, magasinMemoire()), ouvrir: (id: string) => magasins.get(id)!, personnes: async () => (membre ? 1 : 0),
+    } as unknown as Communs
+    const s = { ...(await ouvrirSession()), communs }
+    const r = fauxRelais()
+    await creerCommun(s, communs)
+    await demander(s, r, { nom: 'Banque', duree: 100 })
+    await conclure(s, r, { etat: r.etat, code: 'c' })
+    const [joint, perso] = [await ajouterCompte(s, 'Joint'), await ajouterCompte(s, 'Perso')]
+    await importer(s, joint.id, [op('2026-10-01', -500, 'A'), op('2026-12-01', -500, 'B'), op('2026-12-01', -500, 'B')])
+    await importer(s, perso.id, [op('2026-12-02', -900, 'SECRET')])
+    await noterSolde(s, joint.id, { montant: 100, date: '2026-12-01' })
+    const lien = (await lire(s)).liens[0].contenu.lien
+    await modifierLien(s, lien.id, (l) => ({ ...l, comptes: l.comptes.map((x, i) => (i ? { ...x, ignore: true } : { ...x, compte: joint.id })) }))
+
+    await deplacer(s, joint.id, 'commun')
+    const commun = await sessionCommune(communs, (await lire(s)).communs[0].contenu.commun)
+    const vu = await lire(commun)
+    expect(vu.comptes).toEqual([{ ...joint, solde: { montant: 100, date: '2026-12-01' } }])
+    expect(operationsDe(vu, joint.id)).toHaveLength(3)
+    expect(JSON.stringify(vu)).not.toMatch(/SECRET|Perso/)
+    expect((await lire(s)).comptes.map((c) => c.nom)).toEqual(['Perso'])
+
+    r.leSolde = { montant: 7777, date: '2026-12-31' }
+    r.pages = async () => ({ operations: [op('2026-12-30', -42, 'NOUVELLE')], ignorees: 0, suite: null })
+    expect(await actualiser(s, r)).toMatchObject({ ajoutees: 1, erreurs: [] })
+    expect((await lire(commun)).comptes[0].solde!.montant).toBe(7777)
+    expect(JSON.stringify((await lire(s)).mois)).not.toContain('NOUVELLE')
+    await demander(s, r, { nom: 'Banque', duree: 100 })
+    await conclure(s, r, { etat: r.etat, code: 'c2' })
+    expect(aSuivre(await lire(s), (await lire(s)).liens[0].contenu.lien)).toHaveLength(1)
+
+    await deplacer(s, joint.id, 'perso')
+    expect((await lire(commun)).comptes).toEqual([])
+    expect((await lire(commun)).mois).toEqual([])
+    expect(operationsDe(await lire(s), joint.id)).toHaveLength(4)
+    expect(await actualiser(s, r)).toMatchObject({ ajoutees: 0, erreurs: [] })
+    await deplacer(s, joint.id, 'commun')
+
+    membre = false
+    expect((await actualiser(s, r)).erreurs[0]).toContain('n’est plus dans le coffre commun')
+    const d = await lire(s)
+    expect([aSuivre(d, d.liens[0].contenu.lien).length, aChoisir(d, d.liens[0].contenu.lien).length]).toEqual([0, 1])
   })
 })
 

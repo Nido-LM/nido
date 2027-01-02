@@ -1,6 +1,7 @@
 import { dansPortee, euros, type Portee } from '../lib/budget'
 import type { Etat } from '../lib/donnees'
 import { Icone } from '../icones'
+import { caseTheme } from '../themes'
 import type { Ecran } from '../contexte'
 
 // Épargne et projets : chaque versement (saisi comme une dépense) remplit la cagnotte vers son objectif.
@@ -15,7 +16,7 @@ export function SectionCagnottes({ etat, portee, aller }: { etat: Etat; portee: 
           const verse = etat.cagnottes[c.id] ?? 0
           return (
             <button key={c.id} className="carte" onClick={() => aller({ nom: 'saisie', categorie: c.id })}>
-              <span className="rond"><Icone nom={c.icone} size={20} /></span>
+              <span className="av" style={caseTheme(c.theme)}><Icone nom={c.icone} size={20} /></span>
               <span className="nom">{c.nom}</span>
               <span className="montant">{euros(verse)}{c.montant > 0 && <small> / {euros(c.montant)}</small>}</span>
               {c.montant > 0 && <span className="barre"><i style={{ width: `${Math.min(100, (verse / c.montant) * 100)}%` }} /></span>}

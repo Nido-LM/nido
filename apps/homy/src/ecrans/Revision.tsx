@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
 import { ArrowLeftIcon, CalendarCheckIcon, CaretRightIcon, PlusIcon } from '@phosphor-icons/react'
-import { anneeAPreparer, budgetMensuel, convertir, dansPortee, debut, euros, lireMontant, pourAnnee, reelMoyen, type Budget, type Categorie, type Depense, type Genre, type Periodicite, type Portee, type Reel } from '../lib/budget'
+import { anneeAPreparer, budgetMensuel, convertir, dansPortee, debut, euros, finCategorie, lireMontant, pourAnnee, reelMoyen, type Budget, type Categorie, type Depense, type Genre, type Periodicite, type Portee, type Reel } from '../lib/budget'
 import { ajouterCategories, chargerAnnee, enregistrerBudgets, enregistrerCategorie, supprimerCategorie, type Etat, type NouvelleCategorie } from '../lib/donnees'
 import { Icone } from '../icones'
-import { THEMES } from '../themes'
-import { sections, unite, type Ctx, type Ecran } from '../contexte'
+import { caseTheme, THEMES } from '../themes'
+import { sections, UNITES, unite, type Ctx, type Ecran } from '../contexte'
 
 const texte = (n: number) => (n ? String(n).replace('.', ',') : '')
 const lire = (s: string) => (['', '0'].includes(s.trim()) ? 0 : lireMontant(s))
@@ -30,10 +30,9 @@ export function RappelRevision({ etat, aller }: { etat: Etat; aller(e: Ecran): v
 
 // Un frais ajouté dans le formulaire, pas encore enregistré.
 type Ajout = { cle: string; portee: Portee; nom: string; montant: string; type: string; theme: string }
-const TYPES = { 'fixe-mensuel': 'Charge chaque mois', 'fixe-trimestriel': 'Charge tous les 3 mois', 'fixe-annuel': 'Charge une fois par an',
-  'variable-mensuel': 'Budget du mois', 'cagnotte-mensuel': 'Cagnotte' }
-
-const FREQUENCES: Record<Periodicite, string> = { mensuel: 'par mois', trimestriel: 'tous les 3 mois', annuel: 'par an' }
+const TYPES = { 'fixe-mensuel': 'Charge chaque mois', 'fixe-trimestriel': 'Charge tous les 3 mois', 'fixe-semestriel': 'Charge tous les 6 mois',
+  'fixe-annuel': 'Charge une fois par an', 'variable-mensuel': 'Budget par mois', 'variable-trimestriel': 'Budget tous les 3 mois',
+  'variable-semestriel': 'Budget tous les 6 mois', 'variable-annuel': 'Budget par an', 'cagnotte-mensuel': 'Cagnotte' }
 
 const enCategorie = (a: Ajout): NouvelleCategorie => {
   const [genre, periodicite] = a.type.split('-') as [Genre, Periodicite]
@@ -79,13 +78,15 @@ export function Revision({ etat, aller, recharger, an, donnees }: Ctx & { an: nu
     setEnCours(true)
     try {
       if (lignes.length) await enregistrerBudgets(etat.foyer.id, lignes as Budget[])
+      // Ce qui a déjà servi cette année reste dans les mois écoulés.
+      const annee = an === courante && retires.size ? await chargerAnnee(etat.foyer.id, an) : null
+      const servies = annee && new Set([...annee.depenses, ...annee.reels].map((x) => x.categorie_id))
       for (const c of actives) {
         const retire = retires.has(c.id)
         if (retire === finie(c, an)) continue
         if (retire && debut(c) > courante) await supprimerCategorie(c.id) // jamais commencé : rien à garder
-        // En décembre et janvier, l'année entière s'arrête ; plus tard dans l'année, seulement à partir d'aujourd'hui.
         else await enregistrerCategorie({ id: c.id, foyer_id: etat.foyer.id, archivee: retire && an <= courante,
-          archivee_le: !retire ? null : an > courante || new Date().getMonth() === 0 ? `${an - 1}-12-31` : new Date().toLocaleDateString('sv') })
+          archivee_le: !retire ? null : finCategorie(c, an, !!servies?.has(c.id), new Date()) })
       }
       if (ajouts.length) {
         await ajouterCategories(etat.foyer.id, ajouts.map((a) => ({ ...enCategorie(a), ...(an > courante && { cree_le: `${an}-01-01T12:00:00Z` }) })),
@@ -130,7 +131,7 @@ export function Revision({ etat, aller, recharger, an, donnees }: Ctx & { an: nu
                 )
                 return (
                   <div key={c.id} className="item">
-                    <span className="av"><Icone nom={c.icone} size={20} /></span>
+                    <span className="av" style={caseTheme(c.theme)}><Icone nom={c.icone} size={20} /></span>
                     <span className="nom">{c.nom}<br />
                       <span className="sous">{nouveau ? `Nouveau en ${an}` : c.montant ? `${an - 1} : ${euros(c.montant)} ${unite(c)}` : 'Pas de montant'}</span>
                       <span className="actions-ligne">
@@ -147,13 +148,13 @@ export function Revision({ etat, aller, recharger, an, donnees }: Ctx & { an: nu
                       <span><input className="montant-ligne" inputMode="decimal" placeholder="0" value={valeur(c)}
                         aria-label={`${c.nom}, ${an}, en euros ${unite(choisie)}`}
                         onChange={(e) => { setValeurs({ ...valeurs, [c.id]: e.target.value }); setErreur('') }} /> €</span>
-                      {c.genre === 'fixe' ? (
+                      {c.genre !== 'cagnotte' ? (
                         <select value={frequence(c)} aria-label={`${c.nom}, fréquence`}
                           onChange={(e) => { setFrequences({ ...frequences, [c.id]: e.target.value as Periodicite }); setErreur('') }}>
-                          {Object.entries(FREQUENCES).map(([k, n]) => <option key={k} value={k}>{n}</option>)}
+                          {Object.entries(UNITES).map(([k, n]) => <option key={k} value={k}>{n}</option>)}
                         </select>
                       ) : <span className="sous">{unite(c)}</span>}
-                      {c.genre === 'fixe' && choisie.periodicite !== 'mensuel' && choisie.montant > 0 && <span className="sous">soit {euros(budgetMensuel(choisie))} par mois</span>}
+                      {c.genre !== 'cagnotte' && choisie.periodicite !== 'mensuel' && choisie.montant > 0 && <span className="sous">soit {euros(budgetMensuel(choisie))} par mois</span>}
                     </span>
                   </div>
                 )
