@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react'
-import { ArrowLeftIcon, CalendarCheckIcon, CaretRightIcon, HouseIcon, PencilSimpleIcon, UsersIcon } from '@phosphor-icons/react'
-import { anneeAPreparer, arrondi, budgetMensuel, dansPortee, debut, euros, finCategorie, lignesModifiees, lireMontant, pourAnnee, type Categorie, type Genre, type Periodicite, type Portee } from '../lib/budget'
+import { ArrowLeftIcon, CalendarCheckIcon, CaretRightIcon, HouseIcon, MoonIcon, PaletteIcon, PencilSimpleIcon, UsersIcon } from '@phosphor-icons/react'
+import { anneeAPreparer, arrondi, budgetMensuel, dansPortee, debut, euros, finCategorie, lignesModifiees, lireBudget, pourAnnee, type Categorie, type Genre, type Periodicite, type Portee } from '../lib/budget'
 import { annuelComplet, enregistrerBudgets, enregistrerCategorie, mesGroupes, partager, renommerFoyer, type Groupe } from '../lib/donnees'
-import { ICONES, Icone } from '../icones'
-import { quiPaye, teinteMembre, UNITES, unite, type Ctx } from '../contexte'
+import { Icone, ICONES_SUIVI } from '../icones'
+import { onglets, quiPaye, teinteMembre, UNITES, unite, type Ctx } from '../contexte'
 import { caseTheme, couleurTheme, theme, tousThemes } from '../themes'
 import { Recherche } from './ChoixCategorie'
 import { trouve } from '../lib/recherche'
+import { choisirClarte, clarte, type Clarte } from '../lib/clarte'
 
+const CLARTES: [Clarte, string][] = [['auto', 'Auto'], ['clair', 'Clair'], ['sombre', 'Sombre']]
 const GENRES: Record<Genre, string> = { variable: 'Budget du mois', fixe: 'Charge fixe', cagnotte: 'Cagnotte' }
 const TITRES: Record<Genre, string> = { variable: 'Budgets du mois', fixe: 'Charges fixes', cagnotte: 'Cagnottes' }
 const FREQUENCES: Record<Periodicite, string> = {
@@ -26,6 +28,7 @@ export function Reglages({ etat, moi, portee, setPortee, aller, recharger }: Ctx
   const [groupe, setGroupe] = useState('')
   const [message, setMessage] = useState('')
   const [q, setQ] = useState('')
+  const [mode, setMode] = useState(clarte)
 
   useEffect(() => { if (proprio) mesGroupes().then((l) => { setGroupes(l); setGroupe(l[0]?.id ?? '') }).catch(() => {}) }, [proprio])
 
@@ -84,6 +87,18 @@ export function Reglages({ etat, moi, portee, setPortee, aller, recharger }: Ctx
           </span>
           <CaretRightIcon weight="bold" size={16} className="chevron" aria-hidden />
         </button>
+        <div className="item clarte">
+          <span className="rond"><MoonIcon weight="fill" size={20} aria-hidden /></span>
+          <span className="nom">Clair ou sombre<br /><span className="sous">{mode === 'auto' ? 'Comme le reste de Nido' : 'Pour Homy, sur cet appareil'}</span></span>
+          <div className="pills segment" role="group" aria-label="Clair ou sombre">
+            {CLARTES.map(([v, nom]) => <button key={v} className="pill" aria-pressed={mode === v} onClick={() => { choisirClarte(v); setMode(v) }}>{nom}</button>)}
+          </div>
+        </div>
+        <button className="item" onClick={() => aller({ nom: 'apparences' })}>
+          <span className="rond"><PaletteIcon weight="fill" size={20} aria-hidden /></span>
+          <span className="nom">Apparence des catégories<br /><span className="sous">Couleurs, icônes et noms</span></span>
+          <CaretRightIcon weight="bold" size={16} className="chevron" aria-hidden />
+        </button>
         <button className="item" onClick={() => aller({ nom: 'revision', an })}>
           <span className="rond"><CalendarCheckIcon weight="fill" size={20} aria-hidden /></span>
           <span className="nom">Budgets de {an}<br /><span className="sous">Tous les montants d'un coup</span></span>
@@ -106,10 +121,7 @@ export function Reglages({ etat, moi, portee, setPortee, aller, recharger }: Ctx
         ) : <p className="sous note">Pour partager le budget, crée d'abord un groupe dans <b>Mon groupe</b> et invite-y l'autre personne.</p>}
 
       <div className="pills segment egal" role="group" aria-label="Catégories affichées">
-        <button className="pill" aria-pressed={portee === 'commun'} onClick={() => setPortee('commun')}>Commun</button>
-        {etat.membres.map((m) => (
-          <button key={m.user_id} className="pill" aria-pressed={portee === m.user_id} onClick={() => setPortee(m.user_id)}>{m.nom}</button>
-        ))}
+        {onglets(moi).map((o) => <button key={o.portee} className="pill" aria-pressed={portee === o.portee} onClick={() => setPortee(o.portee)}>{o.nom}</button>)}
       </div>
 
       <Recherche q={q} chercher={setQ} />
@@ -162,7 +174,7 @@ export function EditerCategorie({ etat, aller, recharger, id, pour }: Ctx & { id
 
   const valider = async (archivee = f.archivee) => {
     if (!f.nom?.trim()) return setErreur('Donne un nom à la catégorie.')
-    const n = montant.trim() === '' ? 0 : lireMontant(montant)
+    const n = lireBudget(montant)
     if (n === null) return setErreur('Montant invalide, par exemple 400 ou 29,99.')
     if (f.genre === 'fixe' && f.periodicite === 'mensuel' && f.jour != null && (f.jour < 1 || f.jour > 31)) return setErreur('Le jour va de 1 à 31.')
     const pourcents = partage && parts
@@ -274,7 +286,7 @@ export function EditerCategorie({ etat, aller, recharger, id, pour }: Ctx & { id
       </div>
       <div className="fiche champ">Icône
         <div className="icones">
-          {Object.keys(ICONES).map((k) => (
+          {Object.keys(ICONES_SUIVI).map((k) => (
             <button key={k} className="pill" aria-pressed={f.icone === k} aria-label={k} onClick={() => maj({ icone: k })}>
               <Icone nom={k} size={20} />
             </button>

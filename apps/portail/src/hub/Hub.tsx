@@ -8,6 +8,7 @@ import { AdminPanel } from './admin/AdminPanel';
 import { AnalyticsPage } from './admin/Analytics';
 import { ReglageDoubleAuth } from './DoubleAuth';
 import { pontAndroid, ReglagesAndroid } from './AppliAndroid';
+import { ReglagesEcranEntree } from './EcranEntree';
 import { DemandesConnexion, EcranPorte, ReglagesPorte } from './Porte';
 import { EVT_FERMEE, etatPorte, ouvrirAvecCle, surveillerActivite, type EtatPorte } from './acces';
 import { Confidentialite } from './Groupes';
@@ -420,6 +421,7 @@ function Shell({ session, page, forte, onPorte }: { session: Session; page: Page
         )}
         {page === 'reglages' && profile && (
           <SettingsPage
+            userId={session.user.id}
             email={session.user.email ?? ''}
             profile={profile}
             saved={saved}
@@ -1005,6 +1007,7 @@ function AppCard({ app, index, onHide, onglet, fleches }: { app: App; index: num
 const AVATARS = ['😀', '😎', '🦊', '🐼', '🐱', '🦄', '🌸', '🌿', '🔥', '⚡', '🎧', '🚀', '🛠️', '🎨', '☕', '🍀'];
 
 function SettingsPage(props: {
+  userId: string;
   email: string;
   profile: Profile;
   saved: 'idle' | 'saving' | 'ok' | 'error';
@@ -1030,7 +1033,7 @@ function SettingsPage(props: {
       </header>
 
       <nav className="p-settings-toc" aria-label="Sections des réglages">
-        {['Profil', 'Apparence', 'Notifications', 'Mes applis', 'Clés API', 'Compte', 'Confidentialité'].map((t) => (
+        {['Profil', 'Apparence', 'Notifications', 'Mes applis', 'Clés API', 'Écran d’entrée', 'Compte', 'Confidentialité'].map((t) => (
           <a key={t} href={`#reglages`} onClick={(e) => (e.preventDefault(), document.getElementById(sectionId(t))?.scrollIntoView({ behavior: 'smooth', block: 'start' }))}>
             {t}
           </a>
@@ -1111,6 +1114,10 @@ function SettingsPage(props: {
 
       <Section title="Sécurité" hint="Nido s’ouvre avec la clé de chaque appareil (Face ID, Windows Hello) et se verrouille tout seul.">
         <ReglagesPorte />
+      </Section>
+
+      <Section title="Écran d’entrée" hint="La tablette de l’entrée : ses photos, leur affichage et les rappels du jour.">
+        <ReglagesEcranEntree userId={props.userId} />
       </Section>
 
       {pontAndroid() && (

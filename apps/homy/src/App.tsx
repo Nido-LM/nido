@@ -4,6 +4,7 @@ import { supabase } from './lib/supabase'
 import { kit } from './lib/nido'
 import { mois as moisDe, type Portee } from './lib/budget'
 import { charger, chargerFoyer, type Etat, type Foyer } from './lib/donnees'
+import { useAJour, usePrevenir } from './lib/direct'
 import { poserThemes } from './themes'
 import type { Ctx, Ecran } from './contexte'
 import { Cadre } from './cadre'
@@ -16,6 +17,8 @@ import { Revision } from './ecrans/Revision'
 import { Bienvenue } from './ecrans/Bienvenue'
 import { Categorie } from './ecrans/Categorie'
 import { Saisie } from './ecrans/Saisie'
+import { Apparences } from './ecrans/Apparences'
+import { Ajuster } from './ecrans/Ajuster'
 import { EditerCategorie, Reglages } from './ecrans/Reglages'
 import { MonGroupe } from './ecrans/Groupe'
 
@@ -55,7 +58,7 @@ export function App() {
       if (empreinte !== affiche.current) {
         affiche.current = empreinte
         setFoyer(f)
-        poserThemes(e?.themes ?? [])
+        poserThemes(e?.themes, e?.apparences)
         setEtat(e)
       }
       setErreur('')
@@ -65,21 +68,9 @@ export function App() {
   }, [session, mois])
 
   useEffect(() => { recharger() }, [recharger])
-  // Vérification régulière : ce que l'autre a saisi apparaît au retour sur l'appli, au retour du réseau,
-  // et toutes les 20 s tant que l'appli est visible.
-  useEffect(() => {
-    const f = () => document.visibilityState === 'visible' && recharger()
-    document.addEventListener('visibilitychange', f)
-    window.addEventListener('focus', f)
-    window.addEventListener('online', f)
-    const minuteur = setInterval(f, 20_000)
-    return () => {
-      document.removeEventListener('visibilitychange', f)
-      window.removeEventListener('focus', f)
-      window.removeEventListener('online', f)
-      clearInterval(minuteur)
-    }
-  }, [recharger])
+  // Ce qui est enregistré sur un autre appareil apparaît ici (lib/direct.ts).
+  usePrevenir(foyer?.id)
+  useAJour(recharger)
 
   const acces = useComptes(etat, recharger, session?.user.id)
 
@@ -100,7 +91,7 @@ export function App() {
 
   // D'abord Face ID : sinon le budget s'afficherait un instant sans les dépenses de la banque.
   if (acces.statut === null) return <p className="page muted">Chargement…</p>
-  if (acces.verrouille) return <Verrou relire={acces.relire} passer={acces.passer} />
+  if (acces.verrouille) return <Verrou relire={acces.relire} passer={acces.passer} avecCode={acces.avecCode} />
 
   const ctx: Ctx = { etat: acces.etat ?? etat, moi, portee, setPortee, mois, setMois, aller, recharger }
   return (
@@ -108,11 +99,13 @@ export function App() {
       {erreur && <p className="page erreur" style={{ paddingBottom: 0 }}>{erreur}</p>}
       {ecran.nom === 'maison' && <Maison {...ctx} ferme={acces.communFerme} />}
       {ecran.nom === 'budget' && <AccueilBanque {...ctx} vue={ecran.vue} an={ecran.an} acces={acces} />}
-      {ecran.nom === 'classer' && <Classer {...ctx} />}
+      {ecran.nom === 'classer' && <Classer {...ctx} an={ecran.an} />}
       {ecran.nom === 'categorie' && <Categorie {...ctx} id={ecran.id} />}
       {ecran.nom === 'saisie' && <Saisie {...ctx} categorie={ecran.categorie} depense={ecran.depense} />}
       {ecran.nom === 'reels' && <Reels {...ctx} id={ecran.id} an={ecran.an} />}
       {ecran.nom === 'revision' && <Revision {...ctx} an={ecran.an} />}
+      {ecran.nom === 'ajuster' && <Ajuster {...ctx} an={ecran.an} />}
+      {ecran.nom === 'apparences' && <Apparences {...ctx} />}
       {ecran.nom === 'reglages' && <Reglages {...ctx} />}
       {ecran.nom === 'groupe' && <MonGroupe {...ctx} />}
       {ecran.nom === 'editer' && <EditerCategorie {...ctx} id={ecran.id} pour={ecran.portee} />}

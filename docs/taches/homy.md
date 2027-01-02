@@ -4,9 +4,16 @@
 
 ## En cours
 
+- **Retours de Léa du 2 janvier** : onglet Commun avec entrées, sorties et récurrences, entrées séparées (salaires, virements…), recherche de dépenses,
+  notes, apparence des catégories, un seul onglet perso, livret Bourso+ pour les vacances et le fonds d’urgence, budget d’une année d’après les vraies
+  dépenses, page qui ne bouge plus. Migration `20270102170000_homy_notes_apparences` à appliquer avant la mise en ligne.
+- **Même contenu sur tous les appareils** (demande de Léa, 02/01) : ce qui est enregistré sur l’un apparaît sur l’autre, le code du partage ne se redonne plus sur un deuxième
+  appareil qui a la même clé d’accès, et les entrées sont en nuances de vert. Migration `20270102180000_homy_reliures` à appliquer avant la mise en ligne.
+- **Montants des budgets** (bug vu par Léa, 02/01) : « 40 € » et « 0,00 » sont acceptés, et un montant illisible se voit sur sa ligne.
+- **Clair, sombre ou auto** dans les réglages de Homy (demande de Léa, 02/01) : pour Homy seulement, retenu sur l’appareil.
 - **Face ID à l’ouverture, puis tout reste affiché** (demande de Léa, 02/01) : à essayer sur un vrai iPhone et un vrai Mac.
 - **Comptes perso privés** (demande de Léa, 02/01) : le compte commun visible par les deux, chaque compte perso par sa seule personne.
-  Migrations `20270102160000_banque_partages_prives` et `20270102161000_homy_suivi_prive`, à valider par Max et à appliquer avant la mise en ligne.
+  En ligne (PR 131). À essayer avec le compte perso de Léa.
 - **À lire en premier : le branchement avec Nido Banque** ([état et suite](/docs/banque/homy.md#où-on-en-est-et-la-suite-2-janvier-2027), passé
   par Max à Léa le 02/01) : compte commun dans l’onglet Commun, solde, rangements à enregistrer, rafraîchissement automatique.
 - **Essayer le compte commun avec de vraies données** (PR 130) : code puis Face ID, dépenses « à classer », rangement automatique des dépenses

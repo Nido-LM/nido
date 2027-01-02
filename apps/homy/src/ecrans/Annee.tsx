@@ -2,12 +2,13 @@ import { useEffect, useId, useMemo, useState, type ReactNode } from 'react'
 import { CaretRightIcon } from '@phosphor-icons/react'
 import { annee, anneeAPreparer, anneesConnues, arrondi, dansPortee, euros, mois as moisDe, moisDe as moisLe, partsAnnee, prevuAnnuel, vueAnnee, type Categorie, type Depense, type ParTheme, type Portee, type Reel } from '../lib/budget'
 import { chargerAnnee, type Etat } from '../lib/donnees'
-import { caseTheme, couleurTheme, iconePart, parOrdre, theme } from '../themes'
+import { caseTheme, couleurTeinte, couleurTheme, iconePart, parOrdre, teinte, theme } from '../themes'
 import { NOMS_MOIS, nomMembre, quiPaye, teinteMembre, unite, type Ecran } from '../contexte'
 import { Icone } from '../icones'
 import { Montant } from '../Montant'
-import { Recherche } from './ChoixCategorie'
+import { OU_DEPENSE, Recherche } from './ChoixCategorie'
 import { trouve } from '../lib/recherche'
+import { surLivret } from '../lib/commun'
 import { Simulateur } from './Simulateur'
 
 export type Annuel = { depenses: Depense[]; reels: Reel[] }
@@ -61,12 +62,13 @@ export function Camembert({ parts, total, centre, choisi = null, survoler = () =
       {parts.map((p) => {
         const part = (p.valeur / total) * 100
         const angle = ((debut + part / 2) / 50) * Math.PI
-        const couleur = couleurTheme(p.teinte ?? p.theme)
+        const ton = p.teinte ?? teinte(p.theme)
+        const couleur = couleurTeinte(ton)
         const el = (
           <g key={p.theme} className={`part${p.theme === choisi ? ' choisie' : ''}`} stroke={couleur} onMouseEnter={() => survoler(p.theme)} onClick={() => { survoler(p.theme); ouvrir(p.theme) }}>{part > 99.9
             ? <circle cx="21" cy="21" r="15.9" fill="none" strokeWidth="7" />
             : <path {...tracePart(debut, debut + part)} fill={couleur} strokeLinejoin="round" />}
-            {p.icone && part > 5 && <g stroke="none" style={{ color: iconePart(p.teinte ?? p.theme), pointerEvents: 'none' }}
+            {p.icone && part > 5 && <g stroke="none" style={{ color: iconePart(ton), pointerEvents: 'none' }}
               transform={`translate(${21 + 15.915 * Math.sin(angle) - 1.6} ${21 - 15.915 * Math.cos(angle) - 1.6})`}><Icone nom={p.icone} size={3.2} /></g>}
           </g>
         )
@@ -79,7 +81,7 @@ export function Camembert({ parts, total, centre, choisi = null, survoler = () =
   )
 }
 
-type Detail = { c: Categorie; valeur: number; sous?: string; depenses?: Depense[] }
+type Detail = { c: Categorie; valeur: number; sous?: string; depenses?: Depense[]; trouvee?: boolean } // trouvee : par une de ses dépenses, qu'on montre tout de suite
 
 // Une ligne qui se déplie sur ses dépenses ; repliée, elle en donne déjà les noms.
 function Depliable({ pastille, nom, sous, valeur, note, detail, id, ouvert, basculer, ...survol }: {
@@ -109,7 +111,7 @@ function Depliable({ pastille, nom, sous, valeur, note, detail, id, ouvert, basc
             </>
             if (!d.depenses) return <div key={d.c.id}>{ligne}</div>
             return (
-              <details key={d.c.id}>
+              <details key={`${d.c.id}${d.trouvee ? '-trouvee' : ''}`} open={d.trouvee}>
                 <summary>{ligne}<CaretRightIcon weight="bold" size={14} className="chevron" aria-hidden /></summary>
                 {d.depenses.length === 0 ? <p className="sous">Rien de saisi pour l'instant. Chaque dépense ajoutée dans « {d.c.nom} » s'affichera ici.</p> : (
                   <ul>
@@ -137,7 +139,11 @@ export function Repartition({ titre, parts, total, centre }: { titre: string; to
   const cherche = q.trim()
   const vus = parts.flatMap((t) => {
     if (trouve(q, theme(t.theme).nom)) return [t]
-    const detail = t.detail.filter((d) => trouve(q, d.c.nom))
+    const detail = t.detail.flatMap((d) => {
+      if (trouve(q, d.c.nom)) return [d]
+      const depenses = d.depenses?.filter((x) => trouve(q, x.note ?? '', x.montant.toFixed(2).replace('.', ',')))
+      return depenses?.length ? [{ ...d, depenses, trouvee: true }] : []
+    })
     return detail.length ? [{ ...t, detail }] : []
   })
   const prefixe = useId()
@@ -150,8 +156,8 @@ export function Repartition({ titre, parts, total, centre }: { titre: string; to
         <Camembert parts={parts} total={total} centre={centre} choisi={choisi} survoler={setChoisi} ouvrir={setOuvert} />
       </div>
       <div className="pile">
-      <Recherche q={q} chercher={setQ} />
-      {!vus.length && <p className="muted">Aucune catégorie « {cherche} ».</p>}
+      <Recherche q={q} chercher={setQ} quoi={OU_DEPENSE} />
+      {!vus.length && <p className="muted">Aucune catégorie ni dépense « {cherche} ».</p>}
       <div className="groupe">
         {vus.map((t) => (
           <Depliable key={t.theme} id={prefixe + t.theme} ouvert={!!cherche || ouvert === t.theme} basculer={() => setOuvert(ouvert === t.theme ? null : t.theme)} className={choisi === t.theme ? 'survol' : ''} onMouseEnter={() => setChoisi(t.theme)} onMouseLeave={() => setChoisi(null)}
@@ -192,7 +198,7 @@ export function Annees({ etat, portee, an, aller }: { etat: Etat; portee: Portee
 }
 
 // Le budget d'une année : répartition par thème, comparaison avec l'année d'avant, qui paye quoi, réel mois par mois.
-export function SectionAnnee({ etat, portee, an, donnees }: { etat: Etat; portee: Portee; an: number; donnees?: Annuel }) {
+export function SectionAnnee({ etat, portee, an, donnees, aller }: { etat: Etat; portee: Portee; an: number; donnees?: Annuel; aller(e: Ecran): void }) {
   const auj = new Date()
   const { donnees: annuel, erreur } = useAnnuel(etat, an, donnees)
   const [membre, setMembre] = useState<string | null>(null)
@@ -206,6 +212,8 @@ export function SectionAnnee({ etat, portee, an, donnees }: { etat: Etat; portee
   const max = Math.max(a.lisse, ...a.mensuel.map((x) => x.reel), 1)
   const membres = portee === 'commun' && etat.membres.length > 1 ? partsAnnee(themes, etat.membres.map((m) => m.user_id)) : []
   const cagnottes = vueAnnee(etat.brutes, etat.budgets, an).filter((c) => !c.archivee && c.genre === 'cagnotte' && dansPortee(c, portee))
+  const livret = portee === 'commun' ? etat.banque?.livret : undefined
+  const mis = (livret?.mouvements ?? []).filter((o) => Math.floor(moisLe(o.date) / 12) === an).reduce((s, o) => s + o.montant, 0) / 100
   const depenses = (n: number) => (aVenir ? '' : `${euros(n)} dépensés`)
 
   return (
@@ -228,6 +236,13 @@ export function SectionAnnee({ etat, portee, an, donnees }: { etat: Etat; portee
                   sous: [`${euros(l.c.montant)} ${unite(l.c)}`, l.c.archivee_le && Math.floor(moisLe(l.c.archivee_le) / 12) === an && moisLe(l.c.archivee_le) % 12 < 11 && `supprimée, comptée jusqu'en ${NOMS_MOIS[moisLe(l.c.archivee_le) % 12].toLowerCase()}`, depenses(l.reel), l.c.parts && quiPaye(etat, l.c.parts)].filter(Boolean).join(', ') })) }
             })} />
         </>
+      )}
+
+      {portee === 'commun' && etat.banque && !aVenir && a.themes.some((t) => t.reel > 0) && (
+        <div className="fiche">
+          <span>Le budget {an} peut reprendre ce qui a vraiment été dépensé sur le compte commun. Tu vérifies avant d'enregistrer.</span>
+          <button className="bouton" onClick={() => aller({ nom: 'ajuster', an })}>Mettre à jour le budget {an}</button>
+        </div>
       )}
 
       {membres.length > 0 && a.prevu > 0 && (
@@ -265,7 +280,14 @@ export function SectionAnnee({ etat, portee, an, donnees }: { etat: Etat; portee
         <div className="pile">
           <h2 className="h2">Versé dans les cagnottes en {an}</h2>
           <div className="groupe">
-            {cagnottes.map((c) => (
+            {livret && cagnottes.some(surLivret) && (
+              <div className="item">
+                <span className="av" style={caseTheme('epargne')}><Icone nom="pig-money" size={20} /></span>
+                <span className="nom">{livret.nom}<br /><span className="sous">{cagnottes.filter(surLivret).map((c) => c.nom).join(' et ')}</span></span>
+                <span className="droite">{mis < 0 ? '−' : ''}{euros(Math.abs(mis))}</span>
+              </div>
+            )}
+            {cagnottes.filter((c) => !(livret && surLivret(c))).map((c) => (
               <div key={c.id} className="item">
                 <span className="av" style={caseTheme(c.theme)}><Icone nom={c.icone} size={20} /></span>
                 <span className="nom">{c.nom}{c.montant > 0 && <><br /><span className="sous">Objectif {euros(c.montant)}</span></>}</span>

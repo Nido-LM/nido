@@ -91,7 +91,10 @@ redemandent toujours Face ID.
 - Page `/entree/`, pour une tablette fixée au mur, en paysage ou en portrait, au design de Homy : **cadre photo** en veille (jusqu’à
   4 photos, gardées sur la tablette), puis au toucher l’heure en grand, la **météo** de deux villes et des trois jours suivants
   (Open-Meteo), et un petit mot.
-- Écran noir la nuit, plein écran. Chauffage, portail, courrier, lave-linge, train et sonnette s’y ajouteront une fois reliés.
+- **Reliée par un code** (Réglages › Écran d’entrée), la tablette n’a pas besoin de compte : on lui envoie des **photos depuis le
+  téléphone** (40 au plus, privées, partagées avec son groupe), on choisit l’affichage (fixe, aléatoire à chaque veille, une par
+  jour, diaporama) et elle montre les **rappels du jour** d’un agenda Google. Un bloc vide ne s’affiche pas.
+- Écran noir la nuit, plein écran, bouton pour revenir au Nido normal. Chauffage, portail, courrier, lave-linge, train et sonnette s’y ajouteront une fois reliés.
 
 ### Documents
 - Un coffre **privé** commun à toutes les applis : PDF, images, textes, tableurs, traces GPX… 20 Mo par fichier, 150 Mo par personne.
@@ -357,7 +360,7 @@ Pas encore en ligne. Installation, sécurité et deuxième copie : [docs/drive.m
 ## Homy, la maison
 
 L’appli de **Léa** : le budget commun et les frais perso, les charges fixes, les cagnottes et la vue de l’année, partagés
-avec un groupe, avec qui paye quoi et un formulaire de fin d’année pour préparer les budgets suivants. Avec Nido Banque, elle range seule les dépenses dans les catégories et retient les corrections. Sa documentation et ses idées sont dans [le README de Homy](apps/homy/README.md).
+avec un groupe, avec qui paye quoi et un formulaire de fin d’année pour préparer les budgets suivants. Avec Nido Banque, elle range seule les dépenses et les entrées dans les catégories, retient les corrections, et permet d’ajouter des notes et de tout rechercher. Sa documentation et ses idées sont dans [le README de Homy](apps/homy/README.md).
 **On ne modifie pas Homy sans l’accord de Léa.**
 
 ## L’appli Nido pour ordinateur
@@ -417,7 +420,7 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 
 | Liste | 🔨 En cours | 🚀 Mise en prod | 📋 À faire | ✅ Terminé |
 | --- | :-: | :-: | :-: | :-: |
-| [Portail et Nido Core](docs/taches/portail.md) | · | 3 | 11 | 31 |
+| [Portail et Nido Core](docs/taches/portail.md) | · | 4 | 11 | 31 |
 | [dIAy (menuiserie)](docs/taches/diay.md) | · | 1 | 13 | 21 |
 | [Auto dIAg (auto et moto)](docs/taches/auto-diag.md) | · | · | 2 | 11 |
 | [Parley (anglais)](docs/taches/parley.md) | · | · | 4 | 8 |
@@ -429,12 +432,12 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Nido Banque (version de test)](docs/taches/banque.md) | 1 | 5 | 6 | 6 |
 | [Nido Connect](docs/taches/connect.md) | · | · | 3 | 7 |
 | [Nido Drive (les fichiers sur la tour)](docs/taches/drive.md) | · | 1 | 6 | · |
-| [Homy](docs/taches/homy.md) | 6 | · | 3 | 5 |
+| [Homy](docs/taches/homy.md) | 10 | · | 3 | 5 |
 | [Nido IA (discuter avec des agents qui se relaient)](docs/taches/ia.md) | · | 3 | 5 | · |
 | [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 2 | 8 | 19 |
 | [Nido Remote](docs/taches/remote.md) | · | 2 | 5 | 9 |
 | [Nido Transports](docs/taches/transports.md) | · | · | 4 | 2 |
-| **Total** | **7** | **18** | **96** | **147** |
+| **Total** | **11** | **19** | **96** | **147** |
 
 ### 🔨 En cours
 
@@ -445,9 +448,16 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 
 **Homy**
 
+- **Retours de Léa du 2 janvier** : onglet Commun avec entrées, sorties et récurrences, entrées séparées (salaires, virements…), recherche de dépenses,
+  notes, apparence des catégories, un seul onglet perso, livret Bourso+ pour les vacances et le fonds d’urgence, budget d’une année d’après les vraies
+  dépenses, page qui ne bouge plus. Migration `20270102170000_homy_notes_apparences` à appliquer avant la mise en ligne.
+- **Même contenu sur tous les appareils** (demande de Léa, 02/01) : ce qui est enregistré sur l’un apparaît sur l’autre, le code du partage ne se redonne plus sur un deuxième
+  appareil qui a la même clé d’accès, et les entrées sont en nuances de vert. Migration `20270102180000_homy_reliures` à appliquer avant la mise en ligne.
+- **Montants des budgets** (bug vu par Léa, 02/01) : « 40 € » et « 0,00 » sont acceptés, et un montant illisible se voit sur sa ligne.
+- **Clair, sombre ou auto** dans les réglages de Homy (demande de Léa, 02/01) : pour Homy seulement, retenu sur l’appareil.
 - **Face ID à l’ouverture, puis tout reste affiché** (demande de Léa, 02/01) : à essayer sur un vrai iPhone et un vrai Mac.
 - **Comptes perso privés** (demande de Léa, 02/01) : le compte commun visible par les deux, chaque compte perso par sa seule personne.
-  Migrations `20270102160000_banque_partages_prives` et `20270102161000_homy_suivi_prive`, à valider par Max et à appliquer avant la mise en ligne.
+  En ligne (PR 131). À essayer avec le compte perso de Léa.
 - **À lire en premier : le branchement avec Nido Banque** ([état et suite](/docs/banque/homy.md#où-on-en-est-et-la-suite-2-janvier-2027), passé
   par Max à Léa le 02/01) : compte commun dans l’onglet Commun, solde, rangements à enregistrer, rafraîchissement automatique.
 - **Essayer le compte commun avec de vraies données** (PR 130) : code puis Face ID, dépenses « à classer », rangement automatique des dépenses
@@ -469,6 +479,10 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
   commande affichée par l'onglet, donner l'accès simple à Léa, essayer l'alerte. Mode d'emploi : `docs/serveur.md`.
 - **Écran d'entrée pour tablette** (demande de Max, 01/01) : page `/entree/` en ligne, au design de Homy et sans exemples depuis le
   02/01. Reste : l'essayer sur la Galaxy Tab A11.
+- **Écran d'entrée : photos partagées, agenda et sortie** (demandes de Max, 02/01) : tablette reliée par un code dans Réglages ›
+  Écran d'entrée, photos du téléphone, quatre modes d'affichage, rappels du jour de Google Agenda, blocs vides cachés, bouton
+  « Revenir au Nido normal ». Avant la fusion : migration `20270102190000_entree_ecrans` et Edge Function `entree`
+  (verify_jwt = false). Reste ensuite : l'essayer avec le vrai agenda et la vraie tablette.
 
 **dIAy (menuiserie)**
 
