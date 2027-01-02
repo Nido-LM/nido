@@ -427,7 +427,7 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Nido Loisirs (balades moto)](docs/taches/loisirs.md) | · | · | 6 | 7 |
 | [Nido Recettes](docs/taches/recettes.md) | · | · | 5 | 6 |
 | [Nido Courses](docs/taches/courses.md) | · | · | 5 | 4 |
-| [Appli mère (Windows, Mac, Linux, Android)](docs/taches/appli-mere.md) | · | 1 | 4 | 10 |
+| [Appli mère (Windows, Mac, Linux, Android)](docs/taches/appli-mere.md) | · | 1 | 4 | 11 |
 | [Futures applis](docs/taches/futures-applis.md) | · | · | 6 | 1 |
 | [Nido Banque (version de test)](docs/taches/banque.md) | 1 | 5 | 6 | 6 |
 | [Nido Connect](docs/taches/connect.md) | · | · | 3 | 7 |
@@ -437,7 +437,7 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 2 | 8 | 19 |
 | [Nido Remote](docs/taches/remote.md) | · | 2 | 5 | 9 |
 | [Nido Transports](docs/taches/transports.md) | · | · | 4 | 2 |
-| **Total** | **11** | **19** | **96** | **147** |
+| **Total** | **11** | **19** | **96** | **148** |
 
 ### 🔨 En cours
 
@@ -490,10 +490,8 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 
 **Appli mère (Windows, Mac, Linux, Android)**
 
-- **Android 0.5 pour la tablette d'entrée** (PR 124) : mode tablette d'entrée (plein écran, écran allumé,
-  ouverture sur l'écran d'entrée, relance au démarrage) et mises à jour depuis Réglages › Appli Android (bouton
-  « Mise à jour disponible », APK vérifié puis supprimé). Avant de publier : clé Android durable de Max (2 secrets), fusion,
-  puis Run workflow › Android. APK d'essai (clé jetable) donné le 01/01.
+- **Android 0.5.1** : même contenu que la 0.5.0, pour essayer le bouton « Mise à jour disponible » sur la tablette.
+  Publiée par Run workflow › Android sur cette branche (pas besoin de fusion pour l'essai).
 
 **Nido Banque (version de test)**
 

@@ -8,10 +8,8 @@ _(rien)_
 
 ## Mise en prod
 
-- **Android 0.5 pour la tablette d'entrée** (PR 124) : mode tablette d'entrée (plein écran, écran allumé,
-  ouverture sur l'écran d'entrée, relance au démarrage) et mises à jour depuis Réglages › Appli Android (bouton
-  « Mise à jour disponible », APK vérifié puis supprimé). Avant de publier : clé Android durable de Max (2 secrets), fusion,
-  puis Run workflow › Android. APK d'essai (clé jetable) donné le 01/01.
+- **Android 0.5.1** : même contenu que la 0.5.0, pour essayer le bouton « Mise à jour disponible » sur la tablette.
+  Publiée par Run workflow › Android sur cette branche (pas besoin de fusion pour l'essai).
 
 ## À faire
 
@@ -26,6 +24,7 @@ _(rien)_
 
 ## Terminé
 
+- Android 0.5.0 (PR 124, en ligne le 02/01) : mode tablette d'entrée et mises à jour depuis Réglages › Appli Android ; APK signé avec la clé durable de Max, publié dans la release `nido-android` le 02/01.
 - Version 0.4 (PR 39) : mises à jour automatiques signées, écran d'ouverture aux couleurs Nido, guide d'installation joint à chaque release ; release `nido-v0.4.0` créée le 23/12 (installeurs en attente, voir À faire).
 - Slogan d'accueil « Nido, tout ton monde bien au chaud » : en ligne le 21/12 (mise en prod groupée, PR 35).
 - Appli mère 0.3 cloisonnée : chaque page n'a que ses droits (accueil, Auto dIAg, reste du site), fichiers limités à « Enregistrer sous », CSP (Nido Core S1, PR 5).
