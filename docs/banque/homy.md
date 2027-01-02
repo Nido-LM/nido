@@ -27,6 +27,11 @@ Les comptes du coffre commun (`proprietaire: null`) remplissent les cases de l�
   et du même thème, un commerçant connu, puis le thème. Dans le doute, la dépense reste « à classer » et n’est pas comptée.
 - **Doubles comptes** : même montant qu’une dépense saisie, de 2 jours avant à 6 jours après : la saisie compte, une fois.
 - **Charges fixes** : le prélèvement devient le vrai montant du mois, sauf s’il est déjà saisi.
+- **Entrées** : ce qui arrive sur les comptes communs. Un virement de Léa ou de Max y compte, même « interne » ; pas un virement entre deux comptes communs.
+  Leur rangement, dans `homy_classements.sous`, commence par `commun:` : il est à tout le foyer.
+- **Livret** : le compte commun dont le nom contient « Bourso », « livret » ou « épargne » donne le vrai solde des cagnottes vacances et fonds d’urgence.
+- **Notes** : table `homy_notes` (migration `20270102170000`). Le texte écrit par la personne y est **en clair**, avec le numéro de l’opération seulement. Une note
+  d’un onglet perso n’est lisible que par sa personne.
 - **Partage fermé** : Homy dit que seules les saisies et les estimations comptent.
 - **Trois tables**, dans la migration `20270102150000`, appliquée le 2 janvier 2027 : `homy_classements` (numéro de l’opération et catégorie, aussi pour
   les onglets perso), `homy_themes` et `homy_rubriques` (catégories créées, dans Commun et dans les onglets perso).

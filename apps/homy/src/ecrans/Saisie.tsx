@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { PlusIcon, XIcon } from '@phosphor-icons/react'
 import { dansPortee, lireMontant, type Depense, type Portee } from '../lib/budget'
 import { ajouterCategories, enregistrerDepense, supprimerDepense } from '../lib/donnees'
-import { type Ctx } from '../contexte'
+import { onglets, type Ctx } from '../contexte'
 import { theme, tousThemes } from '../themes'
 import { Recherche } from './ChoixCategorie'
 import { trouve } from '../lib/recherche'
@@ -83,12 +83,7 @@ export function Saisie({ etat, moi, portee: porteeAccueil, aller, recharger, cat
       </label>
 
       <div className="pills centre" role="group" aria-label="Budget">
-        <button className="pill" aria-pressed={portee === 'commun'} onClick={() => { setPortee('commun'); setCat('') }}>Commun</button>
-        {etat.membres.map((m) => (
-          <button key={m.user_id} className="pill" aria-pressed={portee === m.user_id} onClick={() => { setPortee(m.user_id); setCat('') }}>
-            Perso {m.nom}
-          </button>
-        ))}
+        {onglets(moi).map((o) => <button key={o.portee} className="pill" aria-pressed={portee === o.portee} onClick={() => { setPortee(o.portee); setCat('') }}>{o.nom}</button>)}
       </div>
 
       <div className="champ">Catégorie

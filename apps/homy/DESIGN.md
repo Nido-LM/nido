@@ -51,11 +51,15 @@ Seule exception : 16 dans les champs à remplir, sinon l'iPhone zoome quand on l
   sombre), la partie vide hachurée. `.depasse` la passe en rouge.
 - **En-tête d'un écran** (`.entete`) : retour à gauche, nom au centre. La roue des réglages est en haut à droite quand l'écran en a.
 - **Compte commun** (`.versement`) : un bloc par personne, à sa couleur et large comme sa part, puis une barre empilée qui montre où va l'argent.
-- **Suivi des comptes** (`.suivi-compte`), sur le modèle de Bankin : un seul mois à la fois, entrées, sorties ou récurrences, le camembert avec ses icônes,
+- **Suivi des comptes** (`.suivi-compte`), sur le modèle de Bankin : un seul mois à la fois, entrées (une catégorie par type : salaires, virements reçus…), sorties ou récurrences, le camembert avec ses icônes,
   puis catégorie, sous-catégorie et dépenses. Une catégorie vide reste visible, en gris. La liste est dans `src/lib/rubriques.ts`.
 - **Onglet Commun** (`Commun.tsx`) : la même présentation que le suivi des comptes (camembert à icônes, thème, catégorie, dépenses), avec le budget en plus :
   « il reste » sur la carte vedette, « sur … » sous chaque montant, en rouge s'il est dépassé, et la barre une fois la catégorie ouverte.
-- **Recherche** (`.recherche`, `ChoixCategorie.tsx`) : le même champ arrondi avec une loupe partout où une catégorie se voit ou se choisit. Sans résultat, il propose de créer.
+- **Recherche** (`.recherche`, `ChoixCategorie.tsx`) : le même champ arrondi avec une loupe partout où une catégorie se voit ou se choisit. Dans le budget, il trouve aussi
+  les dépenses et les entrées (nom, note, montant), tous mois confondus. Quand on range une dépense, il propose de créer.
+- **Ouvrir un détail** (`ecrans/place.ts`) : la page ne remonte jamais toute seule, et le retour remet au même endroit.
+- **Apparence** (`Apparences.tsx`) : chacun peut changer la couleur, l'icône et le nom d'une catégorie, parmi les couleurs de la palette. Dans le code, `teinte` est une couleur
+  et `theme` une catégorie du budget : `caseTeinte` et `couleurTeinte` pour l'une, `caseTheme` et `couleurTheme` pour l'autre.
 - **Personnes** (`.av.personne`) : l'initiale dans un rond de couleur, lilas pour la personne qui a créé le foyer (Léa), verte pour la deuxième (Max).
 
 ## Icônes

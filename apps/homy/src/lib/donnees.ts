@@ -1,9 +1,9 @@
 // Lecture et écriture dans Supabase (tables homy_*, protégées par RLS ; voir la migration homy_budget).
 import { supabase } from './supabase'
 import type { Annuel, Choix, Rangee } from './commun'
-import type { Comptes } from './suivi'
+import type { Banque, Comptes, Operation } from './suivi'
 import type { ThemePerso } from '../themes'
-import type { RubriquePerso } from './rubriques'
+import type { Apparence, RubriquePerso } from './rubriques'
 import { debutMois, pourMois, type Budget, type Categorie, type Depense, type Reel } from './budget'
 
 export type Foyer = { id: string; user_id: string; nom: string }
@@ -22,6 +22,8 @@ export type Etat = {
   rubriques: RubriquePerso[] // catégories du suivi des comptes créées par le foyer
   partageGroupe: string | null
   themes: ThemePerso[] // catégories créées par le foyer, en plus de celles de themes.ts
+  notes: Record<string, string> // par numéro d'opération : celles du commun et les siennes
+  apparences: Apparence[] // couleurs, icônes et noms choisis dans les réglages : ceux du commun et les siens
   banque?: CompteCommun // seulement quand l'accès aux comptes est ouvert ; les dépenses ci-dessus le comptent déjà
 }
 
@@ -31,6 +33,9 @@ export type CompteCommun = {
   maj: string | null
   rangees: Rangee[]
   aClasser: Rangee[]
+  entrees: Banque // ce qui entre sur les comptes communs
+  livret?: { nom: string; solde?: { montant: number; date: string }; mouvements: Operation[] } // vacances et fonds d'urgence
+  noter(o: Operation, texte: string): Promise<void>
   provisoire: boolean // la table des choix n'existe pas encore : ils s'effacent en quittant Homy
   fusion(a: Annuel): Annuel
   classer(o: Rangee, categorie: string | null, tout: boolean): Promise<void>
@@ -52,7 +57,7 @@ export async function chargerFoyer(): Promise<Foyer | null> {
 }
 
 export async function charger(foyer: Foyer, m: number, moi: Membre): Promise<Etat> {
-  const [cats, deps, partages, reels, annuels, rubriques, themes] = await Promise.all([
+  const [cats, deps, partages, reels, annuels, rubriques, themes, notes, apparences] = await Promise.all([
     supabase.from('homy_categories').select('*').eq('foyer_id', foyer.id).order('ordre'),
     supabase.from('homy_depenses').select('id,foyer_id,categorie_id,montant,le,paye_par,note').eq('foyer_id', foyer.id)
       .gte('le', debutMois(m - 1)).lt('le', debutMois(m + 1)).order('le', { ascending: false }).order('cree_le', { ascending: false }),
@@ -63,6 +68,8 @@ export async function charger(foyer: Foyer, m: number, moi: Membre): Promise<Eta
     supabase.from('homy_budgets').select('categorie_id,annee,montant,periodicite,parts').eq('foyer_id', foyer.id),
     supabase.from('homy_rubriques').select('id,parent,nom,icone,teinte,entree').eq('foyer_id', foyer.id).order('cree_le'),
     supabase.from('homy_themes').select('id,nom,icone,teinte').eq('foyer_id', foyer.id).order('cree_le'),
+    chargerNotes(foyer.id),
+    supabase.from('homy_apparences').select('qui,cible,nom,icone,teinte').eq('foyer_id', foyer.id).order('cible'),
   ])
   const brutes = nombres(ok(cats)) as Categorie[]
   const budgets = nombres(ok(annuels)) as Budget[]
@@ -82,7 +89,7 @@ export async function charger(foyer: Foyer, m: number, moi: Membre): Promise<Eta
   }
   // La propriétaire du foyer reste dans la liste même si elle a quitté le groupe.
   if (!membres.some((x) => x.user_id === foyer.user_id)) membres.unshift({ user_id: foyer.user_id, nom: 'Propriétaire' })
-  return { foyer, categories, brutes, budgets, depenses: nombres(ok(deps)) as Depense[], cagnottes, reels: nombres(ok(reels)) as Reel[], membres, partageGroupe, rubriques: absente(rubriques.error) ? [] : ok(rubriques) as RubriquePerso[], themes: absente(themes.error) ? [] : ok(themes) as ThemePerso[] }
+  return { foyer, categories, brutes, budgets, depenses: nombres(ok(deps)) as Depense[], cagnottes, reels: nombres(ok(reels)) as Reel[], membres, partageGroupe, rubriques: absente(rubriques.error) ? [] : ok(rubriques) as RubriquePerso[], themes: absente(themes.error) ? [] : ok(themes) as ThemePerso[], notes, apparences: absente(apparences.error) ? [] : ok(apparences) as Apparence[] }
 }
 
 export type NouvelleCategorie = Omit<Categorie, 'id' | 'foyer_id' | 'archivee' | 'ordre'> & { id?: string }
@@ -218,6 +225,38 @@ export async function chargerChoix(foyer: string): Promise<Choix[] | null> {
 
 export async function enregistrerChoix(foyer: string, l: Choix[]) {
   ok(await supabase.from('homy_classements').upsert(l.map((c) => ({ foyer_id: foyer, ...c })), { onConflict: 'foyer_id,operation' }))
+}
+
+// Les notes écrites sur les opérations de la banque. Aucune tant que la table n'existe pas (migration homy_notes_apparences).
+async function chargerNotes(foyer: string): Promise<Record<string, string>> {
+  const notes: Record<string, string> = {}
+  for (let i = 0; ; i += 1000) {
+    const { data, error } = await supabase.from('homy_notes').select('operation,texte').eq('foyer_id', foyer).order('operation').order('qui').range(i, i + 999)
+    if (absente(error)) return {}
+    for (const n of ok({ data, error }) as { operation: string; texte: string }[]) notes[n.operation] = n.texte
+    if (data!.length < 1000) return notes
+  }
+}
+
+const pasPret = (error: { code: string } | null) => { if (absente(error)) throw new Error('ce n’est pas encore prêt dans la base.') }
+
+/** `qui` : « commun », ou la personne dont c'est le compte. Un texte vide efface la note. */
+export async function enregistrerNote(foyer: string, qui: string, operation: string, texte: string) {
+  const { error } = texte.trim()
+    ? await supabase.from('homy_notes').upsert({ foyer_id: foyer, qui, operation, texte: texte.trim() }, { onConflict: 'foyer_id,qui,operation' })
+    : await supabase.from('homy_notes').delete().eq('foyer_id', foyer).eq('qui', qui).eq('operation', operation)
+  pasPret(error)
+  ok({ data: null, error })
+}
+
+export async function enregistrerApparence(foyer: string, a: Apparence) {
+  const { error } = await supabase.from('homy_apparences').upsert({ foyer_id: foyer, ...a }, { onConflict: 'foyer_id,qui,cible' })
+  pasPret(error)
+  ok({ data: null, error })
+}
+/** Revenir à l'apparence de départ. */
+export async function effacerApparence(foyer: string, { qui, cible }: Pick<Apparence, 'qui' | 'cible'>) {
+  ok(await supabase.from('homy_apparences').delete().eq('foyer_id', foyer).eq('qui', qui).eq('cible', cible))
 }
 
 // Budgets à partir d'une année (toutes les catégories d'un coup, ou une seule modifiée dans les réglages).

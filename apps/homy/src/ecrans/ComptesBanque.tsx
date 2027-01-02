@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useMemo, useState, type ComponentProps } from 'react'
 import { supabase } from '../lib/supabase'
 import { activerFaceId, appareilRelie, etatPartage, fermerAcces, lirePartage, ouvrirAvecCode, ouvrirAvecFaceId, reglerFermeture, surFermeture, type Partage } from '../lib/banque'
-import { choixPour, dejaSaisies, figer, fusionner, ranger, type Annuel, type Choix } from '../lib/commun'
+import { choixPour, dejaSaisies, figer, fusionner, livretParmi, ranger, type Annuel, type Choix } from '../lib/commun'
 import { semblables } from '../lib/apprendre'
-import { rangerSuivi } from '../lib/suivi'
-import { ajouterCategories, ajouterRubriquePerso, ajouterTheme, chargerChoix, enregistrerChoix, type Etat } from '../lib/donnees'
+import { entreesCommunes, rangerSuivi, type Banque } from '../lib/suivi'
+import { ajouterCategories, ajouterRubriquePerso, ajouterTheme, chargerChoix, enregistrerChoix, enregistrerNote, type Etat } from '../lib/donnees'
 import { rubriquesAvec } from '../lib/rubriques'
-import type { Banque } from './Suivi'
 import { Accueil } from './Accueil'
 
 // Le raccord entre Nido Banque et Homy. Mode d'emploi : docs/banque/homy.md.
@@ -20,6 +19,7 @@ surFermeture(() => { memoire.partage = null })
 // Choix de Léa : Face ID à l'ouverture (Verrou.tsx), puis tout reste affiché. Homy ne se reverrouille qu'après 15 minutes en arrière-plan.
 reglerFermeture({ inactif: Infinity, cache: 15 * 60_000 })
 
+const COMMUN = 'commun:'
 const RELIRE = 3 * 60_000
 const remplacer = (l: Choix[], n: Choix[]) => [...l.filter((c) => !n.some((x) => x.operation === c.operation)), ...n]
 
@@ -85,7 +85,16 @@ export function useComptes(budget: Etat | null, recharger: () => Promise<void>, 
     const rangees = ranger(partage, budget.brutes, faits)
     const fusion = (a: Annuel) => fusionner(a, rangees, budget.brutes)
     const vues = dejaSaisies(rangees, budget.depenses, new Set(budget.brutes.filter((c) => c.portee === 'commun').map((c) => c.id)))
+    const annoter = async (o: { id: string }, texte: string) => { await enregistrerNote(budget.foyer.id, 'commun', o.id, texte); await recharger() }
+    // Le rangement d'une entrée commune commence par « commun: » : il est à tout le foyer, pas à la personne qui l'a fait.
+    const entrees = rangerSuivi({ comptes, operations: entreesCommunes(partage) }, null,
+      faits.filter((c) => c.sous?.startsWith(COMMUN)).map((c) => ({ ...c, sous: c.sous!.slice(COMMUN.length) })))
+    const livret = livretParmi(comptes)
     return { ...budget, ...fusion(budget), banque: {
+      noter: annoter,
+      entrees: { comptes: entrees, rubriques: rubriquesAvec([], budget.apparences), notes: budget.notes, noter: annoter,
+        classer: (o, sous, tout) => noter(choixPour(o, null, tout, entrees.operations, faits, COMMUN + sous)) },
+      livret: livret && { nom: livret.nom, solde: livret.solde, mouvements: partage.operations.filter((o) => o.compte === livret.id) },
       comptes, maj: partage.maj, rangees, fusion, provisoire: !choix && essais.length > 0,
       aClasser: rangees.filter((o) => o.etat === 'a_classer' && !vues.has(o.id)),
       classer: (o, categorie, tout) => noter(choixPour(o, categorie, tout, rangees, faits)),
@@ -130,13 +139,14 @@ export function AccueilBanque({ acces, ...props }: ComponentProps<typeof Accueil
   const avecCode = () => faire(async () => { await ouvrirAvecCode(supabase, code); setCode('') })
 
   const visible = analyse && partage?.comptes.some((c) => c.proprietaire === (commun ? null : portee)) ? partage : null
-  const { rubriques: persos, foyer } = props.etat
+  const { rubriques: persos, apparences, notes, foyer } = props.etat
   const { choix, noter } = acces
   const banque = useMemo((): Banque | undefined => {
     if (!visible || commun) return undefined
     const comptes = rangerSuivi(visible, portee, choix)
     return {
-      comptes, rubriques: rubriquesAvec(persos),
+      comptes, rubriques: rubriquesAvec(persos, apparences, portee), notes,
+      async noter(o, texte) { await enregistrerNote(foyer.id, portee, o.id, texte); await props.recharger() },
       classer: (o, sous, tout) => noter(choixPour(o, null, tout, comptes.operations, choix, sous)),
       async creer({ nom, icone, teinte, groupe }, entree) {
         const id = crypto.randomUUID()
@@ -145,7 +155,7 @@ export function AccueilBanque({ acces, ...props }: ComponentProps<typeof Accueil
         return groupe ? id : `${id}-autres`
       },
     }
-  }, [visible, commun, portee, choix, noter, persos, foyer.id, props.recharger])
+  }, [visible, commun, portee, choix, noter, persos, apparences, notes, foyer.id, props.recharger])
 
   return <>
     {analyse && partages.includes(portee) && !visible && etat && etat !== 'ouvert' && (

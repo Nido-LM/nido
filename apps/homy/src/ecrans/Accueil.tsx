@@ -3,7 +3,7 @@ import { CaretLeftIcon, CaretRightIcon, CheckIcon } from '@phosphor-icons/react'
 import { Icone } from '../icones'
 import { budgetMensuel, dansPortee, depenseCategorie, depensesParTheme, euros, mois as moisCourant, moisDe, partsDuMois, prelevee, resume, type Depense, type Reel } from '../lib/budget'
 import { ajouterCategories, CATEGORIES_PERSO } from '../lib/donnees'
-import { nomMois, quiPaye, type Ctx } from '../contexte'
+import { nomMois, onglets, quiPaye, type Ctx } from '../contexte'
 import { Annees, RepartitionMois, SectionAnnee } from './Annee'
 import { Montant } from '../Montant'
 import { caseTheme } from '../themes'
@@ -11,11 +11,12 @@ import { SectionVersement } from './Versement'
 import { SectionCagnottes } from './Cagnottes'
 import { Recherche } from './ChoixCategorie'
 import { trouve } from '../lib/recherche'
-import { Suivi, type Banque } from './Suivi'
+import { Suivi } from './Suivi'
+import type { Banque } from '../lib/suivi'
 import { Commun } from './Commun'
 import { BoutonAjouter, BoutonReglages, useOrdi } from '../cadre'
 
-// La page du budget : onglets Commun / Léa / Max, puis l'année (camembert), le mois en détail et les cagnottes.
+// La page du budget : l'onglet Commun et le sien, puis l'année (camembert), le mois en détail et les cagnottes.
 // `banque` : les comptes de Léa et de Max, fournis par la démo en attendant le branchement de Nido Banque. Sans eux, leurs onglets gardent les frais perso.
 export function Accueil({ annuel, banque, vue = 'mois', an, ...ctx }: Ctx & { vue?: 'mois' | 'annee'; an?: number; annuel?: { depenses: Depense[]; reels: Reel[] }; banque?: Banque }) {
   const { etat, moi, portee, setPortee, mois, setMois, aller, recharger } = ctx
@@ -48,10 +49,7 @@ export function Accueil({ annuel, banque, vue = 'mois', an, ...ctx }: Ctx & { vu
     <main className="page">
       <div className="ligne onglets">
         <div className="pills segment" role="group" aria-label="Budget affiché">
-          <button className="pill" aria-pressed={portee === 'commun'} onClick={() => setPortee('commun')}>Commun</button>
-          {etat.membres.map((m) => (
-            <button key={m.user_id} className="pill" aria-pressed={portee === m.user_id} onClick={() => setPortee(m.user_id)}>{m.nom}</button>
-          ))}
+          {onglets(moi).map((o) => <button key={o.portee} className="pill" aria-pressed={portee === o.portee} onClick={() => setPortee(o.portee)}>{o.nom}</button>)}
         </div>
         <BoutonReglages aller={aller} />
       </div>
@@ -72,7 +70,6 @@ export function Accueil({ annuel, banque, vue = 'mois', an, ...ctx }: Ctx & { vu
           <button className="bouton" disabled={enCours} onClick={creerPerso}>Créer mes catégories perso</button>
         </div>
       )}
-      {!suivi && aucune && portee !== moi.user_id && portee !== 'commun' && <p className="muted">Pas encore de frais perso ici.</p>}
 
       {vue === 'mois' && !suivi && cats.length === 0 && !aucune && (
         <div className="fiche"><span>Aucun budget en {nomMois(mois).toLowerCase()} {Math.floor(mois / 12)}.</span>
@@ -81,7 +78,7 @@ export function Accueil({ annuel, banque, vue = 'mois', an, ...ctx }: Ctx & { vu
 
       {vue === 'annee' && !aucune && <>
         <Annees etat={etat} portee={portee} an={anneeVue} aller={aller} />
-        <SectionAnnee key={`${anneeVue}-${portee}`} etat={etat} portee={portee} an={anneeVue} donnees={annuel} />
+        <SectionAnnee key={`${anneeVue}-${portee}`} etat={etat} portee={portee} an={anneeVue} donnees={annuel} aller={aller} />
       </>}
 
       {vue === 'mois' && portee === 'commun' && cats.length > 0 && <>

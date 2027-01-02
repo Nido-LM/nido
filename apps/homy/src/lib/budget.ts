@@ -255,6 +255,23 @@ export function reelMoyen(c: Categorie, deps: Depense[], reels: Reel[], an: numb
   return arrondi((total / (fin - debut)) * DUREE[c.periodicite])
 }
 
+// Le budget qui aurait collé aux vraies dépenses de l'année, dans l'unité de la catégorie ; null si rien n'a été dépensé.
+// Année complète : le total de l'année tombe juste. Sinon, la moyenne des mois connus (le mois en cours, incomplet, ne compte pas).
+export function budgetReel(c: Categorie, { depenses, reels }: { depenses: Depense[]; reels: Reel[] }, communes: Set<string>, an: number, aujourdhui: Date): number | null {
+  const fin = Math.min(an * 12 + 12, mois(aujourdhui))
+  const l = [...depenses.map((d) => ({ id: d.categorie_id, m: moisDe(d.le), montant: d.montant })), ...reels.map((r) => ({ id: r.categorie_id, m: moisDe(r.mois), montant: r.montant }))]
+    .filter((x) => communes.has(x.id) && x.m >= an * 12 && x.m < fin)
+  const debut = Math.min(...l.map((x) => x.m))
+  const siens = l.filter((x) => x.id === c.id)
+  const total = siens.reduce((s, x) => s + x.montant, 0)
+  if (total <= 0) return null
+  const duree = DUREE[c.periodicite]
+  const arret = c.archivee_le && an4(c.archivee_le) === an ? moisDe(c.archivee_le) + 1 : an * 12 + 12
+  if (debut === an * 12 && fin === an * 12 + 12) return arrondi((total * duree) / (arret - an * 12))
+  // Une facture tous les 3 mois, 6 mois ou 1 an ne se ramène pas à une moyenne par mois quand l'année est incomplète.
+  return arrondi(c.genre === 'fixe' && duree > 1 ? total / siens.length : (total / (Math.min(fin, arret) - debut)) * duree)
+}
+
 // Vue de l'année civile : prévu (et lissé sur 12 mois), réel mois par mois, répartition par thème.
 export function annee(cats: Categorie[], deps: Depense[], reels: Reel[], p: Portee, an: number, aujourdhui: Date) {
   const vis = suivies(cats, p)

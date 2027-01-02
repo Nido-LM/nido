@@ -74,6 +74,13 @@ select test.egal(test.lignes(format($$update public.homy_themes set nom = 'Fête
 insert into public.homy_rubriques (foyer_id, id, parent, nom) values (:'f', gen_random_uuid(), 'loisirs', 'Concerts');
 insert into public.homy_classements (foyer_id, operation, sous) values (:'f', 'op-4', 'loisirs-sport');
 select test.refuse(format($$update public.homy_classements set categorie_id = %L where operation = 'op-4'$$, :'c'), 'classement : commun ou perso, pas les deux');
+insert into public.homy_classements (foyer_id, operation, sous) values (:'f', 'op-6', 'commun:revenus-salaires');
+insert into public.homy_notes (foyer_id, qui, operation, texte) values (:'f', 'commun', 'op-1', 'Anniversaire'), (:'f', test.id('partenaire')::text, 'op-4', 'Secret');
+insert into public.homy_notes (foyer_id, qui, operation, texte) values (:'f', 'commun', 'op-1', 'Fête')
+  on conflict (foyer_id, qui, operation) do update set foyer_id = excluded.foyer_id, qui = excluded.qui, operation = excluded.operation, texte = excluded.texte;
+select test.refuse(format($$insert into public.homy_notes (foyer_id, qui, operation, texte) values (%L, test.id('lea')::text, 'op-4', 'X')$$, :'f'), 'note : pas au nom de l''autre');
+insert into public.homy_apparences (foyer_id, cible, nom, icone, teinte) values (:'f', 'logement', 'Maison', 'home', 'sante');
+insert into public.homy_apparences (foyer_id, qui, cible, nom, icone) values (:'f', test.id('partenaire')::text, 'loisirs-sport', 'Foot', 'basketball');
 select test.egal(test.lignes(format($$update public.homy_foyers set nom = 'À moi' where id = %L$$, :'f')), 0, 'seule la propriétaire renomme le foyer');
 select test.egal(test.lignes(format($$delete from public.homy_foyers where id = %L$$, :'f')), 0, 'seule la propriétaire supprime le foyer');
 select test.refuse(format($$update public.homy_depenses set user_id = test.id('lea') where foyer_id = %L$$, :'f'), 'l''auteur d''une dépense ne se change pas');
@@ -81,7 +88,10 @@ reset role;
 
 -- 3 bis. Onglets perso : les rangements et les catégories de l'un sont invisibles pour l'autre, pas ceux du compte commun.
 select test.en_tant_que('lea');
-select test.egal((select count(*) from public.homy_classements where sous is not null), 0::bigint, 'rangement perso de l''autre invisible');
+select test.egal((select string_agg(sous, ',') from public.homy_classements where sous is not null), 'commun:revenus-salaires', 'rangement perso de l''autre invisible, entrée commune partagée');
+select test.egal((select string_agg(texte, ',') from public.homy_notes), 'Fête', 'note : la commune partagée, la perso de l''autre invisible');
+select test.egal((select string_agg(nom, ',') from public.homy_apparences), 'Maison', 'apparence : la commune partagée, la perso de l''autre invisible');
+select test.egal(test.lignes($$delete from public.homy_notes where operation = 'op-4'$$), 0, 'note perso de l''autre : pas de suppression');
 select test.egal((select count(*) from public.homy_rubriques), 0::bigint, 'catégorie perso de l''autre invisible');
 select test.egal((select count(*) from public.homy_classements where operation in ('op-1', 'op-2')), 2::bigint, 'rangements du compte commun partagés');
 select test.egal(test.lignes($$delete from public.homy_rubriques$$), 0, 'catégorie perso de l''autre : pas de suppression');
@@ -109,6 +119,10 @@ select test.refuse(format($$insert into public.homy_themes (foyer_id, id, nom) v
 select test.egal((select count(*) from public.homy_rubriques), 0::bigint, 'intrus : aucune rubrique');
 select test.refuse(format($$insert into public.homy_rubriques (foyer_id, id, nom) values (%L, gen_random_uuid(), 'X')$$, :'f'), 'intrus : pas de rubrique');
 select test.refuse(format($$insert into public.homy_classements (foyer_id, operation) values (%L, 'op-3')$$, :'f'), 'intrus : pas de classement');
+select test.egal((select count(*) from public.homy_notes), 0::bigint, 'intrus : aucune note');
+select test.egal((select count(*) from public.homy_apparences), 0::bigint, 'intrus : aucune apparence');
+select test.refuse(format($$insert into public.homy_notes (foyer_id, operation, texte) values (%L, 'op-3', 'X')$$, :'f'), 'intrus : pas de note');
+select test.refuse(format($$insert into public.homy_apparences (foyer_id, cible, nom, icone) values (%L, 'banque', 'X', 'key')$$, :'f'), 'intrus : pas d''apparence');
 insert into public.homy_foyers (nom) values ('Le mien') returning id as fi \gset
 select test.refuse(format($$insert into public.homy_classements (foyer_id, operation, categorie_id) values (%L, 'op-1', %L)$$, :'fi', :'c'), 'classement : catégorie d''un autre foyer refusée');
 select test.refuse(format($$insert into public.homy_depenses (foyer_id, categorie_id, montant) values (%L, %L, 10)$$, :'fi', :'c'), 'catégorie d''un autre foyer refusée');
@@ -128,6 +142,7 @@ select test.egal((select count(*) from public.homy_reels), 0::bigint, 'révocati
 select test.egal((select count(*) from public.homy_budgets), 0::bigint, 'révocation : budgets annuels invisibles');
 select test.egal((select count(*) from public.homy_classements), 0::bigint, 'révocation : classements invisibles');
 select test.egal((select count(*) from public.homy_themes), 0::bigint, 'révocation : thèmes invisibles');
+select test.egal((select count(*) from public.homy_notes) + (select count(*) from public.homy_apparences), 0::bigint, 'révocation : notes et apparences invisibles');
 select test.egal((select count(*) from public.homy_rubriques), 0::bigint, 'révocation : rubriques invisibles');
 reset role;
 

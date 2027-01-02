@@ -16,6 +16,8 @@ import { Revision } from './ecrans/Revision'
 import { Bienvenue } from './ecrans/Bienvenue'
 import { Categorie } from './ecrans/Categorie'
 import { Saisie } from './ecrans/Saisie'
+import { Apparences } from './ecrans/Apparences'
+import { Ajuster } from './ecrans/Ajuster'
 import { EditerCategorie, Reglages } from './ecrans/Reglages'
 import { MonGroupe } from './ecrans/Groupe'
 
@@ -55,7 +57,7 @@ export function App() {
       if (empreinte !== affiche.current) {
         affiche.current = empreinte
         setFoyer(f)
-        poserThemes(e?.themes ?? [])
+        poserThemes(e?.themes, e?.apparences)
         setEtat(e)
       }
       setErreur('')
@@ -108,11 +110,13 @@ export function App() {
       {erreur && <p className="page erreur" style={{ paddingBottom: 0 }}>{erreur}</p>}
       {ecran.nom === 'maison' && <Maison {...ctx} ferme={acces.communFerme} />}
       {ecran.nom === 'budget' && <AccueilBanque {...ctx} vue={ecran.vue} an={ecran.an} acces={acces} />}
-      {ecran.nom === 'classer' && <Classer {...ctx} />}
+      {ecran.nom === 'classer' && <Classer {...ctx} an={ecran.an} />}
       {ecran.nom === 'categorie' && <Categorie {...ctx} id={ecran.id} />}
       {ecran.nom === 'saisie' && <Saisie {...ctx} categorie={ecran.categorie} depense={ecran.depense} />}
       {ecran.nom === 'reels' && <Reels {...ctx} id={ecran.id} an={ecran.an} />}
       {ecran.nom === 'revision' && <Revision {...ctx} an={ecran.an} />}
+      {ecran.nom === 'ajuster' && <Ajuster {...ctx} an={ecran.an} />}
+      {ecran.nom === 'apparences' && <Apparences {...ctx} />}
       {ecran.nom === 'reglages' && <Reglages {...ctx} />}
       {ecran.nom === 'groupe' && <MonGroupe {...ctx} />}
       {ecran.nom === 'editer' && <EditerCategorie {...ctx} id={ecran.id} pour={ecran.portee} />}

@@ -6,17 +6,20 @@ import { Icone } from '../icones'
 import { caseTheme, theme, tousThemes } from '../themes'
 import { Recherche } from './ChoixCategorie'
 import { trouve } from '../lib/recherche'
-import { sections, UNITES, unite, type Ctx, type Ecran } from '../contexte'
+import { onglets, UNITES, unite, type Ctx, type Ecran, type Membre } from '../contexte'
 
 const texte = (n: number) => (n ? String(n).replace('.', ',') : '')
 const lire = (s: string) => (['', '0'].includes(s.trim()) ? 0 : lireMontant(s))
 
+// Les frais perso de l'autre personne ne se voient pas : on n'y touche donc pas non plus.
+const aMoi = (c: Categorie, moi: Membre) => c.portee === 'commun' || c.personne === moi.user_id
+
 // Rappel de décembre et janvier, tant que les budgets de l'année ne sont pas enregistrés.
-export function RappelRevision({ etat, aller }: { etat: Etat; aller(e: Ecran): void }) {
+export function RappelRevision({ etat, moi, aller }: { etat: Etat; moi: Membre; aller(e: Ecran): void }) {
   const auj = new Date()
   const an = anneeAPreparer(auj)
   // Modifier une seule catégorie en janvier ne vaut pas préparation : il faut une ligne pour chacune.
-  const reste = pourAnnee(etat.brutes, etat.budgets, an).some((c) => !c.archivee && debut(c) < an
+  const reste = pourAnnee(etat.brutes, etat.budgets, an).some((c) => !c.archivee && aMoi(c, moi) && debut(c) < an
     && !etat.budgets.some((b) => b.categorie_id === c.id && b.annee === an))
   if (![0, 11].includes(auj.getMonth()) || !reste) return null
   return (
@@ -43,7 +46,7 @@ const enCategorie = (a: Ajout): NouvelleCategorie => {
 }
 
 // Le formulaire de fin d'année : toutes les catégories, avec le budget et le réel de l'année d'avant.
-export function Revision({ etat, aller, recharger, an, donnees }: Ctx & { an: number; donnees?: { depenses: Depense[]; reels: Reel[] } }) {
+export function Revision({ etat, moi, aller, recharger, an, donnees }: Ctx & { an: number; donnees?: { depenses: Depense[]; reels: Reel[] } }) {
   const [lu, setAnnuel] = useState(donnees ?? null)
   const annuel = useMemo(() => (lu && etat.banque ? etat.banque.fusion(lu) : lu), [lu, etat.banque])
   const [valeurs, setValeurs] = useState<Record<string, string>>({})
@@ -59,7 +62,7 @@ export function Revision({ etat, aller, recharger, an, donnees }: Ctx & { an: nu
   const courante = new Date().getFullYear()
   // Les frais de l'année, et ceux déjà supprimés à partir de cette année-là (on peut les remettre).
   const finie = (c: Categorie, a: number) => !!c.archivee_le && Number(c.archivee_le.slice(0, 4)) < a
-  const actives = etat.brutes.filter((c) => !c.archivee && debut(c) <= an && !finie(c, an - 1))
+  const actives = etat.brutes.filter((c) => !c.archivee && aMoi(c, moi) && debut(c) <= an && !finie(c, an - 1))
   const [retires, setRetires] = useState(() => new Set(actives.filter((c) => finie(c, an)).map((c) => c.id)))
   const basculer = (id: string) => { setRetires((avant) => { const s = new Set(avant); if (!avant.has(id)) s.add(id); else s.delete(id); return s }); setErreur('') }
   const modifier = (cle: string, o: Partial<Ajout>) => { setAjouts(ajouts.map((a) => (a.cle === cle ? { ...a, ...o } : a))); setErreur('') }
@@ -116,12 +119,12 @@ export function Revision({ etat, aller, recharger, an, donnees }: Ctx & { an: nu
       </p>
 
       <Recherche q={q} chercher={setQ} />
-      {sections(etat).map((s) => {
+      {onglets(moi).map((s) => {
         const l = avant.filter((c) => dansPortee(c, s.portee))
         const nouveaux = ajouts.filter((a) => a.portee === s.portee)
         return (
           <section key={s.portee} className="pile">
-            <h2 className="h2">{s.titre}</h2>
+            <h2 className="h2">{s.nom}</h2>
             <div className="groupe">
               {l.filter((c) => trouve(q, c.nom, theme(c.theme).nom)).map((c) => {
                 const moyen = annuel && reelMoyen(c, annuel.depenses, annuel.reels, an - 1, new Date())

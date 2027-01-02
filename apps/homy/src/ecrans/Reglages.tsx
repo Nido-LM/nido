@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
-import { ArrowLeftIcon, CalendarCheckIcon, CaretRightIcon, HouseIcon, PencilSimpleIcon, UsersIcon } from '@phosphor-icons/react'
+import { ArrowLeftIcon, CalendarCheckIcon, CaretRightIcon, HouseIcon, PaletteIcon, PencilSimpleIcon, UsersIcon } from '@phosphor-icons/react'
 import { anneeAPreparer, arrondi, budgetMensuel, dansPortee, debut, euros, finCategorie, lignesModifiees, lireMontant, pourAnnee, type Categorie, type Genre, type Periodicite, type Portee } from '../lib/budget'
 import { annuelComplet, enregistrerBudgets, enregistrerCategorie, mesGroupes, partager, renommerFoyer, type Groupe } from '../lib/donnees'
-import { ICONES, Icone } from '../icones'
-import { quiPaye, teinteMembre, UNITES, unite, type Ctx } from '../contexte'
+import { Icone, ICONES_SUIVI } from '../icones'
+import { onglets, quiPaye, teinteMembre, UNITES, unite, type Ctx } from '../contexte'
 import { caseTheme, couleurTheme, theme, tousThemes } from '../themes'
 import { Recherche } from './ChoixCategorie'
 import { trouve } from '../lib/recherche'
@@ -84,6 +84,11 @@ export function Reglages({ etat, moi, portee, setPortee, aller, recharger }: Ctx
           </span>
           <CaretRightIcon weight="bold" size={16} className="chevron" aria-hidden />
         </button>
+        <button className="item" onClick={() => aller({ nom: 'apparences' })}>
+          <span className="rond"><PaletteIcon weight="fill" size={20} aria-hidden /></span>
+          <span className="nom">Apparence des catégories<br /><span className="sous">Couleurs, icônes et noms</span></span>
+          <CaretRightIcon weight="bold" size={16} className="chevron" aria-hidden />
+        </button>
         <button className="item" onClick={() => aller({ nom: 'revision', an })}>
           <span className="rond"><CalendarCheckIcon weight="fill" size={20} aria-hidden /></span>
           <span className="nom">Budgets de {an}<br /><span className="sous">Tous les montants d'un coup</span></span>
@@ -106,10 +111,7 @@ export function Reglages({ etat, moi, portee, setPortee, aller, recharger }: Ctx
         ) : <p className="sous note">Pour partager le budget, crée d'abord un groupe dans <b>Mon groupe</b> et invite-y l'autre personne.</p>}
 
       <div className="pills segment egal" role="group" aria-label="Catégories affichées">
-        <button className="pill" aria-pressed={portee === 'commun'} onClick={() => setPortee('commun')}>Commun</button>
-        {etat.membres.map((m) => (
-          <button key={m.user_id} className="pill" aria-pressed={portee === m.user_id} onClick={() => setPortee(m.user_id)}>{m.nom}</button>
-        ))}
+        {onglets(moi).map((o) => <button key={o.portee} className="pill" aria-pressed={portee === o.portee} onClick={() => setPortee(o.portee)}>{o.nom}</button>)}
       </div>
 
       <Recherche q={q} chercher={setQ} />
@@ -274,7 +276,7 @@ export function EditerCategorie({ etat, aller, recharger, id, pour }: Ctx & { id
       </div>
       <div className="fiche champ">Icône
         <div className="icones">
-          {Object.keys(ICONES).map((k) => (
+          {Object.keys(ICONES_SUIVI).map((k) => (
             <button key={k} className="pill" aria-pressed={f.icone === k} aria-label={k} onClick={() => maj({ icone: k })}>
               <Icone nom={k} size={20} />
             </button>
