@@ -95,6 +95,8 @@ redemandent toujours Face ID.
   téléphone** (40 au plus, privées, partagées avec son groupe), on choisit l’affichage (fixe, aléatoire à chaque veille, une par
   jour, diaporama) et elle montre les **rappels du jour** d’un agenda Google. Un bloc vide ne s’affiche pas.
 - Écran noir la nuit, plein écran, bouton pour revenir au Nido normal. Chauffage, portail, courrier, lave-linge, train et sonnette s’y ajouteront une fois reliés.
+- **Widgets et couleur au choix** (réglages de la tablette) : chaque bloc s’affiche, se cache et se range ; un cercle de couleurs
+  change la teinte dominante, et les textes restent aussi lisibles qu’en vert.
 
 ### Documents
 - Un coffre **privé** commun à toutes les applis : PDF, images, textes, tableurs, traces GPX… 20 Mo par fichier, 150 Mo par personne.
@@ -420,7 +422,7 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 
 | Liste | 🔨 En cours | 🚀 Mise en prod | 📋 À faire | ✅ Terminé |
 | --- | :-: | :-: | :-: | :-: |
-| [Portail et Nido Core](docs/taches/portail.md) | · | 4 | 11 | 32 |
+| [Portail et Nido Core](docs/taches/portail.md) | · | 5 | 11 | 32 |
 | [dIAy (menuiserie)](docs/taches/diay.md) | · | 1 | 13 | 21 |
 | [Auto dIAg (auto et moto)](docs/taches/auto-diag.md) | · | · | 2 | 11 |
 | [Parley (anglais)](docs/taches/parley.md) | · | · | 4 | 8 |
@@ -437,7 +439,7 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 2 | 8 | 19 |
 | [Nido Remote](docs/taches/remote.md) | · | 2 | 5 | 9 |
 | [Nido Transports](docs/taches/transports.md) | · | · | 4 | 2 |
-| **Total** | **11** | **19** | **96** | **148** |
+| **Total** | **11** | **20** | **96** | **148** |
 
 ### 🔨 En cours
 
@@ -479,6 +481,8 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
   commande affichée par l'onglet, donner l'accès simple à Léa, essayer l'alerte. Mode d'emploi : `docs/serveur.md`.
 - **Écran d'entrée pour tablette** (demande de Max, 01/01) : page `/entree/` en ligne, au design de Homy et sans exemples depuis le
   02/01. Reste : l'essayer sur la Galaxy Tab A11.
+- **Écran d'entrée : widgets et couleur au choix** (demandes de Max, 02/01) : afficher, cacher et ranger chaque bloc, une photo en
+  widget, cercle de couleurs pour la teinte dominante. À essayer par Max sur la tablette.
 - **Écran d'entrée : photos partagées, agenda et sortie** (demandes de Max, 02/01) : tablette reliée par un code dans Réglages ›
   Écran d'entrée, photos du téléphone, quatre modes d'affichage, rappels du jour de Google Agenda, blocs vides cachés, bouton
   « Revenir au Nido normal ». Avant la fusion : migration `20270102190000_entree_ecrans` et Edge Function `entree`
