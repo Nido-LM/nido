@@ -9,6 +9,7 @@
 //   { action: "catalogue" } → { lignes }  ·  { action: "gares", ligne } → { gares }
 //   { action: "etat", lignes: [id] } → { etats: { id: { etat, infos, avenir, lu_le } | null } }
 //   { action: "trains", ligne, de, vers } → { trains, direct, lu_le }
+// « trains » et « etatDe » servent aussi à l'écran d'entrée (../entree/relais.ts), avec les mêmes réponses gardées.
 import {
   CORS, estGare, estLigne, type Etat, etatLigne, type Gare, gares, type Ligne, lignes, MODES, type Passage, passages, type Prevu, prochains, Refus, trajetsPrevus, versParis,
 } from "./logique.ts";
@@ -92,13 +93,13 @@ const garesDe = (ligne: string) =>
   });
 
 /** Au-delà d'un quart d'heure, un vieil état ne dit plus si la ligne marche. */
-const etatDe = (ligne: string) =>
+export const etatDe = (ligne: string) =>
   garder<Etat>(`etat:${ligne}`, moinsDe(2 * MINUTE), 15 * MINUTE, async () => {
     const chemin = encodeURIComponent(`line:IDFM:${ligne}`);
     return etatLigne(await prim(`${NAVITIA}/line_reports/lines/${chemin}/line_reports?count=100`), Date.now());
   });
 
-async function trains(ligne: string, de: string, vers: string) {
+export async function trains(ligne: string, de: string, vers: string) {
   const aVenir = (g: Garde<Prevu[]>) => g.valeur.filter((p) => Date.parse(p.depart) > Date.now()).length;
   const lirePrevus = async () => {
     const q = new URLSearchParams({

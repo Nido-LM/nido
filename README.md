@@ -94,7 +94,8 @@ redemandent toujours Face ID.
 - **Reliée par un code** (Réglages › Écran d’entrée), la tablette n’a pas besoin de compte : on lui envoie des **photos depuis le
   téléphone** (40 au plus, privées, partagées avec son groupe), on choisit l’affichage (fixe, aléatoire à chaque veille, une par
   jour, diaporama) et elle montre les **rappels du jour** d’un agenda Google. Un bloc vide ne s’affiche pas.
-- Écran noir la nuit, plein écran, bouton pour revenir au Nido normal. Chauffage, portail, courrier, lave-linge, train et sonnette s’y ajouteront une fois reliés.
+- **Thème sombre** du coucher au lever du soleil, écran noir la nuit aux heures choisies, plein écran, bouton pour revenir au Nido normal. Chauffage, portail, courrier, lave-linge et sonnette s’y ajouteront une fois reliés.
+- **Prochain train** en direct, pour le trajet choisi dans Nido Transports : heure, minutes restantes, retard, voie, état de la ligne.
 - **Widgets et couleur au choix** (réglages de la tablette) : chaque bloc s’affiche, se cache et se range ; un cercle de couleurs
   change la teinte dominante, et les textes restent aussi lisibles qu’en vert.
 
@@ -422,7 +423,7 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 
 | Liste | 🔨 En cours | 🚀 Mise en prod | 📋 À faire | ✅ Terminé |
 | --- | :-: | :-: | :-: | :-: |
-| [Portail et Nido Core](docs/taches/portail.md) | · | 5 | 11 | 32 |
+| [Portail et Nido Core](docs/taches/portail.md) | · | 6 | 11 | 32 |
 | [dIAy (menuiserie)](docs/taches/diay.md) | · | 1 | 13 | 21 |
 | [Auto dIAg (auto et moto)](docs/taches/auto-diag.md) | · | · | 2 | 11 |
 | [Parley (anglais)](docs/taches/parley.md) | · | · | 4 | 8 |
@@ -439,7 +440,7 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 2 | 8 | 19 |
 | [Nido Remote](docs/taches/remote.md) | · | 2 | 5 | 9 |
 | [Nido Transports](docs/taches/transports.md) | · | · | 4 | 2 |
-| **Total** | **11** | **20** | **96** | **148** |
+| **Total** | **11** | **21** | **96** | **148** |
 
 ### 🔨 En cours
 
@@ -481,6 +482,9 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
   commande affichée par l'onglet, donner l'accès simple à Léa, essayer l'alerte. Mode d'emploi : `docs/serveur.md`.
 - **Écran d'entrée pour tablette** (demande de Max, 01/01) : page `/entree/` en ligne, au design de Homy et sans exemples depuis le
   02/01. Reste : l'essayer sur la Galaxy Tab A11.
+- **Écran d'entrée : vrai prochain train** (demande de Max, 02/01) : trajet choisi dans Nido Transports, retards, suppressions, voie et état
+  de la ligne ; aussi sur le cadre photo, toujours ou aux heures choisies. Heures du mode nuit au choix, thème sombre du coucher au
+  lever du soleil. À essayer par Max sur la tablette.
 - **Écran d'entrée : widgets et couleur au choix** (demandes de Max, 02/01) : afficher, cacher et ranger chaque bloc, une photo en
   widget, cercle de couleurs pour la teinte dominante. À essayer par Max sur la tablette.
 - **Écran d'entrée : photos partagées, agenda et sortie** (demandes de Max, 02/01) : tablette reliée par un code dans Réglages ›
