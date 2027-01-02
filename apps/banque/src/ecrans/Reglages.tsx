@@ -9,12 +9,14 @@ import type { Coffre } from '../coeur/types'
 import { AjouterCommun } from './EspaceCommun'
 import { Erreur, useAction } from './commun'
 import { Comptes } from './Comptes'
+import { Partage, type Cible } from './Partage'
 
 const MOT = 'EFFACER'
 
-export function Reglages({ session, magasin, relais, coffre, donnees, onCommun, relireCoffre, onEfface, onSortir }: {
+export function Reglages({ session, magasin, relais, coffre, donnees, onCommun, relireCoffre, onEfface, onSortir, cible, panne }: {
   session: Session; magasin: Magasin; onCommun: () => void; relais?: Relais; coffre: Coffre; donnees: Donnees
   relireCoffre: () => Promise<void>; onEfface: () => Promise<void>; onSortir?: () => void
+  cible: Cible | null; panne: string | null
 }) {
   const [disponible, setDisponible] = useState(false)
   const [code, setCode] = useState('')
@@ -80,8 +82,15 @@ export function Reglages({ session, magasin, relais, coffre, donnees, onCommun, 
 
       {magasin.communs && !donnees.communs.length && <AjouterCommun session={session} communs={magasin.communs} onPret={onCommun} />}
 
+      {cible ? <Partage session={session} donnees={donnees} cible={cible} erreur={panne} /> : magasin.communs && (
+        <>
+          <h2>Partager avec Homy</h2>
+          <p>Crée d’abord un coffre commun, ou rejoins celui de ton foyer : seules les personnes qui en font partie pourront lire ce que tu partages.</p>
+        </>
+      )}
+
       <h2>Tout effacer</h2>
-      <p>Supprime le coffre, tes comptes et tes opérations. Tes banques sont déconnectées{donnees.communs.length ? ', et tu quittes le coffre commun' : ''}. C’est définitif.</p>
+      <p>Supprime le coffre, tes comptes et tes opérations. Tes banques sont déconnectées{donnees.communs.length ? ', tu quittes le coffre commun et rien ne reste partagé avec Homy' : ''}. C’est définitif.</p>
       <form onSubmit={(e) => { e.preventDefault(); void effacement.lancer(async () => {
         // Sans réponse d'une banque, on efface quand même : sans le coffre, plus personne n'a l'autorisation, et elle expire seule.
         for (const { contenu: { lien } } of donnees.liens) if (lien.session) await relais?.fermer(lien.session).catch(() => {})

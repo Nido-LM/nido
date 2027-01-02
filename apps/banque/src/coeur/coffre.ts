@@ -30,9 +30,12 @@ export function deB64(s: string): Octets {
 // Alphabet de Crockford : sans I, L, O ni U, pour ne pas se tromper en recopiant.
 const ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'
 
-export function nouveauCode(): string {
+export const nouveauCode = (): string => versCode(hasard(20))
+
+/** 20 octets → 8 groupes de 4 caractères. */
+export function versCode(octets: Uint8Array): string {
   let bits = 0n
-  for (const o of hasard(20)) bits = (bits << 8n) | BigInt(o)
+  for (const o of octets) bits = (bits << 8n) | BigInt(o)
   let s = ''
   for (let i = 0; i < 32; i++) {
     s = ALPHABET[Number(bits & 31n)] + s
