@@ -4,7 +4,7 @@ import { nomMembre, teinteMembre, nomMois, type Ctx } from '../contexte'
 import { BIENTOT, BoutonAjouter, BoutonReglages, useOrdi } from '../cadre'
 import { Icone } from '../icones'
 import { Montant } from '../Montant'
-import { couleurTheme, parOrdre, theme } from '../themes'
+import { caseTheme, couleurTheme, parOrdre, theme } from '../themes'
 import { calculAnnee, Camembert, useAnnuel, type Annuel } from './Annee'
 import { RappelRevision } from './Revision'
 
@@ -68,7 +68,7 @@ function AccueilTelephone(ctx: Props) {
 function Prelevement({ c, le, aller }: { c: Categorie; le: Date; aller: Ctx['aller'] }) {
   return (
     <button className="item" onClick={() => aller({ nom: 'reels', id: c.id, an: le.getFullYear() })}>
-      <span className="av"><Icone nom={c.icone} size={20} /></span>
+      <span className="av" style={caseTheme(c.theme)}><Icone nom={c.icone} size={20} /></span>
       <span className="nom">{c.nom}<br /><span className="sous">{jourMois(le)}</span></span>
       <span className="droite">{euros(budgetMensuel(c))}</span>
     </button>
@@ -111,10 +111,11 @@ function TableauDeBord({ annuel, ...ctx }: Props) {
           <div className="suivis">
             {variables.map((c) => {
               const d = depenseCategorie(c, etat.depenses, m, auj, etat.reels)
+              const b = budgetMensuel(c)
               return (
                 <button key={c.id} onClick={() => aller({ nom: 'categorie', id: c.id })}>
-                  <span className="ligne"><span>{c.nom}</span><span className="chiffres"><b>{euros(d)}</b>{c.montant > 0 && ` / ${euros(c.montant)}`}</span></span>
-                  <span className={`barre${c.montant > 0 && d > c.montant ? ' depasse' : ''}`}><i style={{ width: `${c.montant ? Math.min(100, (d / c.montant) * 100) : 0}%` }} /></span>
+                  <span className="ligne"><span>{c.nom}</span><span className="chiffres"><b>{euros(d)}</b>{b > 0 && ` / ${euros(b)}`}</span></span>
+                  <span className={`barre${b > 0 && d > b ? ' depasse' : ''}`}><i style={{ width: `${b ? Math.min(100, (d / b) * 100) : 0}%` }} /></span>
                 </button>
               )
             })}
