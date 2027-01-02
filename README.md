@@ -369,7 +369,8 @@ Un logiciel (Tauri) qui ouvre le portail et ajoute ce qu’un navigateur ne sait
   (paquet vérifié par signature).
 
 Chaque page n’a que les droits dont elle a besoin. Installer : [guide pas à pas](apps/appli-mere/INSTALLER.md).
-La version Android est en pause.
+Sur **Android** (téléphone, tablette d’entrée) : mises à jour depuis Réglages › Appli Android et **mode tablette d’entrée**
+(plein écran, écran allumé, écran d’entrée, relance au démarrage).
 
 Détail : [appli mère](apps/appli-mere/README.md).
 
@@ -421,7 +422,7 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Nido Loisirs (balades moto)](docs/taches/loisirs.md) | · | · | 6 | 7 |
 | [Nido Recettes](docs/taches/recettes.md) | · | · | 5 | 6 |
 | [Nido Courses](docs/taches/courses.md) | · | · | 5 | 4 |
-| [Appli mère (Windows, Mac, Linux)](docs/taches/appli-mere.md) | · | · | 3 | 10 |
+| [Appli mère (Windows, Mac, Linux, Android)](docs/taches/appli-mere.md) | · | 1 | 4 | 10 |
 | [Futures applis](docs/taches/futures-applis.md) | · | · | 6 | 1 |
 | [Nido Banque (version de test)](docs/taches/banque.md) | · | · | 6 | 6 |
 | [Nido Connect](docs/taches/connect.md) | · | · | 3 | 7 |
@@ -449,6 +450,13 @@ _Rien pour l’instant._
 **dIAy (menuiserie)**
 
 - Mansarde vers l'arrière (pente du mur du fond), crayon sur la vue de face (glisser les étagères, toucher une cote pour la changer), panneau « Arrondis » (portes, tiroirs, côtés, dessus, étagères, arêtes), sections repliables et écran Conception réordonné : PR 60 prête, à fusionner
+
+**Appli mère (Windows, Mac, Linux, Android)**
+
+- **Android 0.5 pour la tablette d'entrée** (PR 124) : mode tablette d'entrée (plein écran, écran allumé,
+  ouverture sur l'écran d'entrée, relance au démarrage) et mises à jour depuis Réglages › Appli Android (bouton
+  « Mise à jour disponible », APK vérifié puis supprimé). Avant de publier : clé Android durable de Max (2 secrets), fusion,
+  puis Run workflow › Android. APK d'essai (clé jetable) donné le 01/01.
 
 **Nido Drive (les fichiers sur la tour)**
 
@@ -597,14 +605,16 @@ _Rien pour l’instant._
 </details>
 
 <details>
-<summary><b>Appli mère (Windows, Mac, Linux)</b> · 3</summary>
+<summary><b>Appli mère (Windows, Mac, Linux, Android)</b> · 4</summary>
 
 - **Signature « éditeur » Windows et Mac** (risque S7 de Nido Core) : enlève les alertes « éditeur inconnu ». Rien de gratuit
   et simple : Windows = Azure Artifact Signing (abonnement mensuel payant) ou SignPath Foundation (gratuit pour les projets
   open source sous licence reconnue, sur dossier) ; Mac = compte Apple Developer (99 $ par an). En attendant : alertes à
   contourner une fois (« Exécuter quand même », clic droit > Ouvrir). Les mises à jour, elles, sont déjà vérifiées par signature.
-- **Bouton « Rechercher une mise à jour »** dans les réglages du portail quand on est dans l'appli (aujourd'hui : au lancement et toutes les 6 h).
-- **Android** (en pause) : APK avec clé de signature fixe (secrets `ANDROID_KEYSTORE` à créer) ; le dongle OBD n'y marche pas encore (module natif à écrire).
+- **Bouton « Rechercher une mise à jour » sur ordinateur** (fait sur Android) : aujourd'hui, au lancement et toutes les 6 h.
+- **Installeurs 0.4 pour ordinateur** : la release `nido-v0.4.0` existe mais sans fichiers (23/12 : mot de passe du secret
+  `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` incorrect). Corriger le secret puis « Re-run failed jobs ».
+- **Dongle OBD sur Android** : module natif à écrire.
 
 </details>
 
