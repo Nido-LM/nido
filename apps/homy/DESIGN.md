@@ -50,17 +50,24 @@ Seule exception : 16 dans les champs à remplir, sinon l'iPhone zoome quand on l
 - **Barres** (`.barre`) : 14 de haut, dégradé de l'olive à la sauge (`#657b27` vers `#abc365`, et `#8ca34c` vers `#c3d99a` en
   sombre), la partie vide hachurée. `.depasse` la passe en rouge.
 - **En-tête d'un écran** (`.entete`) : retour à gauche, nom au centre. La roue des réglages est en haut à droite quand l'écran en a.
-- **Personnes** (`.av.personne`) : l'initiale dans un rond de couleur, verte pour la première personne du foyer, lilas pour la deuxième.
+- **Compte commun** (`.versement`) : un bloc par personne, à sa couleur et large comme sa part, puis une barre empilée qui montre où va l'argent.
+- **Suivi des comptes** (`.suivi-compte`), sur le modèle de Bankin : un seul mois à la fois, entrées, sorties ou récurrences, le camembert avec ses icônes,
+  puis catégorie, sous-catégorie et dépenses. Une catégorie vide reste visible, en gris. La liste est dans `src/lib/rubriques.ts`.
+- **Personnes** (`.av.personne`) : l'initiale dans un rond de couleur, lilas pour la personne qui a créé le foyer (Léa), verte pour la deuxième (Max).
 
 ## Icônes
 
 [Phosphor](https://phosphoricons.com) (licence MIT), en version **pleine** (`weight="fill"`). En trait épais (`weight="bold"`)
 seulement pour les signes simples (flèches, plus, croix, coche) et pour Internet, dont les ondes ne se reconnaissent pas une fois pleines.
 
+La case d'une dépense, d'une charge ou d'une cagnotte est une version pâle de la couleur de son thème (`caseTheme`), avec l'icône dans la même
+couleur en plus soutenu : ni blanc, ni noir. Sur le camembert, l'icône est posée directement sur la part (`iconePart`), sans rond derrière. Une catégorie supprimée garde une case neutre.
+
 ## Camembert
 
 Une catégorie de dépenses garde **toujours** sa couleur et sa place : les verts, puis les violets, puis les neutres.
-On ne trie jamais par montant. Le nom et le montant sont écrits à côté : la couleur ne suffit jamais seule.
+On ne trie jamais par montant ; dans le suivi des comptes, seule la liste à côté va de la plus grosse dépense à la plus petite. Le nom et le montant sont écrits à côté : la couleur ne suffit jamais seule.
+Les coins des parts sont à peine arrondis.
 L'ordre est dans [`src/themes.ts`](src/themes.ts).
 
 | Thème | Variable | Clair | Sombre |
@@ -73,6 +80,10 @@ L'ordre est dans [`src/themes.ts`](src/themes.ts).
 | Abonnements | `--t-abonnements` | `#94699f` | `#d3a0e0` |
 | Loisirs | `--t-loisirs` | `#c995d6` | `#a474b2` |
 | Transport | `--t-transport` | `#efcbdc` | `#94547f` |
+| Achats (suivi, abricot) | `--t-achats` | `#c07a35` | `#c07a35` |
+| Santé (suivi, ciel) | `--t-sante` | `#4f86ad` | `#4f86ad` |
+| Impôts (suivi, argile) | `--t-impots` | `#85705e` | `#85705e` |
+| Scolarité (suivi, eucalyptus) | `--t-scolarite` | `#3f8f86` | `#3f8f86` |
 | Épargne | `--t-epargne` | `#c9ab7c` | `#c9ab7c` |
 | Autres | `--t-autres` | `#cfd0c8` | `#80857a` |
 
