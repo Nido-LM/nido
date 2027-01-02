@@ -139,6 +139,7 @@ Ce que `activerFaceId` retient sur l’appareil (le code, chiffré par un secret
 (migration `20270102180000`, `apps/homy/src/lib/reliure.ts`), lisible par la seule personne. Un deuxième appareil qui a la même clé d’accès, par exemple grâce au trousseau
 iCloud, s’ouvre alors sans code. Le serveur n’a pas de quoi ouvrir ce code. Si la clé d’accès n’est pas sur l’appareil, le code sert de secours, puis Homy repropose Face ID.
 Essayé avec un appareil simulé, **pas encore** entre un vrai iPhone et un vrai Mac.
+L’appli Nido pour Mac ne sait pas utiliser Touch ID : le code y reste demandé à chaque ouverture, et Homy conseille Safari.
 
 ### Quels appareils
 

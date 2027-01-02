@@ -6,8 +6,13 @@ import { supabase } from './supabase'
 const ici = (qui: string) => `nido-banque-partage.${qui}` // le nom choisi par lib/banque.ts
 const refusee = (qui: string) => `homy-reliure-refusee.${qui}`
 
+/** L'appli Nido pour Mac ne sait pas utiliser Touch ID (limite de sa fenêtre) : le code y reste nécessaire, et une reliure n'y servirait à rien. */
+export const sansFaceId = () => typeof PublicKeyCredential === 'undefined'
+  || (window as unknown as { __APPLI_MERE__?: { systeme: string } }).__APPLI_MERE__?.systeme === 'macos'
+
 /** À la première lecture : reçoit la reliure d'un autre appareil, ou donne la sienne si le serveur n'en a pas. Une panne ne bloque rien. */
 export async function accorderReliure(qui: string): Promise<void> {
+  if (sansFaceId()) return
   const locale = localStorage.getItem(ici(qui))
   const { data, error } = await supabase.from('homy_reliures').select('reliure').eq('user_id', qui).limit(1)
   if (error) return

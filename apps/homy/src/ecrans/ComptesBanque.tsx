@@ -7,7 +7,7 @@ import { entreesCommunes, rangerSuivi, type Banque } from '../lib/suivi'
 import { ajouterCategories, ajouterRubriquePerso, ajouterTheme, chargerChoix, enregistrerChoix, enregistrerNote, type Etat } from '../lib/donnees'
 import { rubriquesAvec } from '../lib/rubriques'
 import { useAJour } from '../lib/direct'
-import { accorderReliure, envoyerReliure, refuserReliure } from '../lib/reliure'
+import { accorderReliure, envoyerReliure, refuserReliure, sansFaceId } from '../lib/reliure'
 import { Accueil } from './Accueil'
 
 // Le raccord entre Nido Banque et Homy. Mode d'emploi : docs/banque/homy.md.
@@ -206,7 +206,7 @@ export function AccueilBanque({ acces, ...props }: ComponentProps<typeof Accueil
         {message && <p className="erreur" role="alert">{message}</p>}
         {visible.abimes > 0 && <p className="erreur">Une partie des comptes est illisible : les totaux peuvent être incomplets.</p>}
         {acces.provisoire && <p className="muted">Tes rangements ne sont pas encore enregistrés : ils s’effacent quand tu quittes Homy.</p>}
-        {relie ? <button className="lien" onClick={fermerAcces}>Verrouiller Homy</button> : (
+        {!relie && sansFaceId() ? <p className="muted">Ici, Homy ne peut pas utiliser Face ID ou Touch ID : le code est redemandé à chaque ouverture. Sur Mac, ouvre plutôt Homy dans Safari.</p> : relie ? <button className="lien" onClick={fermerAcces}>Verrouiller Homy</button> : (
           <div className="fiche">
             <h2 className="h2">Ne plus saisir le code</h2>
             <p className="muted">Homy demandera Face ID ou Touch ID à l'ouverture, ici et sur tes autres appareils Apple. Sans cela, il faut redonner le code à chaque fois.</p>
