@@ -28,13 +28,13 @@ Les comptes du coffre commun (`proprietaire: null`) remplissent les cases de l�
 - **Doubles comptes** : même montant qu’une dépense saisie, de 2 jours avant à 6 jours après : la saisie compte, une fois.
 - **Charges fixes** : le prélèvement devient le vrai montant du mois, sauf s’il est déjà saisi.
 - **Partage fermé** : Homy dit que seules les saisies et les estimations comptent.
-- **Trois tables**, dans la migration `20270102150000`, **à valider par Max** : `homy_classements` (numéro de l’opération et catégorie, aussi pour
+- **Trois tables**, dans la migration `20270102150000`, appliquée le 2 janvier 2027 : `homy_classements` (numéro de l’opération et catégorie, aussi pour
   les onglets perso), `homy_themes` et `homy_rubriques` (catégories créées, dans Commun et dans les onglets perso).
 
 ### À faire 1 : ce qui manque dans « Analyse »
 
 - **Le solde** s’affiche dans Commun, pas encore dans les onglets perso. Il peut être absent.
-- **Les rangements et les catégories créées** sont maintenant gardés (demande de Léa, 2 janvier) : **à confirmer par Max**. Ils sont en clair,
+- **Les rangements et les catégories créées** sont maintenant gardés (demande de Léa, 2 janvier). Ils sont en clair,
   sans montant, date ni commerçant ; tout le foyer peut les lire, et qui a accès à la base verrait la catégorie d’une opération anonyme.
 
 ### À faire 2 : rafraîchir tout seul (idée de Max, pas décidée)
