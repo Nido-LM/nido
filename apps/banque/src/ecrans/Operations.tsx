@@ -30,6 +30,7 @@ export function Operations({ session, donnees, relais, onImporter, onConnecter }
   if (!donnees.mois.length) {
     return (
       <section className="bq-vide">
+        {relais && <Actualiser session={session} donnees={donnees} relais={relais} />}
         <h2>Ton coffre est prêt</h2>
         <p>{relais ? 'Connecte ta banque, ou importe un fichier, pour voir tes opérations ici.' : 'Importe un premier fichier de ta banque pour voir tes opérations ici.'}</p>
         {relais && <button type="button" className="bq-bouton" onClick={onConnecter}>Connecter ma banque</button>}

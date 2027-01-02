@@ -25,6 +25,8 @@ export type CompteLie = {
   fin: string
   devise: string
   compte?: string
+  /** Coffre commun où se trouve `compte` ; absent s'il est dans le coffre personnel. */
+  commun?: string
   ignore?: boolean
   /** Jour de la dernière lecture réussie. */
   dernier?: string

@@ -91,7 +91,7 @@ function UneBanque({ lien, session, donnees, relais, onVoir }: { lien: Lien; ses
   )
   const reste = joursRestants(lien)
   const active = lien.session !== undefined && (reste ?? 0) >= 0
-  const sansSolde = active && aSuivre(donnees, lien).some((c) => c.dernier && !donnees.comptes.find((x) => x.id === c.compte)?.solde)
+  const sansSolde = active && aSuivre(donnees, lien).some((c) => c.dernier && !c.commun && !donnees.comptes.find((x) => x.id === c.compte)?.solde)
   const renouveler = () => void action.lancer(async () => partir(await demander(session, relais, { nom: lien.banque, duree: lien.duree })))
   return (
     <article className="bq-banque">
@@ -128,7 +128,8 @@ const NOUVEAU = 'nouveau'
 const IGNORER = 'ignorer'
 
 function Choix({ lien, session, donnees, relais, onLu }: { lien: Lien; session: Session; donnees: Donnees; relais: Relais; onLu: (b: Bilan) => void }) {
-  const lisibles = lien.comptes.filter((c) => c.uid)
+  const enCommun = aSuivre(donnees, lien).filter((c) => c.commun)
+  const lisibles = lien.comptes.filter((c) => c.uid && !enCommun.includes(c))
   const depart = (c: CompteLie) => (donnees.comptes.some((x) => x.id === c.compte) ? c.compte! : c.ignore ? IGNORER : NOUVEAU)
   const [choix, setChoix] = useState(() => Object.fromEntries(lisibles.map((c) => [c.cle, depart(c)])))
   const [noms, setNoms] = useState(() => Object.fromEntries(lisibles.map((c) => [c.cle, `${lien.banque} ${c.nom}`.slice(0, 40)])))
@@ -153,7 +154,7 @@ function Choix({ lien, session, donnees, relais, onLu }: { lien: Lien; session: 
         await modifierLien(session, lien.id, (l) => ({
           ...l, masquer,
           comptes: l.comptes.map((c) => (c.cle in vers
-            ? { ...c, compte: vers[c.cle], ignore: !vers[c.cle], dernier: vers[c.cle] === c.compte ? c.dernier : undefined } : c)),
+            ? { ...c, compte: vers[c.cle], ignore: !vers[c.cle], commun: undefined, dernier: vers[c.cle] === c.compte ? c.dernier : undefined } : c)),
         }))
         return actualiser(session, relais, lien.id)
       }, SUJET))
@@ -162,6 +163,7 @@ function Choix({ lien, session, donnees, relais, onLu }: { lien: Lien; session: 
 
   return (
     <form onSubmit={enregistrer}>
+      {enCommun.map((c) => <p key={c.cle} className="bq-note">{c.nom}{c.fin ? `, finit par ${c.fin}` : ''} : dans le coffre commun.</p>)}
       {lisibles.map((c) => (
         <fieldset key={c.cle} className="bq-choix">
           <legend>{c.nom}{c.fin ? `, finit par ${c.fin}` : ''}</legend>

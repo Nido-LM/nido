@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { SUJET } from '../Banque'
+import { aSuivre, deplacer } from '../coeur/banques'
 import { supprimerCompte, type Donnees, type Session } from '../coeur/depot'
 import { apresEcriture } from '../lib/serveur'
 import { Erreur, euros, jourCourt, useAction } from './commun'
@@ -22,6 +23,36 @@ export function Comptes({ session, donnees }: { session: Session; donnees: Donne
         ))}
       </ul>
       {!donnees.comptes.length && <p className="bq-note">Aucun compte pour l’instant.</p>}
+      {erreur && <Erreur texte={erreur} />}
+    </>
+  )
+}
+
+/** Dans les réglages personnels, quand on a un coffre commun : qui voit quel compte. */
+export function Acces({ session, donnees }: { session: Session; donnees: Donnees }) {
+  const [aConfirmer, setAConfirmer] = useState<string | null>(null)
+  const { occupe, erreur, lancer } = useAction()
+  const fin = (id: string) => donnees.liens.flatMap((l) => l.contenu.lien.comptes).find((c) => c.compte === id)?.fin
+  const lignes = [
+    ...donnees.comptes.map((c) => ({ id: c.id, nom: c.nom, fin: fin(c.id), commun: false })),
+    ...donnees.liens.flatMap((l) => aSuivre(donnees, l.contenu.lien).filter((c) => c.commun)
+      .map((c) => ({ id: c.compte!, nom: `${l.contenu.lien.banque} ${c.nom}`, fin: c.fin, commun: true }))),
+  ]
+  if (!lignes.length) return null
+  return (
+    <>
+      <h2>Qui voit quel compte</h2>
+      <p>Choisis compte par compte. Donner accès déplace le compte dans le coffre commun, avec son historique et son solde. Les autres restent visibles par toi seulement.</p>
+      <ul className="bq-liste">
+        {lignes.map((l) => (
+          <li key={l.id}>
+            <span><b>{l.nom}</b><small>{l.fin ? `Finit par ${l.fin} · ` : ''}{l.commun ? 'Coffre commun' : 'Toi seulement'}</small></span>
+            <button type="button" className="bq-lien" disabled={occupe} aria-label={`${l.commun ? 'Reprendre' : 'Donner accès'} : ${l.nom}`} onClick={() => aConfirmer === l.id
+              ? void lancer(async () => { try { await apresEcriture(() => deplacer(session, l.id, l.commun ? 'perso' : 'commun'), SUJET) } finally { setAConfirmer(null) } })
+              : setAConfirmer(l.id)}>{aConfirmer === l.id ? (occupe ? 'Déplacement…' : 'Confirmer') : l.commun ? 'Reprendre' : 'Donner accès'}</button>
+          </li>
+        ))}
+      </ul>
       {erreur && <Erreur texte={erreur} />}
     </>
   )

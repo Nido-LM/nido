@@ -1,6 +1,6 @@
 /** Les opérations du coffre : lecture, et ajout sans doublon. */
 import { chiffrer, dechiffrer } from './coffre'
-import { Conflit, type MagasinBlocs } from './magasin'
+import { Conflit, type Communs, type MagasinBlocs } from './magasin'
 import type { Solde, Theme } from '../partage/lecteur'
 import type { Bloc, Compte, Contenu, Operation, OperationLue } from './types'
 
@@ -27,7 +27,8 @@ export type Donnees = {
   abimes: number
 }
 
-export type Session = { magasin: MagasinBlocs; cle: CryptoKey; utilisateur: string }
+/** `communs` : seulement pour le coffre personnel, d'où l'on atteint le coffre commun. */
+export type Session = { magasin: MagasinBlocs; cle: CryptoKey; utilisateur: string; communs?: Communs }
 
 /** Deux appareils ont pu créer le même réglage en même temps : tous gardent le même des deux. */
 const plusPetit = <C,>(a: Range<C> | undefined, b: Range<C>) => (a && a.bloc.id < b.bloc.id ? a : b)
