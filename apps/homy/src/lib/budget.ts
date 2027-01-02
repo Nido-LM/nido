@@ -56,13 +56,26 @@ export const dansPortee = (c: Categorie, p: Portee) => (p === 'commun' ? c.porte
 export const ligneBudget = (budgets: Budget[], categorie: string, an: number) =>
   budgets.filter((b) => b.categorie_id === categorie && b.annee <= an).sort((a, b) => b.annee - a.annee)[0]
 
-// Les catégories avec leur montant, leur fréquence et leur répartition de cette année-là.
+const an4 = (d: string) => Number(d.slice(0, 4))
+// Première année d'une catégorie ; une date à venir = un frais ajouté en préparant l'année suivante.
+export const debut = (c: Categorie) => (c.cree_le ? an4(c.cree_le) : 0)
+// Pas encore commencée, ou finie avant cette année-là (archivee_le au 31 décembre = supprimée à partir de l'année suivante).
+const horsAnnee = (c: Categorie, an: number) => debut(c) > an || (c.archivee_le ? an4(c.archivee_le) < an : c.archivee)
+
+// Les catégories avec leur montant, leur fréquence et leur répartition de cette année-là ; celles qui n'y sont pas sont archivées.
 // shortcut: nom, type et thème ne sont pas datés (un renommage se voit aussi dans le passé), à dater si ça gêne.
 export const pourAnnee = (cats: Categorie[], budgets: Budget[], an: number): Categorie[] =>
   cats.map((c) => {
     const b = ligneBudget(budgets, c.id, an)
-    return b ? { ...c, montant: b.montant, periodicite: b.periodicite, parts: b.parts } : c
+    const archivee = horsAnnee(c, an) || (c.archivee && !!c.archivee_le && an4(c.archivee_le) === an)
+    return { ...c, archivee, ...(b && { montant: b.montant, periodicite: b.periodicite, parts: b.parts }) }
   })
+
+// Pour la vue d'une année : une année passée montre aussi ce qui a été archivé en cours d'année.
+export const vueAnnee = (brutes: Categorie[], budgets: Budget[], an: number, courante: number) => {
+  const l = pourAnnee(brutes, budgets, an)
+  return an < courante ? l.map((c) => ({ ...c, archivee: horsAnnee(c, an) })) : l
+}
 
 // Ce qu'il faut écrire quand on modifie une catégorie : l'année en cours, et les années déjà préparées
 // (elles gardent leur montant, converti si la fréquence change). Jamais une année passée.
@@ -80,7 +93,7 @@ export function lignesModifiees(budgets: Budget[], avant: Categorie, an: number,
 export const convertir = (montant: number, de: Periodicite, vers: Periodicite) => arrondi((montant * DUREE[vers]) / DUREE[de])
 
 // Ce que la catégorie pèse dans le mois : budget, charge (trimestrielle = 1/3, annuelle = 1/12), rien pour une cagnotte.
-export function budgetMensuel(c: Categorie) {
+export function budgetMensuel(c: Pick<Categorie, 'genre' | 'montant' | 'periodicite'>) {
   if (c.genre === 'cagnotte') return 0
   return c.genre === 'fixe' ? arrondi(c.montant / DUREE[c.periodicite]) : c.montant
 }
@@ -119,42 +132,59 @@ export function resume(cats: Categorie[], deps: Depense[], p: Portee, m: number,
 export const prevuAnnuel = (c: Categorie) =>
   c.genre === 'cagnotte' ? 0 : c.genre === 'fixe' ? (c.montant * 12) / DUREE[c.periodicite] : c.montant * 12
 
+const partDe = (c: Categorie, id: string, n: number) => (c.parts ? (c.parts[id] ?? 0) / 100 : 1 / n)
+
 // Ce que chacun prend en charge dans le budget commun du mois : part du prévu et part du déjà dépensé.
 export function partsDuMois(cats: Categorie[], deps: Depense[], membres: string[], m: number, aujourdhui: Date, reels: Reel[] = []) {
   const vis = suivies(cats, 'commun')
-  return membres.map((id) => {
-    const part = (c: Categorie) => (c.parts ? (c.parts[id] ?? 0) / 100 : 1 / membres.length)
-    return {
-      id,
-      budget: arrondi(vis.reduce((s, c) => s + budgetMensuel(c) * part(c), 0)),
-      depense: arrondi(vis.reduce((s, c) => s + depenseCategorie(c, deps, m, aujourdhui, reels) * part(c), 0)),
-    }
-  })
+  return membres.map((id) => ({
+    id,
+    budget: arrondi(vis.reduce((s, c) => s + budgetMensuel(c) * partDe(c, id, membres.length), 0)),
+    depense: arrondi(vis.reduce((s, c) => s + depenseCategorie(c, deps, m, aujourdhui, reels) * partDe(c, id, membres.length), 0)),
+  }))
 }
 
-const an4 = (d: string) => Number(d.slice(0, 4))
+export type Ligne = { c: Categorie; prevu: number; reel: number }
+export type ParTheme = { theme: string; prevu: number; reel: number; lignes: Ligne[] }
 
-// Les années à montrer dans l'historique, de la plus récente (éventuellement déjà préparée) à la première.
+function parTheme(lignes: Ligne[]): ParTheme[] {
+  const themes = new Map<string, ParTheme>()
+  for (const l of lignes) {
+    const t = themes.get(l.c.theme) ?? { theme: l.c.theme, prevu: 0, reel: 0, lignes: [] }
+    themes.set(l.c.theme, { ...t, prevu: t.prevu + l.prevu, reel: t.reel + l.reel, lignes: [...t.lignes, l] })
+  }
+  return [...themes.values()].map((t) => ({ ...t, prevu: arrondi(t.prevu), reel: arrondi(t.reel) }))
+}
+
+// Ce qui a été dépensé dans le mois, thème par thème, du plus gros au plus petit.
+export const depensesParTheme = (cats: Categorie[], deps: Depense[], p: Portee, m: number, aujourdhui: Date, reels: Reel[] = []) =>
+  parTheme(suivies(cats, p).map((c) => ({ c, prevu: budgetMensuel(c), reel: depenseCategorie(c, deps, m, aujourdhui, reels) })).filter((l) => l.reel > 0))
+    .sort((a, b) => b.reel - a.reel)
+
+// Qui paye quoi sur l'année : la part de chacun dans chaque ligne du budget commun.
+export const partsAnnee = (themes: ParTheme[], membres: string[]) => membres.map((id) => {
+  const lignes = themes.flatMap((t) => t.lignes).map((l) => {
+    const part = partDe(l.c, id, membres.length)
+    return { ...l, part, prevu: l.prevu * part, reel: l.reel * part }
+  }).filter((l) => l.prevu > 0 || l.reel > 0).sort((a, b) => b.prevu - a.prevu)
+  return { id, lignes, prevu: arrondi(lignes.reduce((s, l) => s + l.prevu, 0)), reel: arrondi(lignes.reduce((s, l) => s + l.reel, 0)) }
+})
+
+// Les prochains prélèvements du budget commun, au montant de l'année où ils tombent (le 31 devient le dernier jour du mois).
+export function prochainsPrelevements(brutes: Categorie[], budgets: Budget[], aujourdhui: Date) {
+  const [a, m, j] = [aujourdhui.getFullYear(), aujourdhui.getMonth(), aujourdhui.getDate()]
+  const le = (jour: number, dans: number) => new Date(a, m + dans, Math.min(jour, new Date(a, m + dans + 1, 0).getDate()))
+  return brutes.filter((c) => c.portee === 'commun' && c.genre === 'fixe' && c.jour).map((c) => {
+    const date = le(c.jour!, 0).getDate() > j ? le(c.jour!, 0) : le(c.jour!, 1)
+    return { c: pourAnnee([c], budgets, date.getFullYear())[0], le: date }
+  }).filter(({ c }) => !c.archivee && c.periodicite === 'mensuel' && c.montant > 0).sort((x, y) => x.le.getTime() - y.le.getTime())
+}
+
+// Les années à montrer, de la plus récente (éventuellement déjà préparée) à la première.
 export function anneesConnues(cats: Categorie[], budgets: Budget[], courante: number) {
-  const l = [courante, ...budgets.map((b) => b.annee), ...cats.flatMap((c) => (c.cree_le ? [an4(c.cree_le)] : []))]
+  const l = [courante, ...budgets.map((b) => b.annee), ...cats.map(debut).filter(Boolean)]
   const min = Math.min(...l), max = Math.max(...l)
   return Array.from({ length: max - min + 1 }, (_, i) => max - i)
-}
-
-// Les budgets d'une année tels qu'ils étaient : catégories déjà créées et pas encore archivées avant cette année-là.
-export function historique(brutes: Categorie[], budgets: Budget[], deps: Depense[], reels: Reel[], p: Portee, an: number, aujourdhui: Date) {
-  const en = (a: number) => pourAnnee(brutes, budgets, a).filter((c) => dansPortee(c, p)
-    && (!c.cree_le || an4(c.cree_le) <= a) && (!c.archivee || (!!c.archivee_le && an4(c.archivee_le) >= a)))
-  const total = (l: Categorie[]) => arrondi(l.reduce((s, c) => s + prevuAnnuel(c), 0))
-  const lignes = en(an).map((c) => ({
-    c, prevu: arrondi(prevuAnnuel(c)),
-    reel: arrondi(Array.from({ length: 12 }, (_, i) => depenseCategorie(c, deps, an * 12 + i, aujourdhui, reels)).reduce((s, x) => s + x, 0)),
-  }))
-  const avant = en(an - 1)
-  return {
-    lignes, prevu: total(lignes.map((l) => l.c)), avant: avant.length ? total(avant) : null,
-    reel: arrondi(lignes.filter((l) => l.c.genre !== 'cagnotte').reduce((s, l) => s + l.reel, 0)),
-  }
 }
 
 // L'année dont on prépare les budgets : la suivante dès décembre, sinon celle en cours.
@@ -188,15 +218,8 @@ export function annee(cats: Categorie[], deps: Depense[], reels: Reel[], p: Port
     const reel = arrondi(vis.reduce((s, c) => s + depenseCategorie(c, deps, m, aujourdhui, reels), 0))
     return { m, reel, futur: m > courant }
   })
-  const parTheme = new Map<string, { theme: string; prevu: number; reel: number }>()
-  for (const c of vis) {
-    const t = parTheme.get(c.theme) ?? { theme: c.theme, prevu: 0, reel: 0 }
-    t.prevu += prevuAnnuel(c)
-    t.reel += mensuel.reduce((s, x) => s + depenseCategorie(c, deps, x.m, aujourdhui, reels), 0)
-    parTheme.set(c.theme, t)
-  }
-  const themes = [...parTheme.values()].map((t) => ({ ...t, prevu: arrondi(t.prevu), reel: arrondi(t.reel) }))
-    .sort((a, b) => b.prevu - a.prevu)
+  const themes = parTheme(vis.map((c) => ({ c, prevu: arrondi(prevuAnnuel(c)),
+    reel: arrondi(mensuel.reduce((s, x) => s + depenseCategorie(c, deps, x.m, aujourdhui, reels), 0)) }))).sort((a, b) => b.prevu - a.prevu)
   const ecoules = mensuel.filter((x) => !x.futur)
   const reelADate = arrondi(ecoules.reduce((s, x) => s + x.reel, 0))
   return { prevu, lisse: arrondi(prevu / 12), mensuel, themes, reelADate, prevuADate: arrondi((prevu / 12) * ecoules.length) }

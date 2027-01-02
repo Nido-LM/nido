@@ -59,6 +59,3 @@ _(rien)_
 ```
 
 Nouvelle appli : crée `docs/taches/<appli>.md` sur ce format, elle apparaît toute seule dans le README.
-
-Homy n’a pas de liste ici : c’est l’appli de Léa, ses idées sont dans [son README](../../apps/homy/README.md).
-Léa peut créer `docs/taches/homy.md` si elle le souhaite.
