@@ -8,7 +8,7 @@ import type { Magasin } from '../coeur/magasin'
 import type { Coffre } from '../coeur/types'
 import { AjouterCommun } from './EspaceCommun'
 import { Erreur, useAction } from './commun'
-import { Comptes } from './Comptes'
+import { Comptes, Acces } from './Comptes'
 import { Partage, type Cible } from './Partage'
 
 const MOT = 'EFFACER'
@@ -79,6 +79,7 @@ export function Reglages({ session, magasin, relais, coffre, donnees, onCommun, 
       )}
 
       <Comptes session={session} donnees={donnees} />
+      {cible && <Acces session={session} donnees={donnees} />}
 
       {magasin.communs && !donnees.communs.length && <AjouterCommun session={session} communs={magasin.communs} onPret={onCommun} />}
 

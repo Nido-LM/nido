@@ -62,7 +62,7 @@ export function Banque({ magasin, utilisateur, relais, retour = null, onRetourPr
   else {
     ecran = (
       <Ouvert
-        magasin={magasin} session={{ magasin, cle, utilisateur }} coffre={coffre} verrouiller={verrouiller}
+        magasin={magasin} session={{ magasin, cle, utilisateur, communs: magasin.communs }} coffre={coffre} verrouiller={verrouiller}
         relais={relais} retour={retour} onRetourPris={retourPris}
         relireCoffre={relireCoffre} onEfface={async () => { setCle(null); await relireCoffre() }} onSortir={onSortir}
       />

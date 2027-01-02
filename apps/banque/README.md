@@ -3,16 +3,17 @@
 > 🏠 Vue d’ensemble de Nido, toutes les applis et toutes les tâches : [README principal](../../README.md). Ici : le module bancaire.
 
 Ses opérations bancaires dans un coffre que personne d’autre ne peut ouvrir. Chacun a le sien, avec son compte Nido.
-Module **séparé et temporaire** : il est fait pour être branché dans Homy plus tard, si Léa est d’accord. Homy n’est pas modifiée.
+Module **séparé et temporaire** : il est fait pour être branché dans Homy plus tard, si Léa est d’accord. Homy lit déjà les comptes partagés, dans son écran « Analyse ».
 
 ## Ce qu’il fait
 
 - **Coffre** ouvert par une clé d’accès (Face ID, Touch ID, Windows Hello), avec un code de secours à noter.
 - **Import** d’un fichier de la banque : CSV Caisse d’Épargne, texte LCL, OFX ou QIF. Réimporter n’ajoute pas de doublon.
-- **Connexion aux banques** en lecture seule, par [Enable Banking](https://enablebanking.com). Un bouton « Actualiser » va chercher
-  les nouvelles opérations : rien ne part vers la banque sans qu’on appuie.
-- **Coffre commun** pour un compte joint : chacun l’ouvre avec sa propre clé d’accès, après une invitation par code. Import de
-  fichiers seulement, sans connexion aux banques.
+- **Connexion aux banques** en lecture seule, par [Enable Banking](https://enablebanking.com). Les nouvelles
+  opérations arrivent **à la première ouverture du coffre de la journée**, ou avec le bouton « Actualiser ». Rien ne se fait coffre
+  fermé : l’autorisation y est chiffrée, et le serveur ne peut pas s’en servir.
+- **Coffre commun** pour un compte joint : chacun l’ouvre avec sa propre clé d’accès, après une invitation par code. On y
+  importe des fichiers, ou on y donne accès à un compte relié à sa banque, **compte par compte**. Les autres restent privés.
 - **Opérations** par mois et par compte, totaux, recherche dans tout l’historique.
 - **Soldes**, quand la banque ou le fichier les donne, et **catégories** trouvées seules, corrigeables d’un geste.
 - **Partage avec Homy** : chacun choisit ses comptes, et peut tout retirer. Voir [plus bas](#le-partage-avec-homy).
@@ -51,6 +52,10 @@ Il a sa propre clé, tirée au hasard. Chaque membre la garde **dans son coffre 
 
 Supabase ne garde que l’empreinte de la preuve et la clé enfermée : ni le code, ni la clé. Il sait en revanche **qui partage un coffre
 avec qui**. Quatre personnes au plus, toutes avec les mêmes droits. Quand la dernière part, tout est effacé.
+
+**Donner accès à un compte** (Réglages, « Qui voit quel compte ») le déplace dans le commun, avec son historique et son solde.
+L’autorisation de la banque, elle, reste dans le coffre de la personne qui l’a reliée : le commun se met à jour quand elle ouvre le sien.
+« Reprendre » fait le chemin inverse.
 
 **Limite.** Quelqu’un qui part garde ce qu’il a déjà lu, et la clé n’est pas changée : c’est le serveur qui lui refuse l’accès ensuite.
 Pour repartir d’une clé neuve, créer un nouveau coffre commun et y réimporter les fichiers.

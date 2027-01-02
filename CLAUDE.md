@@ -6,4 +6,5 @@
 4. Dans chaque pull request, mets à jour `docs/taches/<appli>.md` (jamais la partie générée du README) et, si l'appli
    fait quelque chose de nouveau, sa description dans le README. Mode d'emploi : [docs/taches/LISEZMOI.md](docs/taches/LISEZMOI.md).
 5. Ne touche pas à l'appli de quelqu'un d'autre sans son accord sur une modification précise. Homy (`apps/homy`) est celle de Léa.
+   **Mises à jour de Homy** : l'état du branchement avec Nido Banque et la suite à faire sont dans [docs/banque/homy.md](docs/banque/homy.md).
 6. Ne fusionne dans `main` que sur demande expresse : `main` est en ligne.
