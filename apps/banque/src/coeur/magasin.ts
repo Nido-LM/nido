@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import type { LignePartage } from '../partage/lecteur'
 import type { Bloc, Coffre, Enveloppe } from './types'
 
 /** Le bloc ou le coffre a changé sur un autre appareil depuis la dernière lecture. */
@@ -43,6 +44,14 @@ export interface Communs {
   invitation(preuve: string): Promise<{ commun: string; enveloppe: Enveloppe } | null>
   rejoindre(preuve: string): Promise<void>
   quitter(id: string): Promise<void>
+  /** La copie que Homy peut lire. `qui` : ses propres comptes, ou null pour ceux du coffre commun. */
+  partages(id: string, qui: string | null): MagasinPartages
+}
+
+export interface MagasinPartages {
+  lire(): Promise<Omit<LignePartage, 'maj'>[]>
+  ecrire(l: Omit<LignePartage, 'maj'>[]): Promise<void>
+  supprimer(ids: string[]): Promise<void>
 }
 
 const PAGE = 500
@@ -79,6 +88,33 @@ function blocsSupabase(client: SupabaseClient, table: string, colonne: string, p
     async supprimerBlocs(ids) {
       for (let i = 0; i < ids.length; i += 100) {
         const { error } = await client.from(table).delete().in('id', ids.slice(i, i + 100))
+        verifier(error)
+      }
+    },
+  }
+}
+
+function partagesSupabase(client: SupabaseClient, commun: string, qui: string | null): MagasinPartages {
+  return {
+    async lire() {
+      const lignes: Omit<LignePartage, 'maj'>[] = []
+      for (let debut = 0; ; debut += PAGE) {
+        const q = client.from('banque_partages').select('commun_id, id, user_id, donnees').eq('commun_id', commun)
+        const { data, error } = await (qui ? q.eq('user_id', qui) : q.is('user_id', null)).order('id').range(debut, debut + PAGE - 1)
+        verifier(error)
+        lignes.push(...(data ?? []))
+        if ((data?.length ?? 0) < PAGE) return lignes
+      }
+    },
+    async ecrire(l) {
+      for (let i = 0; i < l.length; i += 40) {
+        const { error } = await client.from('banque_partages').upsert(l.slice(i, i + 40), { onConflict: 'commun_id,id' })
+        verifier(error)
+      }
+    },
+    async supprimer(ids) {
+      for (let i = 0; i < ids.length; i += 100) {
+        const { error } = await client.from('banque_partages').delete().eq('commun_id', commun).in('id', ids.slice(i, i + 100))
         verifier(error)
       }
     },
@@ -133,6 +169,7 @@ export function magasinSupabase(client: SupabaseClient, utilisateur: string): Ma
       },
       rejoindre: (preuve) => appeler('banque_commun_rejoindre', { p_preuve: preuve }),
       quitter: (id) => appeler('banque_commun_quitter', { p_commun: id }),
+      partages: (id, qui) => partagesSupabase(client, id, qui),
     },
   }
 }
