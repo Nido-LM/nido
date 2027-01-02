@@ -14,12 +14,12 @@ export function SectionCagnottes({ etat, portee, aller }: { etat: Etat; portee: 
         {l.map((c) => {
           const verse = etat.cagnottes[c.id] ?? 0
           return (
-            <button key={c.id} className={`carte c-${c.couleur}`} style={{ flex: 'none', minHeight: 0 }} onClick={() => aller({ nom: 'saisie', categorie: c.id })}>
-              <span className="rond"><Icone nom={c.icone} /></span>
+            <button key={c.id} className="carte" onClick={() => aller({ nom: 'saisie', categorie: c.id })}>
+              <span className="rond"><Icone nom={c.icone} size={20} /></span>
               <span className="nom">{c.nom}</span>
               <span className="montant">{euros(verse)}{c.montant > 0 && <small> / {euros(c.montant)}</small>}</span>
               {c.montant > 0 && <span className="barre"><i style={{ width: `${Math.min(100, (verse / c.montant) * 100)}%` }} /></span>}
-              <small>Ajouter un versement</small>
+              <span className="sous">Ajouter un versement</span>
             </button>
           )
         })}
