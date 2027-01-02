@@ -17,6 +17,9 @@ _(rien)_
 - **Écran d'entrée pour tablette** (demande de Max, 01/01) : page `/entree/` en ligne, au design de Homy et sans exemples depuis le
   02/01. Reste : l'essayer sur la Galaxy Tab A11.
 
+- **Écran d'entrée : vrai prochain train** (demande de Max, 02/01) : trajet choisi dans Nido Transports, retards, suppressions, voie et état
+  de la ligne ; aussi sur le cadre photo, toujours ou aux heures choisies. Heures du mode nuit au choix, thème sombre du coucher au
+  lever du soleil. À essayer par Max sur la tablette.
 - **Écran d'entrée : widgets et couleur au choix** (demandes de Max, 02/01) : afficher, cacher et ranger chaque bloc, une photo en
   widget, cercle de couleurs pour la teinte dominante. À essayer par Max sur la tablette.
 - **Écran d'entrée : photos partagées, agenda et sortie** (demandes de Max, 02/01) : tablette reliée par un code dans Réglages ›

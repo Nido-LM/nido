@@ -71,6 +71,12 @@ svg{display:block}
 #rappels b{font-weight:600;flex:0 0 auto;min-width:4.2em}
 #rappels span{flex:1 1 0%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #rappels .plus{color:#5d6353}
+#wtrain h2{display:flex;align-items:center;margin-bottom:.2em}
+#wtrain h2 b{border-radius:.35em;padding:0 .45em;margin-right:.5em;font-weight:700}
+#wtrain .g{display:flex;align-items:baseline;justify-content:space-between;font-size:2.8em;font-weight:500;letter-spacing:-.03em;line-height:1.15}
+#wtrain .g em{font-style:normal;font-size:.6em;letter-spacing:0;color:#35511e;font-weight:600}
+#wtrain p{margin:.1em 0 0;font-size:1.1em;line-height:1.3;color:#5d6353}
+#wtrain .al{color:#8c2f12;font-weight:600;max-height:2.6em;overflow:hidden}
 #jours div{display:flex;align-items:center;font-size:1.25em;padding:.5em 0;border-top:1px solid rgba(35,41,26,.1)}
 #jours div:first-child{border-top:0;padding-top:0}#jours div:last-child{padding-bottom:0}
 #jours .ic{width:2.1em;height:2.1em;border-radius:.6em;background:#dbe6bd;color:#35511e;margin-right:.7em;padding:.4em;flex:0 0 auto}
@@ -104,7 +110,9 @@ background-image:linear-gradient(rgba(18,22,13,.12),rgba(18,22,13,.12)),linear-g
 .debout .col.grand{flex:1 0 auto}
 .debout .col+.col{margin:.75em 0 0}
 .debout .meteo{min-height:34em}
-.debout .horloge{flex-direction:row-reverse}
+.debout .horloge,.serre .horloge{flex-direction:row-reverse}
+.serre .horloge .h{font-size:4.8em}.serre .horloge .dl{font-size:1.25em;margin-top:.1em}
+.serre .col .carte:not(.meteo){padding:.9em 1.25em}.serre .col>*{margin-bottom:.6em}.serre .col>.fin{margin-bottom:0}
 
 /* fenêtres */
 .voile{background:rgba(18,22,13,.6);display:flex;align-items:center;justify-content:center;padding:1em;z-index:3}
@@ -144,6 +152,31 @@ background-image:linear-gradient(rgba(18,22,13,.12),rgba(18,22,13,.12)),linear-g
 .fich{display:inline-block;position:relative;overflow:hidden;line-height:46px;background:#1c3306;color:#fff}
 .fich input{position:absolute;top:0;left:0;width:100%;height:100%;opacity:0;cursor:pointer}
 
+.heures input{height:46px;border-radius:12px;border:1px solid rgba(35,41,26,.25);background:#fff;padding:0 10px;margin:0 .5em;font-size:17px;font-weight:600}
+.heures span{white-space:nowrap}
+
+/* Sombre : du coucher au lever du soleil. Les verts d'ici suivent aussi la couleur choisie. */
+.sombre,.sombre .boite{color:#e9eadf}
+.sombre #veille,.sombre #accueil{background:#12160d}
+.sombre #ombre{height:100%;background:-webkit-linear-gradient(top,rgba(0,0,0,.3),rgba(0,0,0,.65));background:linear-gradient(to bottom,rgba(0,0,0,.3),rgba(0,0,0,.65))}
+.sombre .carte{background-color:#1f2417}
+.sombre .carte.meteo{background-color:#2d3f1c;-webkit-box-shadow:inset 0 0 0 100em rgba(0,0,0,.45);box-shadow:inset 0 0 0 100em rgba(0,0,0,.45)}
+.sombre #seg .on,.sombre .fort{background:#dbe6bd;color:#1c3306}
+.sombre .horloge .dl,.sombre #rappels .plus,.sombre #jours .p,.sombre #jours em,.sombre #wtrain p,.sombre .boite p,.sombre .lg small{color:#a3a894}
+.sombre .outils button,.sombre .lg .f,.sombre .b,.sombre .duo button,.sombre .champ input,.sombre .heures input{background:#2d3323;color:#e9eadf}
+.sombre .champ input,.sombre .heures input{border-color:rgba(255,255,255,.2)}
+.sombre .heures input{color-scheme:dark}
+.sombre #mot{background:#3f2946;color:#ead0f0}
+.sombre #jours .ic{background:#35511e;color:#dbe6bd}
+.sombre #jours div,.sombre .lg,.sombre .trouve button{border-color:rgba(255,255,255,.12)}
+.sombre #wtrain .g em,.sombre #vign button{color:#dbe6bd}
+.sombre #wtrain .al{color:#ffb199}
+.sombre .boite{background:#171b10}
+.sombre #code{color:#e9eadf}
+.sombre .b.menu,.sombre .duo .ok,.sombre .fich,.sombre #toast span{background:#dbe6bd;color:#1c3306}
+.sombre .lg input[type=checkbox]{background:#4a4f3e}
+.sombre .lg input[type=checkbox]:checked{background:#6b8550}
+
 /* message */
 #toast{position:absolute;z-index:6;left:0;right:0;top:1.4em;text-align:center;opacity:0;pointer-events:none;-webkit-transition:opacity .3s;transition:opacity .3s}
 #toast span{display:inline-block;max-width:90%;background:#1c3306;color:#fff;font-weight:600;font-size:1.1em;padding:.7em 1.4em;border-radius:2em;}
@@ -178,7 +211,7 @@ background-image:linear-gradient(rgba(18,22,13,.12),rgba(18,22,13,.12)),linear-g
     </svg>
   <div class="cliche" id="pa"></div><div class="cliche" id="pb"></div><div id="ombre"></div>
  </div>
- <div id="infos"><div><span class="h"></span><span class="dl"></span></div><div id="vmeteo"></div></div>
+ <div id="infos"><div><span class="h"></span><span class="dl"></span></div><div id="vmeteo"><div id="vtrain"></div><div id="vm"></div></div></div>
 </button>
 
 <button class="vue" id="nuit" aria-label="Écran de nuit, toucher pour réveiller"><span class="h"></span></button>
@@ -200,6 +233,7 @@ background-image:linear-gradient(rgba(18,22,13,.12),rgba(18,22,13,.12)),linear-g
     <div class="outils" id="outils"><button id="plein" class="cache" aria-label="Plein écran"><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M220,48V88a12,12,0,0,1-24,0V60H168a12,12,0,0,1,0-24h40A12,12,0,0,1,220,48ZM88,196H60V168a12,12,0,0,0-24,0v40a12,12,0,0,0,12,12H88a12,12,0,0,0,0-24Zm120-40a12,12,0,0,0-12,12v28H168a12,12,0,0,0,0,24h40a12,12,0,0,0,12-12V168A12,12,0,0,0,208,156ZM88,36H48A12,12,0,0,0,36,48V88a12,12,0,0,0,24,0V60H88a12,12,0,0,0,0-24Z"/></svg></button><button id="rouage" aria-label="Réglages"><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M237.94,107.21a8,8,0,0,0-3.89-5.4l-29.83-17-.12-33.62a8,8,0,0,0-2.83-6.08,111.91,111.91,0,0,0-36.72-20.67,8,8,0,0,0-6.46.59L128,41.85,97.88,25a8,8,0,0,0-6.47-.6A111.92,111.92,0,0,0,54.73,45.15a8,8,0,0,0-2.83,6.07l-.15,33.65-29.83,17a8,8,0,0,0-3.89,5.4,106.47,106.47,0,0,0,0,41.56,8,8,0,0,0,3.89,5.4l29.83,17,.12,33.63a8,8,0,0,0,2.83,6.08,111.91,111.91,0,0,0,36.72,20.67,8,8,0,0,0,6.46-.59L128,214.15,158.12,231a7.91,7.91,0,0,0,3.9,1,8.09,8.09,0,0,0,2.57-.42,112.1,112.1,0,0,0,36.68-20.73,8,8,0,0,0,2.83-6.07l.15-33.65,29.83-17a8,8,0,0,0,3.89-5.4A106.47,106.47,0,0,0,237.94,107.21ZM128,168a40,40,0,1,1,40-40A40,40,0,0,1,128,168Z"/></svg></button></div>
     <div><span class="h"></span><span class="dl"></span></div></div>
    <div id="mot"></div>
+   <div class="carte cache" id="wtrain"></div>
    <div class="carte cache" id="rappels"></div>
    <div class="carte" id="jours"></div>
    <div class="carte cache" id="wphoto"></div>
@@ -218,7 +252,7 @@ background-image:linear-gradient(rgba(18,22,13,.12),rgba(18,22,13,.12)),linear-g
  <h3>Sur l'écran</h3>
  <p>Affichez ce que vous voulez, et rangez-le avec les flèches. La météo prend la grande place : à gauche si elle est en premier, sinon à droite.</p>
  <div id="choix"></div>
- <p style="margin-top:.8em">Bientôt, quand ils seront vraiment reliés : train, portail, courrier, chauffage, lave-linge et sonnette.</p>
+ <p style="margin-top:.8em">Bientôt, quand ils seront vraiment reliés : portail, courrier, chauffage, lave-linge et sonnette.</p>
  <h3>La couleur</h3>
  <div class="teinte"><div id="roue"><canvas width="420" height="420"></canvas><div id="point"></div></div>
   <div class="teintes"><p>Touchez le cercle. Au bord, la couleur est vive ; au centre, elle est douce.</p><button class="b" data-c="">Vert d'origine</button><button class="b" data-c="345,.75">Bordeaux</button><button class="b" data-c="215,.7">Bleu</button><button class="b" data-c="18,.75">Terre cuite</button><button class="b" data-c="290,.5">Prune</button></div></div>
@@ -232,8 +266,13 @@ background-image:linear-gradient(rgba(18,22,13,.12),rgba(18,22,13,.12)),linear-g
  <div id="vign"></div>
  <label class="b fich">Ajouter des photos<input type="file" id="ph" accept="image/*" multiple></label>
  </div>
- <h3>Veille</h3>
- <label class="lg"><span>Écran noir de 23 h à 6 h 30</span><input type="checkbox" id="inuit"></label>
+ <h3>Le prochain train</h3>
+ <label class="lg"><span>Toujours affiché</span><input type="checkbox" id="itrain"></label>
+ <div class="lg heures" id="htrain"><span>De<input type="time" id="train0" aria-label="Train : début">à<input type="time" id="train1" aria-label="Train : fin"></span></div>
+ <h3>Le soir et la nuit</h3>
+ <label class="lg"><span>Thème sombre du coucher au lever du soleil<small id="soleil"></small></span><input type="checkbox" id="isombre"></label>
+ <label class="lg"><span>Écran noir la nuit, avec l'heure seule</span><input type="checkbox" id="inuit"></label>
+ <div class="lg heures" id="hnuit"><span>De<input type="time" id="nuit0" aria-label="Nuit : début">à<input type="time" id="nuit1" aria-label="Nuit : fin"></span></div>
  <h3>Essayer</h3>
  <div class="essais"><button class="b" data-s="veille">Cadre photo</button><button class="b" data-s="nuit">La nuit</button></div>
  <p style="margin-top:1em">La météo vient d'Open-Meteo, qui reçoit seulement la ville choisie.</p>
@@ -264,7 +303,9 @@ var photos = lire('photos', []);
 var mot = lire('mot', '');
 var SERVEUR = 'https://xekskwmyyafnjuumunqc.supabase.co';
 var jeton = lire('jeton', ''), relie = lire('relie', false), reglage = lire('reglage', { mode: 'veille' }), rappels = lire('rappels', null), partage = [];
-var nuitAuto = lire('nuit', true);
+var nuitAuto = lire('nuit', true), sombreAuto = lire('sombre', true), trainToujours = lire('traintoujours', true);
+var plages = { nuit: lire('nuith', [1380, 390]), train: lire('trainh', [300, 600]) }; /* en minutes depuis minuit */
+function dansPlage(p) { var d = new Date(), m = d.getHours() * 60 + d.getMinutes(); return p[0] < p[1] ? m >= p[0] && m < p[1] : m >= p[0] || m < p[1]; }
 var lieu = villes[0] ? 0 : 1;
 
 /* Taille : tout est en em, calé sur l'écran. */
@@ -284,8 +325,8 @@ window.addEventListener('orientationchange', function () { setTimeout(taille, 30
 /* Vues : cadre, nuit, accueil. Retour au cadre après 90 secondes sans toucher. */
 var vue = 'veille', dodo;
 function ouvrir(i, o) { cl($(i), 'on', o); }
-function aller(v) { if (v === 'veille' && vue !== 'veille') changer('veille'); if (v === 'accueil' && vue !== v) synchro(60000); vue = v; ['veille', 'nuit', 'accueil'].forEach(function (x) { ouvrir(x, x === v); }); relance(); }
-function estNuit() { var d = new Date(), m = d.getHours() * 60 + d.getMinutes(); return nuitAuto && (m >= 1380 || m < 390); }
+function aller(v) { if (v === 'veille' && vue !== 'veille') changer('veille'); if (v === 'accueil' && vue !== v) synchro(60000); vue = v; lireTrain(); ['veille', 'nuit', 'accueil'].forEach(function (x) { ouvrir(x, x === v); }); relance(); }
+function estNuit() { return nuitAuto && dansPlage(plages.nuit); }
 function repos() { fermer(); aller(estNuit() ? 'nuit' : 'veille'); }
 function relance() {
   clearTimeout(dodo);
@@ -307,8 +348,23 @@ function tic() {
   var d = new Date(), j = JOURS[d.getDay()] + ' ' + (d.getDate() === 1 ? '1er' : d.getDate()) + ' ' + MOIS[d.getMonth()], n = estNuit();
   tous('.h', function (e) { e.textContent = heure(d); });
   tous('.dl', function (e) { e.textContent = j; });
-  agenda();
+  agenda(); lireTrain(); train(); teinter();
   if (n !== derniereNuit) { derniereNuit = n; if (vue !== 'accueil') aller(n ? 'nuit' : 'veille'); }
+}
+
+/* Lever et coucher du soleil, calculés ici : marche aussi sans réseau. Rend deux heures en millisecondes, à deux minutes près. */
+function soleil(v) {
+  var R = Math.PI / 180, n = Math.round(Date.now() / 86400000 - 10957.5 + v.o / 360), J = n - v.o / 360, M = (357.5291 + .98560028 * J) % 360;
+  var C = 1.9148 * Math.sin(M * R) + .02 * Math.sin(2 * M * R) + .0003 * Math.sin(3 * M * R), L = (M + C + 282.9372) % 360;
+  var midi = J + .0053 * Math.sin(M * R) - .0069 * Math.sin(2 * L * R), dec = Math.asin(Math.sin(L * R) * Math.sin(23.44 * R));
+  var c = (Math.sin(-.833 * R) - Math.sin(v.a * R) * Math.sin(dec)) / (Math.cos(v.a * R) * Math.cos(dec)), w = Math.acos(Math.max(-1, Math.min(1, c))) / R / 360;
+  function ms(j) { return (j + 10957.5) * 86400000; }
+  return [ms(midi - w), ms(midi + w)];
+}
+function teinter() {
+  var s = soleil(villes[0] || villes[1]), t = Date.now();
+  cl(document.body, 'sombre', sombreAuto && (t < s[0] || t >= s[1]));
+  txt('soleil', 'Aujourd\'hui : lever à ' + heureFr(new Date(s[0])) + ', coucher à ' + heureFr(new Date(s[1])) + ' à ' + (villes[0] || villes[1]).n);
 }
 
 /* Météo réelle : Open-Meteo, sans compte. */
@@ -378,7 +434,7 @@ function meteo() {
   }
   agenda(); serrer();
   vm = fraiche(0) || fraiche(1);
-  txt('vmeteo', vm ? vm.t + '° à ' + (vm === meteos[0] ? villes[0] : villes[1]).n + (pluieBientot(vm) ? ', pluie bientôt' : '') : '');
+  txt('vm', vm ? vm.t + '° à ' + (vm === meteos[0] ? villes[0] : villes[1]).n + (pluieBientot(vm) ? ', pluie bientôt' : '') : '');
 }
 [0, 1].forEach(function (i) {
   clic('l' + i, function () { lieu = i; meteo(); });
@@ -408,10 +464,11 @@ function chercher(i) {
 function dessine() { txt('mot', mot); cl($('mot'), 'cache', !mot); serrer(); }
 
 /* Ce qu'on affiche, et dans quel ordre. Ce qui est vide reste caché même si c'est choisi. */
-var BLOCS = { meteo: ['wmeteo', 'Météo'], heure: ['wheure', 'Heure et date'], mot: ['mot', 'Petit mot'], agenda: ['rappels', 'Agenda du jour'], jours: ['jours', 'Météo des prochains jours'], photo: ['wphoto', 'Une de vos photos'] };
+var BLOCS = { meteo: ['wmeteo', 'Météo'], heure: ['wheure', 'Heure et date'], train: ['wtrain', 'Prochain train'], mot: ['mot', 'Petit mot'], agenda: ['rappels', 'Agenda du jour'], jours: ['jours', 'Météo des prochains jours'], photo: ['wphoto', 'Une de vos photos'] };
 var blocs = lire('blocs', null) || { o: [], non: ['photo'] }, rangement = '';
 blocs.o = blocs.o.filter(function (b) { return BLOCS[b]; });
-Object.keys(BLOCS).forEach(function (b) { if (blocs.o.indexOf(b) < 0) blocs.o.push(b); });
+/* Un bloc nouveau se range après celui qui le précède ici. */
+Object.keys(BLOCS).forEach(function (b, i, l) { if (blocs.o.indexOf(b) < 0) blocs.o.splice(i ? blocs.o.indexOf(l[i - 1]) + 1 : 0, 0, b); });
 function choisi(b) { return blocs.non.indexOf(b) < 0; }
 function rempli(b) { return !$(BLOCS[b][0]).classList.contains('cache'); }
 function placer() {
@@ -438,7 +495,7 @@ function choix() {
   blocs.o.forEach(function (b, i) {
     var d = document.createElement('div'), n = document.createElement('span'), c = document.createElement('input'), s;
     d.className = 'lg'; n.className = 'n'; n.textContent = BLOCS[b][1];
-    if (!rempli(b)) { s = document.createElement('small'); s.textContent = 'Rien à montrer pour l\'instant'; n.appendChild(s); }
+    if (!rempli(b)) { s = document.createElement('small'); s.textContent = b !== 'train' ? 'Rien à montrer pour l\'instant' : !relie ? 'Reliez d\'abord la tablette à Nido, plus bas' : !trainVoulu() ? 'Hors des heures choisies, plus bas' : ligneTrain ? 'Aucun train annoncé pour l\'instant' : 'Le trajet se choisit dans Nido Transports'; n.appendChild(s); }
     [['↑', -1, 'Monter'], ['↓', 1, 'Descendre']].forEach(function (f) {
       var v = document.createElement('button'); v.className = 'f'; v.textContent = f[0]; v.setAttribute('aria-label', f[2] + ' : ' + BLOCS[b][1]); v.disabled = !blocs.o[i + f[1]];
       v.addEventListener('click', function () { blocs.o.splice(i, 1); blocs.o.splice(i + f[1], 0, b); blocsChanges(); });
@@ -449,7 +506,7 @@ function choix() {
     d.appendChild(n); d.appendChild(c); z.appendChild(d);
   });
 }
-function blocsChanges() { garder('blocs', blocs); serrer(); choix(); }
+function blocsChanges() { garder('blocs', blocs); train(); serrer(); choix(); lireTrain(); }
 
 /* Couleur dominante : on reprend les règles vertes de la feuille de style en changeant la teinte. Chaque couleur garde la
    luminosité perçue de l'originale, donc les textes restent aussi lisibles que sur le vert, quelle que soit la teinte. */
@@ -496,12 +553,13 @@ function colorer() {
   colorer();
 })();
 
-/* Rien de vide à l'écran ; et s'il y a trop à montrer, les jours les plus lointains laissent la place. */
+/* Rien de vide à l'écran ; s'il y a trop à montrer, les jours les plus lointains laissent la place, puis l'heure se fait plus petite. */
 function serrer() {
   var a = $('accueil'), l = $('jours').children, i;
-  cl($('jours'), 'cache', !l.length); placer();
+  cl(a, 'serre', false); cl($('jours'), 'cache', !l.length); placer();
   for (i = 0; i < l.length; i++) cl(l[i], 'cache', false);
   for (i = choisi('jours') ? l.length - 1 : -1; i >= 0 && a.scrollHeight > a.clientHeight + 1; i--) { cl(l[i], 'cache', true); if (!i) cl($('jours'), 'cache', true); }
+  if (a.scrollHeight > a.clientHeight + 1) cl(a, 'serre', true);
 }
 
 var scenes = {
@@ -512,7 +570,7 @@ tous('[data-s]', function (b) { b.addEventListener('click', function () { scenes
 
 /* Réglages */
 function reglages() {
-  $('imot').value = mot; $('ville0').value = villes[0] ? villes[0].n : ''; $('ville1').value = villes[1].n; $('inuit').checked = nuitAuto;
+  $('imot').value = mot; $('ville0').value = villes[0] ? villes[0].n : ''; $('ville1').value = villes[1].n; $('inuit').checked = nuitAuto; $('itrain').checked = trainToujours; $('isombre').checked = sombreAuto; heures();
   txt('r0', ''); txt('r1', ''); etatLien(); vignettes(); choix(); ouvrir('regl', true);
 }
 clic('rouage', reglages);
@@ -524,7 +582,20 @@ clic('nido', function () {
   window.location.href = '/';
 });
 $('imot').addEventListener('input', function () { mot = this.value; garder('mot', mot); dessine(); });
-$('inuit').addEventListener('change', function () { nuitAuto = this.checked; garder('nuit', nuitAuto); derniereNuit = estNuit(); });
+$('inuit').addEventListener('change', function () { nuitAuto = this.checked; garder('nuit', nuitAuto); derniereNuit = estNuit(); heures(); });
+$('isombre').addEventListener('change', function () { sombreAuto = this.checked; garder('sombre', sombreAuto); teinter(); });
+$('itrain').addEventListener('change', function () { trainToujours = this.checked; garder('traintoujours', trainToujours); heures(); lireTrain(); train(); });
+function heures() {
+  cl($('hnuit'), 'cache', !nuitAuto); cl($('htrain'), 'cache', trainToujours);
+  ['nuit', 'train'].forEach(function (k) { [0, 1].forEach(function (i) { $(k + i).value = deux(Math.floor(plages[k][i] / 60)) + ':' + deux(plages[k][i] % 60); }); });
+}
+['nuit', 'train'].forEach(function (k) { [0, 1].forEach(function (i) {
+  $(k + i).addEventListener('change', function () {
+    var m = /^(\d\d):(\d\d)/.exec(this.value);
+    if (!m) { heures(); return; }
+    plages[k][i] = m[1] * 60 + Number(m[2]); garder(k + 'h', plages[k]); derniereNuit = estNuit(); lireTrain(); train();
+  });
+}); });
 
 /* Plein écran : inutile si la page est déjà ouverte depuis l'écran d'accueil de la tablette. */
 var R = document.documentElement, entrer = R.requestFullscreen || R.webkitRequestFullscreen, sortir = document.exitFullscreen || document.webkitExitFullscreen;
@@ -579,8 +650,8 @@ function synchro(delai) {
   enCours = true; derniere = Date.now();
   appeler({ action: 'etat', jeton: jeton, ai: partage.map(function (p) { return p.n; }) }, function (r) {
     var noms, change;
-    if (!r.relie) { enCours = false; if (relie) { relie = false; garder('relie', false); ranger([]); rappels = null; garder('rappels', null); reglage = { mode: 'veille' }; etatLien(); changer(''); agenda(); serrer(); } return; }
-    if (!relie) { relie = true; garder('relie', true); clearInterval(attente); dire('Tablette reliée à Nido'); }
+    if (!r.relie) { enCours = false; if (relie) { relie = false; garder('relie', false); ligneTrain = null; train(); ranger([]); rappels = null; garder('rappels', null); reglage = { mode: 'veille' }; etatLien(); changer(''); agenda(); serrer(); } return; }
+    if (!relie) { relie = true; garder('relie', true); clearInterval(attente); dire('Tablette reliée à Nido'); trainLu = 0; lireTrain(); }
     change = reglage.mode !== r.mode || reglage.fixe !== r.fixe;
     reglage = { mode: r.mode, fixe: r.fixe, ordre: r.photos }; garder('reglage', reglage);
     /* Agenda en panne : on garde les rappels du jour déjà reçus. */
@@ -629,6 +700,43 @@ function agenda() {
     v.appendChild(n); z.appendChild(v);
   });
   serrer();
+}
+/* Prochain train : le trajet choisi dans Nido Transports par la personne qui a relié la tablette. Lu chaque minute quand l'écran
+   est réveillé ; en veille, toutes les 2 minutes de 5 h à 10 h et toutes les 5 minutes sinon ; jamais la nuit, ni hors des heures
+   choisies (les quotas d'Île-de-France Mobilités sont par jour). */
+var ligneTrain = null, listeTrains = [], etatTrain = null, trainLu = 0, trainRecu = 0;
+function trainVoulu() { return choisi('train') && (trainToujours || dansPlage(plages.train)); }
+function lireTrain() {
+  if (!relie || !trainVoulu() || vue === 'nuit' || Date.now() - trainLu < (vue === 'accueil' ? 58000 : dansPlage([300, 600]) ? 118000 : 290000)) return;
+  trainLu = Date.now();
+  appeler({ action: 'train', jeton: jeton }, function (r) {
+    ligneTrain = r.trajet || null; etatTrain = r.etat || null;
+    if (r.trains) { listeTrains = r.trains; trainRecu = Date.now(); } else if (!ligneTrain) listeTrains = [];
+    train();
+  }, function () {});
+}
+function train() {
+  var t = Date.now(), z = $('wtrain'), n, l, p, sup, m, cle, h = '', v = '';
+  function net(x) { return String(x).replace(/[&<>"]/g, ''); }
+  function a(x) { return heureFr(new Date(x.attendu)); }
+  /* Plus de nouvelles depuis 11 minutes : mieux vaut rien qu'une heure fausse. */
+  n = ligneTrain && trainVoulu() && t - trainRecu < 660000 ? listeTrains.filter(function (x) { var d = Date.parse(x.attendu) - t; return d > -30000 && d < 10800000; }) : [];
+  l = n.filter(function (x) { return x.etat !== 'supprime'; }); p = l[0];
+  if (n.length) {
+    sup = n.filter(function (x) { return x.etat === 'supprime' && (!p || x.attendu < p.attendu); })[0];
+    h = '<h2><b style="background:' + (/^#[0-9a-f]{6}$/.test(ligneTrain.couleur) ? ligneTrain.couleur : '#23291a') + ';color:' + (/^#[0-9a-f]{6}$/.test(ligneTrain.encre) ? ligneTrain.encre : '#ffffff') + '">' + net(ligneTrain.code) + '</b>Prochain train pour ' + net(ligneTrain.pour) + '</h2>';
+    if (p) {
+      m = Math.floor((Date.parse(p.attendu) - t) / 60000); m = m < 1 ? 'maintenant' : m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + deux(m % 60);
+      h += '<div class="g"><span>' + a(p) + '</span><em>' + m + '</em></div><p>' + (p.etat === 'retard' ? '<span class="al">Retard de ' + Math.round((Date.parse(p.attendu) - Date.parse(p.prevu)) / 60000) + ' min</span>' : p.etat === 'heure' ? 'À l\'heure' : 'Horaire prévu') +
+        (p.voie ? ', voie ' + net(p.voie) : '') + (l[1] ? '. Puis ' + a(l[1]) + (l[2] ? ' et ' + a(l[2]) : '') : '') + '</p>';
+      v = 'Train pour ' + net(ligneTrain.pour) + ' à ' + a(p) + ', ' + m;
+    }
+    if (sup) h += '<p class="al">Celui de ' + heureFr(new Date(sup.prevu)) + ' est supprimé</p>';
+    if (etatTrain && etatTrain.etat !== 'normal') h += '<p class="al">' + (etatTrain.etat === 'bloque' ? 'Trafic interrompu' : 'Trafic perturbé') + (etatTrain.titre ? ' : ' + net(etatTrain.titre) : '') + '</p>';
+  }
+  txt('vtrain', v);
+  cle = h; if (cle === z.getAttribute('data-l')) return;
+  z.setAttribute('data-l', cle); z.innerHTML = h; cl(z, 'cache', !h); serrer();
 }
 function dessinPhoto(img, quart) {
   var k = Math.min(1, 1100 / Math.max(img.width, img.height)), w = Math.round(img.width * k), h = Math.round(img.height * k), c = document.createElement('canvas'), x;
