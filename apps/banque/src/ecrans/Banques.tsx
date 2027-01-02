@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { SUJET } from '../Banque'
 import {
-  aChoisir, actualiser, aSuivre, conclure, deconnecter, demander, joursRestants, modifierLien, type Bilan, type Retour,
+  aChoisir, actualiser, aRelireAujourdhui, aSuivre, conclure, deconnecter, demander, joursRestants, modifierLien, type Bilan, type Retour,
 } from '../coeur/banques'
 import { ajouterCompte, type Donnees, type Session } from '../coeur/depot'
 import { ErreurRelais, type BanqueProposee, type Relais } from '../coeur/relais'
@@ -17,11 +17,27 @@ function texteBilan(b: Bilan): string {
   return b.ignorees ? `${n} ${b.ignorees} opération(s) que Nido ne sait pas lire (autre devise ou donnée manquante) n’ont pas été ajoutées.` : n
 }
 
-/** Le bouton « Actualiser ». Rien ne part vers les banques tant qu'on n'appuie pas. */
+/** Le jour du dernier essai automatique sur cet appareil : une banque en panne n'est pas relancée à chaque ouverture. */
+const ESSAI = (utilisateur: string) => `nido-banque-auto.${utilisateur}`
+
+/**
+ * Le bouton « Actualiser », qui se déclenche aussi seul à la première ouverture du coffre de la journée.
+ * Le serveur ne peut pas le faire à notre place : l'autorisation de la banque est chiffrée dans le coffre.
+ */
 export function Actualiser({ session, donnees, relais }: { session: Session; donnees: Donnees; relais: Relais }) {
   const { occupe, erreur, lancer } = useAction()
   const [bilan, setBilan] = useState<Bilan | null>(null)
   const suivis = donnees.liens.flatMap((l) => aSuivre(donnees, l.contenu.lien))
+  const lire = () => void lancer(async () => {
+    setBilan(null)
+    setBilan(await apresEcriture(() => actualiser(session, relais), SUJET))
+  })
+  useEffect(() => {
+    const jour = new Date().toISOString().slice(0, 10)
+    if (!aRelireAujourdhui(donnees, jour) || localStorage.getItem(ESSAI(session.utilisateur)) === jour) return
+    localStorage.setItem(ESSAI(session.utilisateur), jour)
+    lire()
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
   if (!suivis.length && !bilan) return null
   const dates = suivis.map((c) => c.dernier).filter((x) => x !== undefined).sort()
   return (
@@ -30,10 +46,7 @@ export function Actualiser({ session, donnees, relais }: { session: Session; don
         <p className="bq-note" role="status">
           {occupe ? 'Lecture auprès de ta banque…' : bilan ? texteBilan(bilan) : dates.length ? `À jour au ${jourCourt(dates[0])}` : 'Jamais actualisé'}
         </p>
-        <button type="button" className="bq-bouton" disabled={occupe || !suivis.length} onClick={() => void lancer(async () => {
-          setBilan(null)
-          setBilan(await apresEcriture(() => actualiser(session, relais), SUJET))
-        })}>Actualiser</button>
+        <button type="button" className="bq-bouton" disabled={occupe || !suivis.length} onClick={lire}>Actualiser</button>
       </div>
       {erreur && <Erreur texte={erreur} />}
       {bilan?.erreurs.map((e) => <Erreur key={e} texte={e} />)}

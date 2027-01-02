@@ -92,6 +92,7 @@
 .bq-soldes div { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
 .bq-soldes small { display: block; color: var(--bq-doux); font-size: 0.8rem; }
 .bq-soldes dd { font-weight: 650; font-size: 1.15rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bq-renommer { display: grid; gap: 10px; width: 100%; }
 .bq-partage { padding: 4px 16px; border-radius: 14px; background: var(--bq-carte); }
 .bq-partage[open] { padding-bottom: 16px; }
 .bq-partage small { color: var(--bq-doux); font-weight: 400; margin-left: 8px; }

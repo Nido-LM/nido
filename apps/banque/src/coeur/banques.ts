@@ -128,6 +128,10 @@ export async function deplacer(s: Session, compte: string, vers: 'commun' | 'per
 
 export type Bilan = { ajoutees: number; ignorees: number; erreurs: string[] }
 
+/** Y a-t-il un compte suivi qui n'a pas encore été lu aujourd'hui, sur aucun appareil ? */
+export const aRelireAujourdhui = (d: Donnees, jour = ilYA(0)) =>
+  d.liens.some((l) => aSuivre(d, l.contenu.lien).some((c) => (c.dernier ?? '') < jour))
+
 /** Va chercher les nouvelles opérations de chaque compte suivi. Une banque en panne n'empêche pas les autres. */
 export async function actualiser(s: Session, relais: Relais, seulement?: string): Promise<Bilan> {
   const bilan: Bilan = { ajoutees: 0, ignorees: 0, erreurs: [] }

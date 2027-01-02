@@ -116,6 +116,15 @@ export async function ajouterCompte(s: Session, nom: string): Promise<Compte> {
   return compte
 }
 
+export const renommerCompte = (s: Session, compte: string, saisie: string): Promise<void> => ecrireBloc(s, (d) => {
+  const nom = saisie.trim().slice(0, 40)
+  const c = d.comptes.find((x) => x.id === compte)
+  if (!nom) throw new Error('Donne un nom au compte.')
+  if (!c) throw new Error('Ce compte n’est plus dans ce coffre.')
+  if (d.comptes.some((x) => x.id !== compte && x.nom.toLowerCase() === nom.toLowerCase())) throw new Error('Un autre compte porte déjà ce nom.')
+  return nom === c.nom ? null : { range: { bloc: d.blocsComptes[compte] }, contenu: { genre: 'compte', compte: { ...c, nom } } }
+})
+
 /** Efface un compte et ses opérations. Le compte part en dernier : en cas de coupure, on peut recommencer. */
 export async function supprimerCompte(s: Session, compte: string): Promise<void> {
   const d = await lire(s)

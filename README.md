@@ -426,7 +426,7 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Nido Courses](docs/taches/courses.md) | · | · | 5 | 4 |
 | [Appli mère (Windows, Mac, Linux, Android)](docs/taches/appli-mere.md) | · | 1 | 4 | 10 |
 | [Futures applis](docs/taches/futures-applis.md) | · | · | 6 | 1 |
-| [Nido Banque (version de test)](docs/taches/banque.md) | · | 3 | 6 | 6 |
+| [Nido Banque (version de test)](docs/taches/banque.md) | · | 4 | 6 | 6 |
 | [Nido Connect](docs/taches/connect.md) | · | · | 3 | 7 |
 | [Nido Drive (les fichiers sur la tour)](docs/taches/drive.md) | · | 1 | 6 | · |
 | [Homy](docs/taches/homy.md) | 2 | · | 3 | 4 |
@@ -434,7 +434,7 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 2 | 8 | 19 |
 | [Nido Remote](docs/taches/remote.md) | · | 2 | 5 | 9 |
 | [Nido Transports](docs/taches/transports.md) | · | · | 4 | 2 |
-| **Total** | **2** | **15** | **96** | **146** |
+| **Total** | **2** | **16** | **96** | **146** |
 
 ### 🔨 En cours
 
@@ -470,6 +470,8 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 
 **Nido Banque (version de test)**
 
+- **Mise à jour une fois par jour** (demande de Max, 02/01) : à la première ouverture du coffre de la journée, le bouton reste. Et
+  **renommer un compte**, chez soi ou dans le commun.
 - **Donner accès à un compte, et le reprendre** (demande de Max, 02/01) : le compte joint relié à la banque passe dans le coffre
   commun, les comptes personnels restent privés. « Actualiser » continue de le mettre à jour.
 - **Soldes en haut de l’écran Opérations** (demande de Max, 02/01), avec le total, et relus dès qu’une autorisation est renouvelée.

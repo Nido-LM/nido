@@ -8,6 +8,8 @@ _(rien)_
 
 ## Mise en prod
 
+- **Mise à jour une fois par jour** (demande de Max, 02/01) : à la première ouverture du coffre de la journée, le bouton reste. Et
+  **renommer un compte**, chez soi ou dans le commun.
 - **Donner accès à un compte, et le reprendre** (demande de Max, 02/01) : le compte joint relié à la banque passe dans le coffre
   commun, les comptes personnels restent privés. « Actualiser » continue de le mettre à jour.
 - **Soldes en haut de l’écran Opérations** (demande de Max, 02/01), avec le total, et relus dès qu’une autorisation est renouvelée.

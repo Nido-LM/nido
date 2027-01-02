@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { actualiser, aChoisir, aSuivre, conclure, deplacer, deconnecter, demander, modifierLien } from './banques'
+import { actualiser, aChoisir, aRelireAujourdhui, aSuivre, conclure, deplacer, deconnecter, demander, modifierLien } from './banques'
 import * as c from './coffre'
 import { creerCommun, inviter, quitter, rejoindre, sessionCommune } from './commun'
-import { ajouterCompte, choisirTheme, importer, lire, noterSolde, nouvelles, operationsDe, supprimerCompte, type Session } from './depot'
+import { ajouterCompte, choisirTheme, importer, lire, noterSolde, nouvelles, operationsDe, renommerCompte, supprimerCompte, type Session } from './depot'
 import { lireDate, lireFichier, lireMontant } from './lecture'
 import { Conflit, type Communs, type Magasin } from './magasin'
 import { ErreurRelais, type Relais } from './relais'
@@ -245,6 +245,19 @@ describe('banques', () => {
     r.solde = async () => { throw new ErreurRelais('acces', 'refusé') }
     expect((await actualiser(s, r)).erreurs).toEqual([])
     r.solde = solde
+  })
+  it('une lecture automatique par jour, et le nom du compte se change', async () => {
+    const { s, r, compte } = await connecte()
+    expect(aRelireAujourdhui(await lire(s))).toBe(true)
+    await actualiser(s, r)
+    const d = await lire(s)
+    expect([aRelireAujourdhui(d), aRelireAujourdhui(d, '2999-01-01')]).toEqual([false, true])
+    await ajouterCompte(s, 'Livret')
+    await renommerCompte(s, compte.id, ' Courant ')
+    expect((await lire(s)).comptes.map((x) => x.nom)).toEqual(['Courant', 'Livret'])
+    await expect(renommerCompte(s, compte.id, 'livret')).rejects.toThrow('déjà')
+    await expect(renommerCompte(s, compte.id, ' ')).rejects.toThrow('Donne un nom')
+    expect(aSuivre(await lire(s), (await lire(s)).liens[0].contenu.lien).length).toBeGreaterThan(0)
   })
   it('période refusée : relit sans date', async () => {
     const { s, r } = await connecte()
