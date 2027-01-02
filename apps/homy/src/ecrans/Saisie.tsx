@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { XIcon } from '@phosphor-icons/react'
+import { PlusIcon, XIcon } from '@phosphor-icons/react'
 import { dansPortee, lireMontant, type Depense, type Portee } from '../lib/budget'
-import { enregistrerDepense, supprimerDepense } from '../lib/donnees'
+import { ajouterCategories, enregistrerDepense, supprimerDepense } from '../lib/donnees'
 import { type Ctx } from '../contexte'
+import { THEMES } from '../themes'
 
 const aujourdhui = () => {
   const d = new Date()
@@ -17,26 +18,40 @@ export function Saisie({ etat, moi, portee: porteeAccueil, aller, recharger, cat
   const [payePar, setPayePar] = useState(depense?.paye_par ?? moi.user_id)
   const [le, setLe] = useState(depense?.le ?? aujourdhui())
   const [note, setNote] = useState(depense?.note ?? '')
+  const [nouvelle, setNouvelle] = useState<{ nom: string; theme: string } | null>(null) // catégorie à créer avec la dépense
   const [erreur, setErreur] = useState('')
   const [enCours, setEnCours] = useState(false)
 
   // Les charges fixes se comptent toutes seules : on ne saisit que les dépenses variables et les versements en cagnotte.
-  const choix = etat.categories.filter((c) => !c.archivee && c.genre !== 'fixe' && dansPortee(c, portee))
+  // Une catégorie supprimée ne se choisit plus, sauf pour corriger une de ses dépenses.
+  const supprimee = (id: string) => etat.brutes.some((c) => c.id === id && c.archivee)
+  const choix = etat.categories.filter((c) => c.genre !== 'fixe' && dansPortee(c, portee) && (c.id === depense?.categorie_id || (!c.archivee && !supprimee(c.id))))
   const retour = () => aller(depense || categorie ? { nom: 'categorie', id: depart!.id } : { nom: 'budget' })
 
   const valider = async () => {
     const n = lireMontant(montant)
     if (n === null) return setErreur('Indique un montant, par exemple 42,50.')
-    if (!choix.some((c) => c.id === cat)) return setErreur('Choisis une catégorie.')
+    if (nouvelle && !nouvelle.nom.trim()) return setErreur('Donne un nom à la nouvelle catégorie.')
+    if (!nouvelle && !choix.some((c) => c.id === cat)) return setErreur('Choisis une catégorie.')
     if (!/^\d{4}-\d{2}-\d{2}$/.test(le)) return setErreur('Choisis une date.')
     setEnCours(true)
     try {
+      let id = cat
+      if (nouvelle) {
+        id = crypto.randomUUID()
+        await ajouterCategories(etat.foyer.id, [{ id, nom: nouvelle.nom.trim(), genre: 'variable', montant: 0, periodicite: 'mensuel', jour: null,
+          icone: 'circle', theme: nouvelle.theme, couleur: THEMES[nouvelle.theme].couleur, portee: portee === 'commun' ? 'commun' : 'perso', personne: portee === 'commun' ? null : portee,
+          ...(le < `${new Date().getFullYear()}` && { cree_le: `${le.slice(0, 4)}-01-01T12:00:00Z` }) }], null, Math.max(0, ...etat.brutes.map((c) => c.ordre)) + 1)
+        // Elle existe : si la dépense échoue ensuite, un nouvel essai ne la crée pas deux fois.
+        setCat(id); setNouvelle(null)
+        await recharger()
+      }
       await enregistrerDepense({
-        id: depense?.id, foyer_id: etat.foyer.id, categorie_id: cat, montant: n, le,
+        id: depense?.id, foyer_id: etat.foyer.id, categorie_id: id, montant: n, le,
         paye_par: portee === 'commun' ? payePar : portee, note: note.trim() || null,
       })
       await recharger()
-      aller(depense ? { nom: 'categorie', id: cat } : { nom: 'budget' })
+      aller(depense ? { nom: 'categorie', id } : { nom: 'budget' })
     } catch (e) {
       setErreur(`Pas enregistré : ${(e as Error).message}`)
       setEnCours(false)
@@ -76,13 +91,24 @@ export function Saisie({ etat, moi, portee: porteeAccueil, aller, recharger, cat
       <div className="champ">Catégorie
         <div className="pills" role="group" aria-label="Catégorie">
           {choix.map((c) => (
-            <button key={c.id} className="pill" aria-pressed={cat === c.id} onClick={() => { setCat(c.id); setErreur('') }}>
+            <button key={c.id} className="pill" aria-pressed={!nouvelle && cat === c.id} onClick={() => { setCat(c.id); setNouvelle(null); setErreur('') }}>
               {c.nom}
             </button>
           ))}
-          {choix.length === 0 && <span className="muted">Aucune catégorie : ajoute-en dans les réglages.</span>}
+          <button className="pill" aria-pressed={!!nouvelle} onClick={() => { setNouvelle(nouvelle ?? { nom: '', theme: 'autres' }); setErreur('') }}>
+            <PlusIcon weight="bold" size={14} aria-hidden /> Nouvelle catégorie
+          </button>
         </div>
       </div>
+      {nouvelle && (
+        <div className="fiche">
+          <label className="champ">Nom de la catégorie<input autoFocus maxLength={40} placeholder="Par exemple Cadeaux" value={nouvelle.nom}
+            onChange={(e) => { setNouvelle({ ...nouvelle, nom: e.target.value }); setErreur('') }} /></label>
+          <label className="champ">Thème
+            <select value={nouvelle.theme} onChange={(e) => setNouvelle({ ...nouvelle, theme: e.target.value })}>
+              {Object.entries(THEMES).map(([k, t]) => <option key={k} value={k}>{t.nom}</option>)}</select></label>
+        </div>
+      )}
 
       {portee === 'commun' && (
         <div className="champ">Payé par
