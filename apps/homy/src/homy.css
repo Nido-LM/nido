@@ -318,6 +318,7 @@ button.item:active, .item.survol { background: var(--h-line); }
 .classer .pill { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 16px 4px 8px; }
 
 .classer .pill.sans-icone { padding-left: 16px; }
+.classer .icones .pill { justify-content: center; padding: 0; }
 .choix-mois.compte b { font-weight: 600; }
 .classer .pill.nouvelle { padding-left: 12px; font-weight: 600; }
 .classer .pill small { display: block; font-size: 13px; opacity: 0.75; text-align: left; }
