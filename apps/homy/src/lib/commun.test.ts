@@ -1,7 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import type { Categorie, Depense } from './budget.ts'
-import { choixPour, dejaSaisies, deviner, fusionner, ranger, type Choix } from './commun.ts'
+import { choixPour, dejaSaisies, deviner, figer, fusionner, ranger, type Choix } from './commun.ts'
+import { trouve } from './recherche.ts'
 import type { Comptes, Operation } from './suivi.ts'
 
 const cat = (id: string, nom: string, genre: Categorie['genre'], theme: string, montant = 0, extra: Partial<Categorie> = {}): Categorie =>
@@ -51,7 +52,7 @@ test('un choix sert d’exemple pour le même commerçant, sauf « seulement cel
   // Changer d'avis pour tout le commerçant corrige aussi les anciens choix.
   const l = ranger(comptes(ops), CATS, [{ operation: 'z1', categorie_id: 'litiere', seule: true }], 2026)
   assert.deepEqual(choixPour(l[1], 'nourriture', true, l, [{ operation: 'z1', categorie_id: 'litiere', seule: true }]),
-    [{ operation: 'z2', categorie_id: 'nourriture', seule: false }, { operation: 'z1', categorie_id: 'nourriture', seule: false }])
+    [{ operation: 'z2', categorie_id: 'nourriture', seule: false, sous: null }, { operation: 'z1', categorie_id: 'nourriture', seule: false, sous: null }])
 })
 
 test('une dépense saisie à la main et vue en banque compte une seule fois', () => {
@@ -67,4 +68,42 @@ test('une charge fixe prend le vrai montant de la banque, sauf s’il est déjà
   const f = fusionner({ depenses: [], reels: [{ categorie_id: 'elec', mois: '2026-11-01', montant: 75 }] }, l, CATS)
   assert.deepEqual(f.reels, [{ categorie_id: 'elec', mois: '2026-11-01', montant: 75 }, { categorie_id: 'elec', mois: '2026-12-01', montant: 91.5, banque: true }])
   assert.equal(f.depenses.length, 0)
+})
+
+test('créer une catégorie ne déplace pas les dépenses déjà rangées', () => {
+  const ops = comptes([op('a', 'CHEZ EXEMPLE', 'alimentation', -1200), op('b', 'TABLE INVENTEE', 'alimentation', -3000)])
+  const avant = ranger(ops, CATS, [], 2026)
+  assert.deepEqual(avant.map((o) => o.categorie), ['courses', 'courses'])
+  const choix = [{ operation: 'b', categorie_id: 'midi', seule: false }]
+  const cats = [...CATS, cat('midi', 'Midi', 'variable', 'alimentation')]
+  const apres = ranger(ops, cats, choix, 2026)
+  assert.equal(apres[0].etat, 'a_classer') // sans rien faire, Homy hésiterait
+  const figes = figer(avant, apres).filter((c) => c.operation !== 'b')
+  assert.deepEqual(ranger(ops, cats, [...choix, ...figes], 2026).map((o) => o.categorie), ['courses', 'midi'])
+})
+
+test('chercher une catégorie ignore accents, majuscules et ordre des mots', () => {
+  assert.ok(trouve('electri', 'Électricité'))
+  assert.ok(trouve('chat NOUR', 'Nourriture chat'))
+  assert.ok(trouve(' ', 'Courses') && trouve('energie', 'Eau', 'Énergie'))
+  assert.ok(!trouve('eau loisirs', 'Eau', 'Énergie'))
+})
+
+test('une dépense rangée à la main sert d’exemple aux identiques et aux similaires, le mois suivant', () => {
+  const o = (id: string, libelle: string, theme: string, date = '2027-01-10', extra: Partial<Operation> = {}) => op(id, libelle, theme, -1500, date, extra)
+  const ops = [
+    o('a', 'JARDIN EXEMPLE NORD', 'achats', '2026-12-05'), o('b', 'JARDIN EXEMPLE NORD', 'achats'), o('c', 'JARDIN EXEMPLE SUD', 'achats'),
+    o('d', 'CB INCONNU 05/12 1234', 'autres', '2026-12-05', { marchand: undefined }), o('e', 'CB INCONNU 07/01 9876', 'autres', '2027-01-07', { marchand: undefined }),
+    o('f', 'MME DURAND', 'autres', '2026-12-06'), o('g', 'MME MARTIN', 'autres'),
+    o('h', 'AMAZON EU', 'achats', '2026-12-07'), o('i', 'AMAZON PRIME FR', 'abonnements'),
+    o('j', 'CARREFOUR STATION', 'transport', '2026-12-08'), o('k', 'CARREFOUR CITY', 'alimentation'),
+  ]
+  const choix: Choix[] = [['a', 'sorties'], ['d', 'litiere'], ['f', 'sorties'], ['h', 'sorties'], ['j', 'autres']].map(([operation, categorie_id]) => ({ operation, categorie_id, seule: false }))
+  const r = etats(ops, choix)
+  assert.deepEqual([r.b, r.c], ['sorties', 'sorties']) // le même, puis la même enseigne
+  assert.equal(r.e, 'litiere') // sans nom de commerçant : le libellé sans ses numéros
+  assert.equal(r.g, 'a_classer') // une autre personne
+  assert.equal(r.i, 'prime') // une catégorie à son nom
+  assert.equal(r.k, 'courses') // même enseigne, mais pas le même genre de dépense
+  assert.equal(etats(ops, choix.map((c) => ({ ...c, seule: true }))).c, 'autres') // « seulement celle-ci » n'apprend rien
 })

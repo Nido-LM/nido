@@ -4,7 +4,9 @@ import { anneeAPreparer, arrondi, budgetMensuel, dansPortee, debut, euros, finCa
 import { annuelComplet, enregistrerBudgets, enregistrerCategorie, mesGroupes, partager, renommerFoyer, type Groupe } from '../lib/donnees'
 import { ICONES, Icone } from '../icones'
 import { quiPaye, teinteMembre, UNITES, unite, type Ctx } from '../contexte'
-import { caseTheme, couleurTheme, THEMES } from '../themes'
+import { caseTheme, couleurTheme, theme, tousThemes } from '../themes'
+import { Recherche } from './ChoixCategorie'
+import { trouve } from '../lib/recherche'
 
 const GENRES: Record<Genre, string> = { variable: 'Budget du mois', fixe: 'Charge fixe', cagnotte: 'Cagnotte' }
 const TITRES: Record<Genre, string> = { variable: 'Budgets du mois', fixe: 'Charges fixes', cagnotte: 'Cagnottes' }
@@ -23,6 +25,7 @@ export function Reglages({ etat, moi, portee, setPortee, aller, recharger }: Ctx
   const [groupes, setGroupes] = useState<Groupe[]>([])
   const [groupe, setGroupe] = useState('')
   const [message, setMessage] = useState('')
+  const [q, setQ] = useState('')
 
   useEffect(() => { if (proprio) mesGroupes().then((l) => { setGroupes(l); setGroupe(l[0]?.id ?? '') }).catch(() => {}) }, [proprio])
 
@@ -35,7 +38,8 @@ export function Reglages({ etat, moi, portee, setPortee, aller, recharger }: Ctx
   // Chaque catégorie avec les montants de l'année en cours (ou de sa première année si elle est à venir).
   const annee = new Date().getFullYear()
   const cats = etat.brutes.map((c) => pourAnnee([c], etat.budgets, Math.max(annee, debut(c)))[0]).filter((c) => dansPortee(c, portee))
-  const archivees = cats.filter((c) => c.archivee)
+  const vues = cats.filter((c) => trouve(q, c.nom, theme(c.theme).nom))
+  const archivees = vues.filter((c) => c.archivee)
   const quand = (c: Categorie) => {
     const qui = portee === 'commun' && c.genre !== 'cagnotte' && etat.membres.length > 1 && (c.parts || c.genre === 'variable') ? quiPaye(etat, c.parts) : ''
     const rythme = c.genre === 'cagnotte' ? 'Objectif' : c.periodicite !== 'mensuel' ? FREQUENCES[c.periodicite].split(' (')[0]
@@ -108,8 +112,9 @@ export function Reglages({ etat, moi, portee, setPortee, aller, recharger }: Ctx
         ))}
       </div>
 
+      <Recherche q={q} chercher={setQ} />
       {(Object.keys(TITRES) as Genre[]).map((g) => {
-        const l = cats.filter((c) => c.genre === g && !c.archivee)
+        const l = vues.filter((c) => c.genre === g && !c.archivee)
         if (!l.length) return null
         const total = arrondi(l.filter((c) => debut(c) <= annee).reduce((t, c) => t + budgetMensuel(c), 0))
         return (
@@ -119,9 +124,9 @@ export function Reglages({ etat, moi, portee, setPortee, aller, recharger }: Ctx
           </section>
         )
       })}
-      {cats.length === archivees.length && <p className="muted">Aucune catégorie ici pour l'instant.</p>}
+      {vues.length === archivees.length && <p className="muted">{q.trim() ? `Aucune catégorie « ${q.trim()} ».` : "Aucune catégorie ici pour l'instant."}</p>}
       {archivees.length > 0 && (
-        <details className="repli">
+        <details className="repli" {...(q.trim() && { open: true })}>
           <summary className="h2"><span>Supprimées ({archivees.length})</span><CaretRightIcon weight="bold" size={16} className="chevron" aria-hidden /></summary>
           {liste(archivees)}
         </details>
@@ -142,6 +147,7 @@ export function EditerCategorie({ etat, aller, recharger, id, pour }: Ctx & { id
   })
   const [montant, setMontant] = useState(c?.montant ? String(c.montant).replace('.', ',') : '')
   const [erreur, setErreur] = useState('')
+  const [qTheme, setQTheme] = useState('')
   // Part de chacun en texte pendant la saisie ; null = à parts égales.
   const [parts, setParts] = useState<Record<string, string> | null>(
     c?.parts ? Object.fromEntries(etat.membres.map((m) => [m.user_id, String(c.parts?.[m.user_id] ?? 0).replace('.', ',')])) : null)
@@ -259,9 +265,10 @@ export function EditerCategorie({ etat, aller, recharger, id, pour }: Ctx & { id
         </div>
       )}
       <div className="fiche champ">Thème, dans le camembert de l'année
+        <Recherche q={qTheme} chercher={setQTheme} />
         <div className="pills">
-          {Object.entries(THEMES).map(([k, t]) => (
-            <button key={k} className="pill" aria-pressed={f.theme === k} onClick={() => maj({ theme: k })}><i className="point" style={{ background: couleurTheme(k) }} />{t.nom}</button>
+          {tousThemes().filter(([, nom]) => trouve(qTheme, nom)).map(([k, nom]) => (
+            <button key={k} className="pill" aria-pressed={f.theme === k} onClick={() => maj({ theme: k })}><i className="point" style={{ background: couleurTheme(k) }} />{nom}</button>
           ))}
         </div>
       </div>

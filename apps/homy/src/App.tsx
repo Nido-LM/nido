@@ -4,6 +4,7 @@ import { supabase } from './lib/supabase'
 import { kit } from './lib/nido'
 import { mois as moisDe, type Portee } from './lib/budget'
 import { charger, chargerFoyer, type Etat, type Foyer } from './lib/donnees'
+import { poserThemes } from './themes'
 import type { Ctx, Ecran } from './contexte'
 import { Cadre } from './cadre'
 import { AccueilBanque, useComptes } from './ecrans/ComptesBanque'
@@ -53,6 +54,7 @@ export function App() {
       if (empreinte !== affiche.current) {
         affiche.current = empreinte
         setFoyer(f)
+        poserThemes(e?.themes ?? [])
         setEtat(e)
       }
       setErreur('')
@@ -78,7 +80,7 @@ export function App() {
     }
   }, [recharger])
 
-  const acces = useComptes(etat)
+  const acces = useComptes(etat, recharger)
 
   const aller = (e: Ecran) => {
     if (e.nom === 'maison') setMois(moisDe(new Date())) // l'accueil parle toujours du mois en cours

@@ -1,11 +1,13 @@
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import { CaretDownIcon, CaretLeftIcon, CaretRightIcon, PlusIcon } from '@phosphor-icons/react'
 import { euros, mois as moisDe, moisDe as moisLe } from '../lib/budget'
-import { A_CLASSER, ajouterRubrique, ajouterSous, nomLibre, type Rubrique } from '../lib/rubriques'
+import { A_CLASSER, type Rubrique } from '../lib/rubriques'
 import { analyse, nomOperation, type Comptes, type Operation, type Vue } from '../lib/suivi'
 import { nomMois, type Ctx } from '../contexte'
-import { caseTheme, couleurTheme, TEINTES } from '../themes'
-import { Icone, ICONES_SUIVI } from '../icones'
+import { caseTheme, TEINTES } from '../themes'
+import { trouve } from '../lib/recherche'
+import { Icone } from '../icones'
+import { ChoixCategorie, Creation, Recherche, type Nouvelle } from './ChoixCategorie'
 import { Camembert } from './Annee'
 
 const VUES: Record<Vue, { nom: string; centre: string; une: string }> = {
@@ -15,17 +17,18 @@ const VUES: Record<Vue, { nom: string; centre: string; une: string }> = {
 }
 const titreMois = (m: number) => `${nomMois(m)} ${Math.floor(m / 12)}`
 
-export type Banque = { comptes: Comptes; classer(ids: string[], sous: string): void; rubriques: Rubrique[]; changerRubriques(l: Rubrique[]): void }
+export type Banque = { comptes: Comptes; rubriques: Rubrique[]; classer(o: Operation, sous: string, tout: boolean): Promise<void>; creer(n: Nouvelle, entree: boolean): Promise<string> } // creer rend la sous-catégorie où ranger
 
 // Les comptes d'une personne, un mois à la fois, sur le modèle de Bankin : le camembert et les catégories,
 // puis les sous-catégories de l'une d'elles, puis ses dépenses.
 export function Suivi({ banque, personne, mois, setMois }: { banque: Banque; personne: string } & Pick<Ctx, 'mois' | 'setMois'>) {
-  const { comptes, rubriques, changerRubriques } = banque
+  const { comptes, rubriques } = banque
   const courant = moisDe(new Date())
   const [vue, setVue] = useState<Vue>('sorties')
   const [compte, setCompte] = useState('')
   const [survole, setSurvole] = useState<string | null>(null)
   const [page, setPage] = useState<{ rubrique?: string; sous?: string }>({})
+  const [q, setQ] = useState('')
   const aller = (p: typeof page) => { setPage(p); setSurvole(null); window.scrollTo(0, 0) }
 
   const siens = comptes.comptes.filter((c) => c.proprietaire === personne)
@@ -37,6 +40,11 @@ export function Suivi({ banque, personne, mois, setMois }: { banque: Banque; per
   const note = (valeur: number, total: number, n: number) => `${total ? Math.round((valeur / total) * 100) : 0} %, ${n} ${v.une}${n > 1 ? 's' : ''}`
   // Les récurrences ne montrent que ce qui revient ; ailleurs, les catégories vides restent visibles, en gris.
   const visibles = <T extends { valeur: number }>(l: T[]) => (vue === 'recurrences' ? l.filter((x) => x.valeur > 0) : l)
+
+  const trouvees = a.rubriques.flatMap((x) => [
+    ...(trouve(q, x.nom) ? [{ cle: x.id, nom: x.nom, icone: x.icone, teinte: x.teinte, valeur: x.valeur, note: note(x.valeur, a.total, x.nombre), page: { rubrique: x.id } as typeof page }] : []),
+    ...x.sous.filter((y) => trouve(q, y.nom)).map((y) => ({ cle: y.id, nom: y.nom, icone: y.icone, teinte: x.teinte, valeur: y.valeur, note: `Dans ${x.nom}`, page: { rubrique: x.id, sous: y.id } as typeof page })),
+  ])
 
   return (
     <section className={`annuel suivi-compte${r ? ' ouverte' : ''}`}>
@@ -84,15 +92,19 @@ export function Suivi({ banque, personne, mois, setMois }: { banque: Banque; per
             <CaretRightIcon weight="bold" size={16} className="chevron" aria-hidden />
           </button>
         )}
+        {!r && <Recherche q={q} chercher={setQ} />}
         <div className="groupe">
           {s && r ? (s.operations.length === 0 ? <p className="muted vide">Rien en {titreMois(mois).toLowerCase()}.</p>
             : <div className="detail plein">{s.operations.map((o) => <Ligne key={o.id} o={o} sous={s.id} banque={banque} />)}</div>)
           : r ? <>
             {visibles(r.sous).map((x) => <Case key={x.id} {...x} teinte={r.teinte} note={note(x.valeur, r.valeur, x.operations.length)} ouvrir={() => aller({ rubrique: r.id, sous: x.id })} />)}
-            {vue !== 'recurrences' && <Creer key={r.id} quoi="une sous-catégorie" deja={r.sous} creer={(n) => changerRubriques(ajouterSous(rubriques, r.id, n))} />}
+            {vue !== 'recurrences' && <Creer key={r.id} quoi="une sous-catégorie" groupe={r} deja={r.sous} creer={(n) => banque.creer({ ...n, groupe: r.id }, !!r.entree)} />}
+          </> : q.trim() ? <>
+            {trouvees.map((x) => <Case key={x.cle} nom={x.nom} icone={x.icone} teinte={x.teinte} valeur={x.valeur} note={x.note} ouvrir={() => aller(x.page)} />)}
+            {!trouvees.length && <p className="muted vide">Aucune catégorie « {q.trim()} ».</p>}
           </> : <>
             {visibles(a.rubriques).map((x) => <Case key={x.id} {...x} note={note(x.valeur, a.total, x.nombre)} survol={survole === x.id} survoler={(on) => setSurvole(on && x.valeur > 0 ? x.id : null)} ouvrir={() => aller({ rubrique: x.id })} />)}
-            {vue !== 'recurrences' && <Creer key={vue} quoi="une catégorie" teintes deja={rubriques} creer={(n) => changerRubriques(ajouterRubrique(rubriques, { ...n, ...(vue === 'entrees' && { entree: true }) }))} />}
+            {vue !== 'recurrences' && <Creer key={vue} quoi="une catégorie" deja={rubriques} creer={(n) => banque.creer(n, vue === 'entrees')} />}
           </>}
         </div>
       </div>
@@ -112,37 +124,23 @@ export function Case({ nom, icone, teinte, valeur, sur = 0, note, survol, survol
   )
 }
 
-// Le bouton « Créer… », puis un nom, une icône et, pour une catégorie, une couleur.
-function Creer({ quoi, teintes = false, deja, creer }: { quoi: string; teintes?: boolean; deja: { nom: string }[]; creer(n: { nom: string; icone: string; teinte: string }): void }) {
+// Le bouton « Créer… », qui s'ouvre sur le nom, l'icône et, pour une catégorie, la couleur.
+function Creer({ quoi, groupe, deja, creer }: { quoi: string; groupe?: Rubrique; deja: { nom: string }[]; creer(n: Nouvelle): Promise<unknown> }) {
   const [ouvert, setOuvert] = useState(false)
-  const [n, setN] = useState({ nom: '', icone: 'tag', teinte: 'achats' })
+  const [enCours, setEnCours] = useState(false)
+  const [erreur, setErreur] = useState('')
+  const valider = async (n: Nouvelle) => {
+    setEnCours(true); setErreur('')
+    try { await creer(n); setOuvert(false) } catch (e) { setErreur(`Pas enregistré : ${(e as Error).message}`) } finally { setEnCours(false) }
+  }
   if (!ouvert) return <div className="creer"><button className="bouton second" onClick={() => setOuvert(true)}>Créer {quoi}<PlusIcon weight="bold" size={16} aria-hidden /></button></div>
-  const pris = !!n.nom.trim() && !nomLibre(deja, n.nom)
-  return (
-    <form className="creation" onSubmit={(e) => { e.preventDefault(); if (!nomLibre(deja, n.nom)) return; creer(n); setN({ ...n, nom: '' }); setOuvert(false) }}>
-      <label className="champ">Nom<input autoFocus maxLength={40} value={n.nom} onChange={(e) => setN({ ...n, nom: e.target.value })} /></label>
-      {pris && <p className="erreur" role="alert">Ce nom existe déjà.</p>}
-      {teintes && <div className="champ">Couleur
-        <div className="teintes">{TEINTES.filter((t) => t !== 'revenus').map((t, i) => <button key={t} type="button" aria-label={`Couleur ${i + 1}`} aria-pressed={t === n.teinte} onClick={() => setN({ ...n, teinte: t })}><i style={{ background: couleurTheme(t) }} /></button>)}</div>
-      </div>}
-      <div className="champ">Icône
-        <div className="icones">{Object.keys(ICONES_SUIVI).map((k) => <button key={k} type="button" className="pill" aria-label={k} aria-pressed={k === n.icone} onClick={() => setN({ ...n, icone: k })}><Icone nom={k} size={20} /></button>)}</div>
-      </div>
-      <button className="bouton" disabled={!nomLibre(deja, n.nom)}>Créer</button>
-      <button type="button" className="bouton neutre" onClick={() => setOuvert(false)}>Annuler</button>
-    </form>
-  )
+  return <><Creation deja={deja} sansCouleur={!!groupe} enCours={enCours} creer={valider} annuler={() => setOuvert(false)} />{erreur && <p className="erreur" role="alert">{erreur}</p>}</>
 }
 
 // Une dépense : la toucher permet de changer sa catégorie, puis sa sous-catégorie.
-function Ligne({ o, sous, banque: { comptes, rubriques, classer } }: { o: Operation; sous: string; banque: Banque }) {
-  const memes = o.marchand ? comptes.operations.filter((x) => x.marchand === o.marchand && x.compte === o.compte && x.nature === o.nature) : [o]
+function Ligne({ o, sous, banque: { rubriques, classer, creer } }: { o: Operation; sous: string; banque: Banque }) {
   const [tout, setTout] = useState(true)
-  const [choix, setChoix] = useState(sous === A_CLASSER ? undefined : rubriques.find((r) => r.sous.some((s) => s.id === sous))?.id)
-  const r = rubriques.find((x) => x.id === choix)
-  const pill = (x: { id: string; nom: string; icone: string }, teinte: string, clic: () => void, choisie?: boolean): ReactNode => (
-    <button key={x.id} className="pill" aria-pressed={choisie} onClick={clic}><span className="av" style={caseTheme(teinte)}><Icone nom={x.icone} size={16} /></span>{x.nom}</button>
-  )
+  const entree = o.nature === 'revenu'
   return (
     <details>
       <summary>
@@ -151,12 +149,9 @@ function Ligne({ o, sous, banque: { comptes, rubriques, classer } }: { o: Operat
         <CaretRightIcon weight="bold" size={14} className="chevron" aria-hidden />
       </summary>
       <div className="classer">
-        {memes.length > 1 && <label><input type="checkbox" checked={tout} onChange={(e) => setTout(e.target.checked)} /> Classer aussi les autres « {o.marchand} » ({memes.length - 1})</label>}
-        {r && <button className="voir" onClick={() => setChoix(undefined)}><CaretLeftIcon weight="bold" size={14} aria-hidden />Toutes les catégories</button>}
-        <div className="pills" role="group" aria-label={r ? `Sous-catégorie, dans ${r.nom}` : 'Catégorie'}>
-          {r ? r.sous.filter((s) => s.id !== A_CLASSER).map((s) => pill(s, r.teinte, () => classer(tout ? memes.map((x) => x.id) : [o.id], s.id), s.id === sous))
-            : rubriques.filter((x) => !!x.entree === (o.nature === 'revenu')).map((x) => pill(x, x.teinte, () => setChoix(x.id)))}
-        </div>
+        <label><input type="checkbox" checked={tout} onChange={(e) => setTout(e.target.checked)} /> Ranger aussi les dépenses identiques et similaires, tous les mois</label>
+        <ChoixCategorie groupes={rubriques.filter((x) => !!x.entree === entree).map((x) => ({ ...x, sous: x.sous.filter((s) => s.id !== A_CLASSER) }))}
+          actuel={sous} choisir={(id) => classer(o, id, tout)} creer={async (n) => classer(o, await creer(n, entree), tout)} />
       </div>
     </details>
   )

@@ -55,6 +55,7 @@ Seule exception : 16 dans les champs à remplir, sinon l'iPhone zoome quand on l
   puis catégorie, sous-catégorie et dépenses. Une catégorie vide reste visible, en gris. La liste est dans `src/lib/rubriques.ts`.
 - **Onglet Commun** (`Commun.tsx`) : la même présentation que le suivi des comptes (camembert à icônes, thème, catégorie, dépenses), avec le budget en plus :
   « il reste » sur la carte vedette, « sur … » sous chaque montant, en rouge s'il est dépassé, et la barre une fois la catégorie ouverte.
+- **Recherche** (`.recherche`, `ChoixCategorie.tsx`) : le même champ arrondi avec une loupe partout où une catégorie se voit ou se choisit. Sans résultat, il propose de créer.
 - **Personnes** (`.av.personne`) : l'initiale dans un rond de couleur, lilas pour la personne qui a créé le foyer (Léa), verte pour la deuxième (Max).
 
 ## Icônes

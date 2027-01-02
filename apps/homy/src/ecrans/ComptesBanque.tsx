@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useMemo, useState, type ComponentProps } from 'react'
 import { supabase } from '../lib/supabase'
 import { activerFaceId, etatPartage, fermerAcces, lirePartage, ouvrirAvecCode, ouvrirAvecFaceId, surFermeture, type Partage } from '../lib/banque'
-import { choixPour, dejaSaisies, fusionner, ranger, type Annuel, type Choix } from '../lib/commun'
-import { chargerChoix, enregistrerChoix, type Etat } from '../lib/donnees'
-import { RUBRIQUES, type Rubrique } from '../lib/rubriques'
+import { choixPour, dejaSaisies, figer, fusionner, ranger, type Annuel, type Choix } from '../lib/commun'
+import { semblables } from '../lib/apprendre'
+import { rangerSuivi } from '../lib/suivi'
+import { ajouterCategories, ajouterRubriquePerso, ajouterTheme, chargerChoix, enregistrerChoix, type Etat } from '../lib/donnees'
+import { rubriquesAvec } from '../lib/rubriques'
+import type { Banque } from './Suivi'
 import { Accueil } from './Accueil'
 
 // Le raccord entre Nido Banque et Homy. Mode d'emploi : docs/banque/homy.md.
@@ -11,8 +14,8 @@ import { Accueil } from './Accueil'
 // - Comptes de Léa et de Max : l'écran « Analyse » de leur onglet (Suivi.tsx).
 // Tant que rien n'est partagé, Homy reste exactement comme avant. Les comptes ne vivent qu'en mémoire, jusqu'à la fermeture.
 // `choix` : null tant que la table homy_classements n'existe pas ; ils restent alors dans `essais`, le temps de la visite.
-const memoire: { partage: Partage | null; choix: Choix[] | null; essais: Choix[]; sous: Record<string, string>; rubriques: Rubrique[] } =
-  { partage: null, choix: null, essais: [], sous: {}, rubriques: RUBRIQUES }
+const memoire: { partage: Partage | null; choix: Choix[] | null; essais: Choix[] } =
+  { partage: null, choix: null, essais: [] }
 surFermeture(() => { memoire.partage = null })
 
 const RELIRE = 3 * 60_000
@@ -21,7 +24,7 @@ const remplacer = (l: Choix[], n: Choix[]) => [...l.filter((c) => !n.some((x) =>
 export type Acces = ReturnType<typeof useComptes>
 
 /** L'accès aux comptes, pour toute l'appli : `etat` est le budget avec le compte commun compté dedans, s'il est ouvert. */
-export function useComptes(budget: Etat | null) {
+export function useComptes(budget: Etat | null, recharger: () => Promise<void>) {
   const [partage, setPartage] = useState(memoire.partage)
   const [statut, setStatut] = useState<Awaited<ReturnType<typeof etatPartage>> | null>(null)
   const [partages, setPartages] = useState<string[]>([]) // 'commun' et les personnes qui partagent au moins un compte
@@ -59,6 +62,12 @@ export function useComptes(budget: Etat | null) {
     return () => { vivant = false; clearInterval(minuteur); document.removeEventListener('visibilitychange', verifier); arreter() }
   }, [foyer, personnes, relire])
 
+  const noter = useCallback(async (n: Choix[]) => {
+    if (!foyer || !choix) { memoire.essais = remplacer(memoire.essais, n); setEssais(memoire.essais); return }
+    await enregistrerChoix(foyer, n)
+    setChoix((l) => (memoire.choix = remplacer(l ?? [], n)))
+  }, [foyer, choix])
+
   const etat = useMemo((): Etat | null => {
     const comptes = partage?.comptes.filter((c) => c.proprietaire === null) ?? []
     if (!budget || !partage || !comptes.length) return budget
@@ -69,16 +78,26 @@ export function useComptes(budget: Etat | null) {
     return { ...budget, ...fusion(budget), banque: {
       comptes, maj: partage.maj, rangees, fusion, provisoire: !choix && essais.length > 0,
       aClasser: rangees.filter((o) => o.etat === 'a_classer' && !vues.has(o.id)),
-      async classer(o, categorie, tout) {
-        const n = choixPour(o, categorie, tout, rangees, faits)
-        if (!choix) { memoire.essais = remplacer(essais, n); setEssais(memoire.essais); return }
-        await enregistrerChoix(budget.foyer.id, n)
-        setChoix((l) => (memoire.choix = remplacer(l ?? [], n)))
+      classer: (o, categorie, tout) => noter(choixPour(o, categorie, tout, rangees, faits)),
+      async creer(o, { nom, icone, teinte, groupe }, tout) {
+        // Une catégorie naît avec une sous-catégorie du même nom : c'est elle qui reçoit les dépenses et le budget.
+        const theme = groupe ?? await ajouterTheme(budget.foyer.id, { nom, icone, teinte })
+        // Elle commence l'année de la plus ancienne dépense rangée dedans.
+        const concernees = tout ? semblables(o, rangees) : [o]
+        const debut = concernees.map((x) => x.date.slice(0, 4)).sort()[0]
+        const nouvelle = { id: crypto.randomUUID(), nom, genre: 'variable' as const, montant: 0, periodicite: 'mensuel' as const, jour: null, icone, theme, couleur: 'sable',
+          portee: 'commun' as const, personne: null, ...(debut < `${new Date().getFullYear()}` && { cree_le: `${debut}-01-01T12:00:00Z` }) }
+        const ordre = Math.max(0, ...budget.brutes.map((c) => c.ordre)) + 1
+        await ajouterCategories(budget.foyer.id, [nouvelle], null, ordre)
+        const n = choixPour(o, nouvelle.id, tout, rangees, faits)
+        const deplacees = new Set(concernees.map((x) => x.id))
+        const apres = ranger(partage, [...budget.brutes, { ...nouvelle, foyer_id: budget.foyer.id, ordre, archivee: false }], remplacer(faits, n))
+        try { await noter([...n, ...figer(rangees, apres).filter((c) => !deplacees.has(c.operation))]) } finally { await recharger() }
       },
     } }
-  }, [budget, partage, choix, essais])
+  }, [budget, partage, choix, essais, noter, recharger])
 
-  return { etat, partage, statut, partages, relire, communFerme: partages.includes('commun') && !!statut && statut !== 'ouvert' }
+  return { etat, noter, choix: choix ?? essais, provisoire: !choix && essais.length > 0, partage, statut, partages, relire, communFerme: partages.includes('commun') && !!statut && statut !== 'ouvert' }
 }
 
 export function AccueilBanque({ acces, ...props }: ComponentProps<typeof Accueil> & { acces: Acces }) {
@@ -88,7 +107,6 @@ export function AccueilBanque({ acces, ...props }: ComponentProps<typeof Accueil
   const [message, setMessage] = useState('')
   const [occupe, setOccupe] = useState(false)
   const [code, setCode] = useState('')
-  const [, redessiner] = useState(0)
   const commun = portee === 'commun'
   const analyse = vue === 'mois' || commun
 
@@ -100,13 +118,22 @@ export function AccueilBanque({ acces, ...props }: ComponentProps<typeof Accueil
   const avecCode = () => faire(async () => { await ouvrirAvecCode(supabase, code); setCode(''); setRelie(false) })
 
   const visible = analyse && partage?.comptes.some((c) => c.proprietaire === (commun ? null : portee)) ? partage : null
-  const banque = visible && !commun ? {
-    comptes: { comptes: visible.comptes, operations: visible.operations.map((o) => (memoire.sous[o.id] ? { ...o, sous: memoire.sous[o.id] } : o)) },
-    rubriques: memoire.rubriques,
-    classer(ids: string[], sous: string) { for (const id of ids) memoire.sous[id] = sous; redessiner((n) => n + 1) },
-    changerRubriques(l: Rubrique[]) { memoire.rubriques = l; redessiner((n) => n + 1) },
-  } : undefined
-  const provisoire = commun ? props.etat.banque?.provisoire : Object.keys(memoire.sous).length > 0 || memoire.rubriques !== RUBRIQUES
+  const { rubriques: persos, foyer } = props.etat
+  const { choix, noter } = acces
+  const banque = useMemo((): Banque | undefined => {
+    if (!visible || commun) return undefined
+    const comptes = rangerSuivi(visible, portee, choix)
+    return {
+      comptes, rubriques: rubriquesAvec(persos),
+      classer: (o, sous, tout) => noter(choixPour(o, null, tout, comptes.operations, choix, sous)),
+      async creer({ nom, icone, teinte, groupe }, entree) {
+        const id = crypto.randomUUID()
+        await ajouterRubriquePerso(foyer.id, { id, parent: groupe ?? null, nom, icone, teinte, entree })
+        await props.recharger()
+        return groupe ? id : `${id}-autres`
+      },
+    }
+  }, [visible, commun, portee, choix, noter, persos, foyer.id, props.recharger])
 
   return <>
     {analyse && partages.includes(portee) && !visible && etat && etat !== 'ouvert' && (
@@ -132,7 +159,7 @@ export function AccueilBanque({ acces, ...props }: ComponentProps<typeof Accueil
       <div className="page" style={{ paddingBottom: 0 }}>
         {message && <p className="erreur" role="alert">{message}</p>}
         {visible.abimes > 0 && <p className="erreur">Une partie des comptes est illisible : les totaux peuvent être incomplets.</p>}
-        {provisoire && <p className="muted">Tes rangements ne sont pas encore enregistrés : ils s’effacent quand tu quittes Homy.</p>}
+        {acces.provisoire && <p className="muted">Tes rangements ne sont pas encore enregistrés : ils s’effacent quand tu quittes Homy.</p>}
         <div className="ligne">
           {!relie && <button className="lien" disabled={occupe} onClick={() => faire(async () => { await activerFaceId(supabase); setRelie(true) })}>Utiliser Face ID la prochaine fois</button>}
           <button className="lien" onClick={fermerAcces}>Fermer les comptes</button>

@@ -2,7 +2,9 @@ import { useState } from 'react'
 import { CaretDownIcon, CaretLeftIcon, CaretRightIcon, GearSixIcon, PlusIcon } from '@phosphor-icons/react'
 import { arrondi, budgetMensuel, dansPortee, depenseCategorie, euros, mois as moisCourant, moisDe, resume, type Categorie } from '../lib/budget'
 import { nomMois, type Ctx } from '../contexte'
-import { ICONES_THEME, parOrdre, theme } from '../themes'
+import { iconeTheme, parOrdre, theme } from '../themes'
+import { trouve } from '../lib/recherche'
+import { Recherche } from './ChoixCategorie'
 import { Montant } from '../Montant'
 import { Camembert } from './Annee'
 import { BoutonAClasser, LignesDepenses, LigneBanque } from './Classer'
@@ -20,6 +22,7 @@ export function Commun({ etat, mois, setMois, aller }: Ctx) {
   const [vue, setVue] = useState<Vue>('tout')
   const [survole, setSurvole] = useState<string | null>(null)
   const [page, setPage] = useState<{ theme?: string; cat?: string }>({})
+  const [q, setQ] = useState('')
   const ouvrir = (p: typeof page) => { setPage(p); setSurvole(null); window.scrollTo(0, 0) }
 
   const r = resume(etat.categories, etat.depenses, 'commun', mois, auj, etat.reels)
@@ -37,12 +40,18 @@ export function Commun({ etat, mois, setMois, aller }: Ctx) {
   const ordre = (a: { valeur: number; nom: string }, b: { valeur: number; nom: string }) => b.valeur - a.valeur || a.nom.localeCompare(b.nom, 'fr')
   const themes = [...new Set(lignes.map((x) => x.c.theme))].map((id) => {
     const l = lignes.filter((x) => x.c.theme === id)
-    return { theme: id, nom: theme(id).nom, icone: ICONES_THEME[id] ?? ICONES_THEME.autres, lignes: l, valeur: somme(l, 'valeur'), budget: somme(l, 'budget') }
+    return { theme: id, nom: theme(id).nom, icone: iconeTheme(id), lignes: l, valeur: somme(l, 'valeur'), budget: somme(l, 'budget') }
   }).sort(ordre)
   const ouvrirTheme = (id: string) => { const t = themes.find((x) => x.theme === id)!; ouvrir({ theme: id, cat: t.lignes.length === 1 ? t.lignes[0].c.id : undefined }) }
 
   const t = themes.find((x) => x.theme === page.theme)
   const s = t?.lignes.find((x) => x.c.id === page.cat)
+  // Un thème qui n'a qu'une catégorie du même nom n'apparaît qu'une fois.
+  const trouvees = themes.flatMap((x) => [
+    ...(trouve(q, x.nom) ? [{ cle: x.theme, nom: x.nom, icone: x.icone, teinte: x.theme, valeur: x.valeur, budget: x.budget, note: note(x.lignes, total), ouvrir: () => ouvrirTheme(x.theme) }] : []),
+    ...x.lignes.filter((y) => trouve(q, y.c.nom) && !(x.lignes.length === 1 && y.c.nom === x.nom)).map((y) => ({ cle: y.c.id, nom: y.c.nom, icone: y.c.icone, teinte: x.theme, valeur: y.valeur, budget: y.budget,
+      note: `Dans ${x.nom}`, ouvrir: () => ouvrir({ theme: x.theme, cat: y.c.id }) })),
+  ])
   const retour = () => ouvrir(s && t!.lignes.length > 1 ? { theme: t!.theme } : {})
   const premier = Math.min(mois, courant - 11, ...(etat.banque?.rangees ?? []).map((o) => moisDe(o.date)))
 
@@ -84,6 +93,7 @@ export function Commun({ etat, mois, setMois, aller }: Ctx) {
           </div>
         )}
         {!t && <BoutonAClasser etat={etat} mois={mois} aller={aller} />}
+        {!t && <Recherche q={q} chercher={setQ} />}
         {s && <Budget {...s} />}
         <div className="groupe">
           {s ? <>
@@ -94,7 +104,10 @@ export function Commun({ etat, mois, setMois, aller }: Ctx) {
               {s.c.genre === 'variable' ? <>Ajouter une dépense<PlusIcon weight="bold" size={16} aria-hidden /></> : 'Voir les vrais montants de l’année'}</button></div>
           </> : t ? [...t.lignes].sort((a, b) => ordre({ valeur: a.valeur, nom: a.c.nom }, { valeur: b.valeur, nom: b.c.nom })).map((x) => (
             <Case key={x.c.id} nom={x.c.nom} icone={x.c.icone} teinte={t.theme} valeur={x.valeur} sur={x.budget} note={note([x], t.valeur)} ouvrir={() => ouvrir({ theme: t.theme, cat: x.c.id })} />
-          )) : themes.map((x) => (
+          )) : q.trim() ? <>
+            {trouvees.map((x) => <Case key={x.cle} nom={x.nom} icone={x.icone} teinte={x.teinte} valeur={x.valeur} sur={x.budget} note={x.note} ouvrir={x.ouvrir} />)}
+            {!trouvees.length && <p className="muted vide">Aucune catégorie « {q.trim()} ».</p>}
+          </> : themes.map((x) => (
             <Case key={x.theme} nom={x.nom} icone={x.icone} teinte={x.theme} valeur={x.valeur} sur={x.budget} note={note(x.lignes, total)} survol={survole === x.theme}
               survoler={(on) => setSurvole(on && x.valeur > 0 ? x.theme : null)} ouvrir={() => ouvrirTheme(x.theme)} />
           ))}

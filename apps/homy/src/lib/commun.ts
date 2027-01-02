@@ -1,14 +1,14 @@
 // Le compte commun de la banque dans l'onglet Commun : chaque dépense est rangée toute seule dans une catégorie du budget,
 // puis comptée avec ce qui est saisi à la main, jamais deux fois. Sans accès réseau (testé par commun.test.ts).
 import { arrondi, debutMois, moisDe, type Categorie, type Depense, type Reel } from './budget.ts'
+import { apprendre, identiques, type Exemple } from './apprendre.ts'
+import { simple } from './recherche.ts'
 import { nomOperation, type Comptes, type Operation } from './suivi.ts'
 
-// Un choix fait à la main. `categorie_id` vide : ne pas compter. `seule` : ne vaut pas pour les autres dépenses du même commerçant.
-export type Choix = { operation: string; categorie_id: string | null; seule: boolean }
+// Un choix fait à la main. `categorie_id` vide : ne pas compter. `sous` : pour un onglet perso, la sous-catégorie du suivi (lib/rubriques.ts). `seule` : ne vaut pas pour les autres dépenses du même commerçant.
+export type Choix = { operation: string; categorie_id: string | null; seule: boolean; sous?: string | null }
 export type Rangee = Operation & { categorie: string | null; etat: 'rangee' | 'a_classer' | 'ignoree' }
 export type Annuel = { depenses: Depense[]; reels: Reel[] }
-
-const simple = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 
 // Le libellé de la banque (à gauche) désigne une catégorie par son nom (à droite), quel que soit le thème trouvé par Nido Banque.
 const INDICES: [RegExp, RegExp][] = [
@@ -39,14 +39,18 @@ const seule = (l: Categorie[]) => (l.length === 1 ? l[0].id : null)
 // Entre plusieurs catégories possibles : une seule, sinon la seule charge fixe dont le montant correspond, sinon on demande.
 const departager = (l: Categorie[], o: Operation) => seule(l) ?? seule(l.filter((c) => c.genre === 'fixe' && proche(c, o, 0.15)))
 
+const texteDe = (o: Operation) => ` ${simple(`${o.marchand ?? ''} ${o.libelle}`).replace(/[^a-z0-9]+/g, ' ')} `
+/** Les catégories dont le nom est dans le libellé : Spotify, Amazon Prime. */
+const nommeesDans = (o: Operation, cats: Categorie[]) => cats.filter((c) => {
+  const mots = simple(c.nom).split(/[^a-z0-9]+/).filter((m) => m.length > 2 && !VAGUES.has(m))
+  return mots.length > 0 && mots.every((m) => texteDe(o).includes(` ${m} `))
+})
+
 /** La catégorie la plus probable, ou null : dans le doute, mieux vaut demander que se tromper. */
 export function deviner(o: Operation, cats: Categorie[]): string | null {
-  const texte = ` ${simple(`${o.marchand ?? ''} ${o.libelle}`).replace(/[^a-z0-9]+/g, ' ')} `
-  // 1. Le nom de la catégorie est dans le libellé : Spotify, Amazon Prime.
-  const nommees = cats.filter((c) => {
-    const mots = simple(c.nom).split(/[^a-z0-9]+/).filter((m) => m.length > 2 && !VAGUES.has(m))
-    return mots.length > 0 && mots.every((m) => texte.includes(` ${m} `))
-  })
+  const texte = texteDe(o)
+  // 1. Le nom de la catégorie.
+  const nommees = nommeesDans(o, cats)
   if (nommees.length) return departager(nommees, o)
   // 2. Un commerçant connu désigne un genre de catégorie.
   const indiquees = cats.filter((c) => INDICES.some(([libelle, nom]) => libelle.test(texte) && nom.test(simple(c.nom))))
@@ -60,37 +64,37 @@ export function deviner(o: Operation, cats: Categorie[]): string | null {
   return fixe ?? (o.rythme ? null : seule(variables.filter((c) => c.theme === o.theme)))
 }
 
-const memeCommercant = (a: Operation, b: Operation) => !!a.marchand && a.marchand === b.marchand && a.compte === b.compte
-
-/** Toutes les dépenses du compte commun, rangées. Un choix fait à la main passe toujours devant, et sert d'exemple pour le même commerçant. */
+/** Toutes les dépenses du compte commun, rangées. Un choix fait à la main passe toujours devant, et sert d'exemple aux dépenses identiques et similaires. */
 export function ranger({ comptes, operations }: Comptes, brutes: Categorie[], choix: Choix[], an = new Date().getFullYear()): Rangee[] {
   const communs = new Set(comptes.filter((c) => c.proprietaire === null).map((c) => c.id))
   const ops = operations.filter((o) => communs.has(o.compte) && o.nature === 'depense' && o.montant < 0)
   const cats = brutes.filter((c) => c.portee === 'commun' && c.genre !== 'cagnotte' && !c.archivee && !(c.cree_le && Number(c.cree_le.slice(0, 4)) > an))
   const connues = new Set(brutes.filter((c) => c.portee === 'commun' && c.genre !== 'cagnotte').map((c) => c.id))
-  const faits = new Map(choix.filter((c) => c.categorie_id === null || connues.has(c.categorie_id)).map((c) => [c.operation, c]))
-  const cle = (o: Operation) => `${o.compte}/${o.marchand}`
-  const appris = new Map<string, string | null>()
-  for (const o of [...ops].sort((a, b) => a.date.localeCompare(b.date))) {
-    const c = faits.get(o.id)
-    if (c && !c.seule && o.marchand) appris.set(cle(o), c.categorie_id)
-  }
+  const faits = new Map(choix.filter((c) => !c.sous && (c.categorie_id === null || connues.has(c.categorie_id)))
+    .map((c): [string, Exemple] => [c.operation, { vers: c.categorie_id, seule: c.seule }]))
+  const su = apprendre(ops, faits)
   return ops.map((o) => {
     const fait = faits.get(o.id)
-    const su = fait ? fait.categorie_id : o.marchand ? appris.get(cle(o)) : undefined
-    if (su === null) return { ...o, categorie: null, etat: 'ignoree' }
-    const categorie = su ?? deviner(o, cats)
+    const appris = su(o)
+    const sur = fait ? fait.vers : appris.meme
+    if (sur === null) return { ...o, categorie: null, etat: 'ignoree' }
+    // Une catégorie qui porte le nom de la dépense passe devant une simple ressemblance : Amazon Prime n'est pas Amazon.
+    const categorie = sur ?? (nommeesDans(o, cats).length ? null : appris.proche) ?? deviner(o, cats) ?? appris.enseigne ?? null
     return { ...o, categorie, etat: categorie ? 'rangee' : 'a_classer' }
   })
 }
 
 /** Les choix à enregistrer quand on range une dépense ; `tout` : aussi pour les autres du même commerçant, passées et à venir. */
-export const choixPour = (o: Operation, categorie_id: string | null, tout: boolean, ops: Operation[], choix: Choix[]): Choix[] => {
+export const choixPour = (o: Operation, categorie_id: string | null, tout: boolean, ops: Operation[], choix: Choix[], sous: string | null = null): Choix[] => {
   const faits = new Set(choix.map((c) => c.operation))
-  return [{ operation: o.id, categorie_id, seule: !tout },
-    ...(tout ? ops.filter((x) => x.id !== o.id && faits.has(x.id) && memeCommercant(x, o)).map((x) => ({ operation: x.id, categorie_id, seule: false })) : [])]
+  return [{ operation: o.id, categorie_id, seule: !tout, sous },
+    ...(tout ? ops.filter((x) => x.id !== o.id && faits.has(x.id) && identiques(x, o)).map((x) => ({ operation: x.id, categorie_id, seule: false, sous })) : [])]
 }
-export const memes = (o: Operation, ops: Operation[]) => ops.filter((x) => x.id !== o.id && memeCommercant(x, o))
+/** Une nouvelle catégorie peut faire hésiter Homy sur des dépenses déjà bien rangées : elles gardent leur place. */
+export const figer = (avant: Rangee[], apres: Rangee[]): Choix[] => {
+  const places = new Map(avant.map((o) => [o.id, o.categorie]))
+  return apres.flatMap((o) => { const c = places.get(o.id); return c && c !== o.categorie ? [{ operation: o.id, categorie_id: c, seule: false, sous: null }] : [] })
+}
 
 const jours = (a: string, b: string) => Math.round((Date.parse(a) - Date.parse(b)) / 86_400_000)
 

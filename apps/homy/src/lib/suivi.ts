@@ -1,4 +1,5 @@
 import { arrondi, moisDe } from './budget.ts'
+import { apprendre, type Exemple } from './apprendre.ts'
 import { A_CLASSER, sousParDefaut, type Rubrique } from './rubriques.ts'
 
 // Les comptes d'une personne, mois par mois. Même format que le partage de Nido Banque (montants en centimes, dépenses négatives) :
@@ -17,6 +18,19 @@ export type Comptes = { comptes: { id: string; nom: string; proprietaire: string
 
 export const nomOperation = (o: Operation) => o.marchand || o.libelle || 'Sans libellé'
 const total = (ops: Operation[]) => arrondi(Math.abs(ops.reduce((t, o) => t + o.montant, 0)) / 100)
+
+/** Les opérations d'une personne, chacune avec sa sous-catégorie : le choix fait à la main, sinon celui d'une dépense identique ou similaire. */
+export function rangerSuivi({ comptes, operations }: Comptes, personne: string, choix: { operation: string; sous?: string | null; seule: boolean }[]): Comptes {
+  const siens = new Set(comptes.filter((c) => c.proprietaire === personne).map((c) => c.id))
+  const ops = operations.filter((o) => siens.has(o.compte))
+  const faits = new Map(choix.filter((c) => c.sous).map((c): [string, Exemple] => [c.operation, { vers: c.sous!, seule: c.seule }]))
+  const su = apprendre(ops, faits)
+  return { comptes, operations: ops.map((o) => {
+    const a = su(o)
+    const sous = faits.get(o.id)?.vers ?? a.meme ?? a.proche ?? (sousParDefaut(o.theme, o.nature === 'revenu') === A_CLASSER ? a.enseigne : undefined)
+    return sous ? { ...o, sous } : o
+  }) }
+}
 
 export type Vue = 'entrees' | 'sorties' | 'recurrences'
 const garde: Record<Vue, (o: Operation) => boolean> = {

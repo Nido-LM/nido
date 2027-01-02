@@ -3,7 +3,9 @@ import { ArrowLeftIcon, CalendarCheckIcon, CaretRightIcon, PlusIcon } from '@pho
 import { anneeAPreparer, budgetMensuel, convertir, dansPortee, debut, euros, finCategorie, lireMontant, pourAnnee, reelMoyen, type Budget, type Categorie, type Depense, type Genre, type Periodicite, type Portee, type Reel } from '../lib/budget'
 import { ajouterCategories, annuelComplet, chargerAnnee, enregistrerBudgets, enregistrerCategorie, supprimerCategorie, type Etat, type NouvelleCategorie } from '../lib/donnees'
 import { Icone } from '../icones'
-import { caseTheme, THEMES } from '../themes'
+import { caseTheme, theme, tousThemes } from '../themes'
+import { Recherche } from './ChoixCategorie'
+import { trouve } from '../lib/recherche'
 import { sections, UNITES, unite, type Ctx, type Ecran } from '../contexte'
 
 const texte = (n: number) => (n ? String(n).replace('.', ',') : '')
@@ -36,7 +38,7 @@ const TYPES = { 'fixe-mensuel': 'Charge chaque mois', 'fixe-trimestriel': 'Charg
 
 const enCategorie = (a: Ajout): NouvelleCategorie => {
   const [genre, periodicite] = a.type.split('-') as [Genre, Periodicite]
-  return { nom: a.nom.trim(), montant: lire(a.montant) ?? 0, genre, periodicite, theme: a.theme, jour: null, icone: 'circle', couleur: THEMES[a.theme].couleur,
+  return { nom: a.nom.trim(), montant: lire(a.montant) ?? 0, genre, periodicite, theme: a.theme, jour: null, icone: 'circle', couleur: theme(a.theme).couleur,
     portee: a.portee === 'commun' ? 'commun' : 'perso', personne: a.portee === 'commun' ? null : a.portee }
 }
 
@@ -69,6 +71,8 @@ export function Revision({ etat, aller, recharger, an, donnees }: Ctx & { an: nu
   const valeur = (c: Categorie) => valeurs[c.id] ?? texte(convertir(prevue(c).montant, prevue(c).periodicite, frequence(c)))
   const saisie = (c: Categorie): Categorie => ({ ...prevue(c), periodicite: frequence(c), montant: lire(valeur(c)) ?? 0 })
   const total = (l: Pick<Categorie, 'genre' | 'montant' | 'periodicite'>[]) => euros(l.reduce((s, c) => s + budgetMensuel(c), 0))
+
+  const [q, setQ] = useState('') // cache des lignes, sans rien changer aux montants ni au total
 
   const valider = async () => {
     const lignes = maintenant.filter((c) => !retires.has(c.id)).map((c) => ({ categorie_id: c.id, annee: an, montant: lire(valeur(c)), periodicite: frequence(c), parts: c.parts ?? null }))
@@ -111,6 +115,7 @@ export function Revision({ etat, aller, recharger, an, donnees }: Ctx & { an: nu
         ajoute ce qui arrive. Tu pourras corriger quand tu veux, et {an - 1} garde ses propres budgets.
       </p>
 
+      <Recherche q={q} chercher={setQ} />
       {sections(etat).map((s) => {
         const l = avant.filter((c) => dansPortee(c, s.portee))
         const nouveaux = ajouts.filter((a) => a.portee === s.portee)
@@ -118,7 +123,7 @@ export function Revision({ etat, aller, recharger, an, donnees }: Ctx & { an: nu
           <section key={s.portee} className="pile">
             <h2 className="h2">{s.titre}</h2>
             <div className="groupe">
-              {l.map((c) => {
+              {l.filter((c) => trouve(q, c.nom, theme(c.theme).nom)).map((c) => {
                 const moyen = annuel && reelMoyen(c, annuel.depenses, annuel.reels, an - 1, new Date())
                 const reel = moyen && convertir(moyen, c.periodicite, frequence(c))
                 const choisie = saisie(c)
@@ -171,7 +176,7 @@ export function Revision({ etat, aller, recharger, an, donnees }: Ctx & { an: nu
                     <input inputMode="decimal" placeholder="0" value={a.montant} onChange={(e) => modifier(a.cle, { montant: e.target.value })} /></label>
                   <label className="champ">Thème
                     <select value={a.theme} onChange={(e) => modifier(a.cle, { theme: e.target.value })}>
-                      {Object.entries(THEMES).map(([k, t]) => <option key={k} value={k}>{t.nom}</option>)}</select></label>
+                      {tousThemes().map(([k, nom]) => <option key={k} value={k}>{nom}</option>)}</select></label>
                   <button className="lien danger" onClick={() => setAjouts(ajouts.filter((x) => x.cle !== a.cle))}>Retirer ce frais</button>
                 </div>
               ))}

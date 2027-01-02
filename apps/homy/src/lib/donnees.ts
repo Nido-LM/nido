@@ -2,6 +2,8 @@
 import { supabase } from './supabase'
 import type { Annuel, Choix, Rangee } from './commun'
 import type { Comptes } from './suivi'
+import type { ThemePerso } from '../themes'
+import type { RubriquePerso } from './rubriques'
 import { debutMois, pourMois, type Budget, type Categorie, type Depense, type Reel } from './budget'
 
 export type Foyer = { id: string; user_id: string; nom: string }
@@ -17,7 +19,9 @@ export type Etat = {
   cagnottes: Record<string, number> // total versé par cagnotte, depuis le début
   reels: Reel[] // vrais montants des charges fixes, depuis janvier de l'année du mois précédent
   membres: Membre[]
+  rubriques: RubriquePerso[] // catégories du suivi des comptes créées par le foyer
   partageGroupe: string | null
+  themes: ThemePerso[] // catégories créées par le foyer, en plus de celles de themes.ts
   banque?: CompteCommun // seulement quand l'accès aux comptes est ouvert ; les dépenses ci-dessus le comptent déjà
 }
 
@@ -30,12 +34,15 @@ export type CompteCommun = {
   provisoire: boolean // la table des choix n'existe pas encore : ils s'effacent en quittant Homy
   fusion(a: Annuel): Annuel
   classer(o: Rangee, categorie: string | null, tout: boolean): Promise<void>
+  creer(o: Rangee, n: { nom: string; icone: string; teinte: string; groupe?: string }, tout: boolean): Promise<void> // crée, puis range la dépense dedans
 }
 
 const ok = <T,>({ data, error }: { data: T | null; error: { message: string } | null }): T => {
   if (error) throw new Error(error.message)
   return data as T
 }
+// La table n'existe pas encore (migration homy_classements pas appliquée).
+const absente = (e: { code: string } | null) => !!e && ['PGRST205', '42P01'].includes(e.code)
 const nombres = <T extends { montant: unknown }>(l: T[]) => l.map((x) => ({ ...x, montant: Number(x.montant) }))
 
 // shortcut: on prend le plus ancien foyer visible (le sien ou celui partagé) ; un choix de foyer viendra si besoin.
@@ -45,7 +52,7 @@ export async function chargerFoyer(): Promise<Foyer | null> {
 }
 
 export async function charger(foyer: Foyer, m: number, moi: Membre): Promise<Etat> {
-  const [cats, deps, partages, reels, annuels] = await Promise.all([
+  const [cats, deps, partages, reels, annuels, rubriques, themes] = await Promise.all([
     supabase.from('homy_categories').select('*').eq('foyer_id', foyer.id).order('ordre'),
     supabase.from('homy_depenses').select('id,foyer_id,categorie_id,montant,le,paye_par,note').eq('foyer_id', foyer.id)
       .gte('le', debutMois(m - 1)).lt('le', debutMois(m + 1)).order('le', { ascending: false }).order('cree_le', { ascending: false }),
@@ -54,6 +61,8 @@ export async function charger(foyer: Foyer, m: number, moi: Membre): Promise<Eta
     supabase.from('homy_reels').select('categorie_id,mois,montant').eq('foyer_id', foyer.id)
       .gte('mois', debutMois(Math.floor((m - 1) / 12) * 12)).lt('mois', debutMois(m + 1)),
     supabase.from('homy_budgets').select('categorie_id,annee,montant,periodicite,parts').eq('foyer_id', foyer.id),
+    supabase.from('homy_rubriques').select('id,parent,nom,icone,teinte,entree').eq('foyer_id', foyer.id).order('cree_le'),
+    supabase.from('homy_themes').select('id,nom,icone,teinte').eq('foyer_id', foyer.id).order('cree_le'),
   ])
   const brutes = nombres(ok(cats)) as Categorie[]
   const budgets = nombres(ok(annuels)) as Budget[]
@@ -73,7 +82,7 @@ export async function charger(foyer: Foyer, m: number, moi: Membre): Promise<Eta
   }
   // La propriétaire du foyer reste dans la liste même si elle a quitté le groupe.
   if (!membres.some((x) => x.user_id === foyer.user_id)) membres.unshift({ user_id: foyer.user_id, nom: 'Propriétaire' })
-  return { foyer, categories, brutes, budgets, depenses: nombres(ok(deps)) as Depense[], cagnottes, reels: nombres(ok(reels)) as Reel[], membres, partageGroupe }
+  return { foyer, categories, brutes, budgets, depenses: nombres(ok(deps)) as Depense[], cagnottes, reels: nombres(ok(reels)) as Reel[], membres, partageGroupe, rubriques: absente(rubriques.error) ? [] : ok(rubriques) as RubriquePerso[], themes: absente(themes.error) ? [] : ok(themes) as ThemePerso[] }
 }
 
 export type NouvelleCategorie = Omit<Categorie, 'id' | 'foyer_id' | 'archivee' | 'ordre'> & { id?: string }
@@ -121,6 +130,22 @@ export const CATEGORIES_PERSO: NouvelleCategorie[] = [
 export async function ajouterCategories(foyer: string, l: NouvelleCategorie[], personne: string | null, depart = 0) {
   const lignes = l.map((c, i) => ({ ...c, foyer_id: foyer, personne: c.portee === 'perso' ? c.personne ?? personne : null, ordre: depart + i }))
   ok(await supabase.from('homy_categories').insert(lignes))
+}
+
+// Une catégorie de plus dans le camembert. En base, l'id d'un thème n'a que des lettres.
+export async function ajouterTheme(foyer: string, t: Omit<ThemePerso, 'id'>): Promise<string> {
+  const id = 'p_' + Array.from(crypto.getRandomValues(new Uint8Array(16)), (x) => String.fromCharCode(97 + (x % 26))).join('')
+  const { error } = await supabase.from('homy_themes').insert({ foyer_id: foyer, id, ...t })
+  if (absente(error)) throw new Error('les nouvelles catégories ne sont pas encore prêtes. Crée une sous-catégorie en attendant.')
+  ok({ data: null, error })
+  return id
+}
+
+/** Une catégorie ou une sous-catégorie de plus dans le suivi des comptes. */
+export async function ajouterRubriquePerso(foyer: string, n: RubriquePerso) {
+  const { error } = await supabase.from('homy_rubriques').insert({ foyer_id: foyer, ...n })
+  if (absente(error)) throw new Error('créer une catégorie ici n’est pas encore prêt.')
+  ok({ data: null, error })
 }
 
 export async function creerFoyer(moi: string) {
@@ -179,13 +204,13 @@ export const annuelComplet = async (etat: Etat, an: number) => {
   return etat.banque ? etat.banque.fusion(a) : a
 }
 
-// Les choix de catégorie faits à la main : le numéro de l'opération et la catégorie, jamais le montant ni le commerçant.
+// Les choix de catégorie faits à la main : le numéro de l'opération et la catégorie (ou, pour un onglet perso, la sous-catégorie), jamais le montant ni le commerçant.
 // null : la table n'existe pas encore (migration homy_classements).
 export async function chargerChoix(foyer: string): Promise<Choix[] | null> {
   const l: Choix[] = []
   for (let i = 0; ; i += 1000) {
-    const { data, error } = await supabase.from('homy_classements').select('operation,categorie_id,seule').eq('foyer_id', foyer).order('operation').range(i, i + 999)
-    if (error && ['PGRST205', '42P01'].includes(error.code)) return null
+    const { data, error } = await supabase.from('homy_classements').select('operation,categorie_id,seule,sous').eq('foyer_id', foyer).order('operation').range(i, i + 999)
+    if (absente(error)) return null
     l.push(...ok({ data, error }) as Choix[])
     if (data!.length < 1000) return l
   }

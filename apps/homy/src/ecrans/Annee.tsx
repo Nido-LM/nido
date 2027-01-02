@@ -6,6 +6,8 @@ import { caseTheme, couleurTheme, iconePart, parOrdre, theme } from '../themes'
 import { NOMS_MOIS, nomMembre, quiPaye, teinteMembre, unite, type Ecran } from '../contexte'
 import { Icone } from '../icones'
 import { Montant } from '../Montant'
+import { Recherche } from './ChoixCategorie'
+import { trouve } from '../lib/recherche'
 import { Simulateur } from './Simulateur'
 
 export type Annuel = { depenses: Depense[]; reels: Reel[] }
@@ -131,6 +133,13 @@ export function Repartition({ titre, parts, total, centre }: { titre: string; to
   parts: (Part & { sous?: ReactNode; detail: Detail[] })[] }) {
   const [choisi, setChoisi] = useState<string | null>(null)
   const [ouvert, setOuvert] = useState<string | null>(null)
+  const [q, setQ] = useState('')
+  const cherche = q.trim()
+  const vus = parts.flatMap((t) => {
+    if (trouve(q, theme(t.theme).nom)) return [t]
+    const detail = t.detail.filter((d) => trouve(q, d.c.nom))
+    return detail.length ? [{ ...t, detail }] : []
+  })
   const prefixe = useId()
   useEffect(() => { if (ouvert) document.getElementById(prefixe + ouvert)?.scrollIntoView({ block: 'nearest' }) }, [ouvert, prefixe])
   return (
@@ -140,12 +149,16 @@ export function Repartition({ titre, parts, total, centre }: { titre: string; to
         <Montant v={total} className="grand-chiffre" />
         <Camembert parts={parts} total={total} centre={centre} choisi={choisi} survoler={setChoisi} ouvrir={setOuvert} />
       </div>
+      <div className="pile">
+      <Recherche q={q} chercher={setQ} />
+      {!vus.length && <p className="muted">Aucune catégorie « {cherche} ».</p>}
       <div className="groupe">
-        {parts.map((t) => (
-          <Depliable key={t.theme} id={prefixe + t.theme} ouvert={ouvert === t.theme} basculer={() => setOuvert(ouvert === t.theme ? null : t.theme)} className={choisi === t.theme ? 'survol' : ''} onMouseEnter={() => setChoisi(t.theme)} onMouseLeave={() => setChoisi(null)}
+        {vus.map((t) => (
+          <Depliable key={t.theme} id={prefixe + t.theme} ouvert={!!cherche || ouvert === t.theme} basculer={() => setOuvert(ouvert === t.theme ? null : t.theme)} className={choisi === t.theme ? 'survol' : ''} onMouseEnter={() => setChoisi(t.theme)} onMouseLeave={() => setChoisi(null)}
             pastille={<span className="av pastille" style={{ background: couleurTheme(t.theme) }} />} nom={theme(t.theme).nom} sous={t.sous}
             valeur={t.valeur} note={`${Math.round((t.valeur / total) * 100)} %`} detail={t.detail} />
         ))}
+      </div>
       </div>
     </div>
   )

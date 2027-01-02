@@ -13,8 +13,10 @@ La maison de Léa et Max. Première rubrique : **le budget du mois**.
   Le formulaire reste accessible dans les réglages.
 - **Répartition** en camembert, par mois (dépensé) et par année (prévu) ; chaque thème se déplie sur ses dépenses.
 - **Compte commun de la banque** : ouvert avec le code puis Face ID, le compte du coffre commun de Nido Banque remplit l'onglet Commun.
-  Homy range chaque dépense dans une catégorie (`src/lib/commun.ts`), demande quand il hésite, et retient la réponse pour le même commerçant.
+  Homy range chaque dépense dans une catégorie (`src/lib/commun.ts`), demande quand il hésite, et retient la réponse.
+  Dans les trois onglets, les dépenses identiques ou similaires (même enseigne) vont ensuite au même endroit, les mois suivants aussi (`src/lib/apprendre.ts`).
   Une dépense aussi saisie à la main compte une fois ; une charge fixe prend le vrai montant prélevé. Homy ne lit que Nido Banque, jamais la banque.
+- **Rechercher une catégorie** partout où on en voit ou en choisit une, et créer une catégorie ou une sous-catégorie en rangeant une dépense.
 - **Fréquences** : par mois, tous les 3 mois, tous les 6 mois ou par an, pour les charges comme pour les budgets de dépenses.
 - **Simulateur selon les salaires**, sous « Qui paye quoi » : un essai, aucun salaire n'est enregistré.
 - **À verser au compte commun** : un virement fixe par mois, fonds d'urgence compris (ce qui dépasse la plus petite facture de l'année d'avant), plus un douzième des cagnottes.

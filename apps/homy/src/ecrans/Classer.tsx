@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { ArrowLeftIcon, CaretRightIcon } from '@phosphor-icons/react'
 import { euros, moisDe, type Categorie, type Depense } from '../lib/budget'
-import { memes, type Rangee } from '../lib/commun'
+import type { Rangee } from '../lib/commun'
 import type { Etat } from '../lib/donnees'
 import { nomOperation } from '../lib/suivi'
 import { nomMembre, nomMois, type Ctx, type Ecran } from '../contexte'
 import { Icone } from '../icones'
-import { caseTheme } from '../themes'
+import { caseTheme, estPerso, iconeTheme, tousThemes } from '../themes'
+import { ChoixCategorie } from './ChoixCategorie'
 
 const duMois = (l: Rangee[], mois: number) => l.filter((o) => moisDe(o.date) === mois)
 const total = (l: Rangee[]) => euros(l.reduce((t, o) => t - o.montant, 0) / 100)
@@ -38,14 +39,13 @@ export function Classer({ etat, mois, aller }: Ctx) {
       </div>
       {!etat.banque ? <p className="muted note">L'accès au compte s'est refermé. Retourne au budget pour l'ouvrir.</p> : <>
         {aClasser.length === 0 ? <p className="muted vide">Tout est classé en {quand}.</p> : <>
-          <p className="muted note">Touche une dépense, puis sa catégorie. Homy s'en sert pour les prochaines du même commerçant.</p>
+          <p className="muted note">Touche une dépense, puis cherche, choisis ou crée sa catégorie. Les dépenses identiques ou similaires suivront toutes seules, les mois suivants aussi.</p>
           <div className="groupe"><div className="detail plein">{aClasser.map((o) => <LigneBanque key={o.id} o={o} etat={etat} />)}</div></div>
         </>}
         {ignorees.length > 0 && <>
           <h2 className="h2">Pas comptées</h2>
           <div className="groupe"><div className="detail plein">{ignorees.map((o) => <LigneBanque key={o.id} o={o} etat={etat} />)}</div></div>
         </>}
-        <button className="bouton second" onClick={() => aller({ nom: 'editer', portee: 'commun' })}>Créer une catégorie</button>
       </>}
     </main>
   )
@@ -54,29 +54,17 @@ export function Classer({ etat, mois, aller }: Ctx) {
 // Une dépense lue sur le compte : elle ne se modifie pas, mais on choisit sa catégorie.
 export function LigneBanque({ o, etat }: { o: Rangee; etat: Etat }) {
   const banque = etat.banque!
-  const autres = memes(o, banque.rangees).length
   const [tout, setTout] = useState(true)
-  const [erreur, setErreur] = useState('')
-  const [enCours, setEnCours] = useState(false)
   const cats = etat.categories.filter((c) => c.portee === 'commun' && c.genre !== 'cagnotte' && !c.archivee)
-  const choisir = async (id: string | null) => {
-    setEnCours(true); setErreur('')
-    try { await banque.classer(o, id, tout) } catch (e) { setErreur(`Pas enregistré : ${(e as Error).message}`) } finally { setEnCours(false) }
-  }
+  // Une catégorie créée par le foyer puis vidée ne se propose plus.
+  const groupes = tousThemes().map(([id, nom]) => ({ id, nom, icone: iconeTheme(id), teinte: id, sous: cats.filter((c) => c.theme === id) })).filter((g) => g.sous.length > 0 || !estPerso(g.id))
   return (
     <details>
       <Resume nom={nomOperation(o)} le={o.date} montant={-o.montant / 100} />
       <div className="classer">
-        {o.marchand && <label><input type="checkbox" checked={tout} onChange={(e) => setTout(e.target.checked)} /> Toujours ranger « {o.marchand} » ici{autres > 0 && ` (${autres} autre${autres > 1 ? 's' : ''})`}</label>}
-        <div className="pills" role="group" aria-label="Catégorie">
-          {cats.map((c) => (
-            <button key={c.id} className="pill" disabled={enCours} aria-pressed={c.id === o.categorie} onClick={() => choisir(c.id)}>
-              <span className="av" style={caseTheme(c.theme)}><Icone nom={c.icone} size={16} /></span>{c.nom}
-            </button>
-          ))}
-          <button className="pill sans-icone" disabled={enCours} aria-pressed={o.etat === 'ignoree'} onClick={() => choisir(null)}>Ne pas compter</button>
-        </div>
-        {erreur && <p className="erreur" role="alert">{erreur}</p>}
+        <label><input type="checkbox" checked={tout} onChange={(e) => setTout(e.target.checked)} /> Ranger aussi les dépenses identiques et similaires, tous les mois</label>
+        <ChoixCategorie groupes={groupes} actuel={o.categorie} choisir={(id) => banque.classer(o, id, tout)} creer={(n) => banque.creer(o, n, tout)}
+          ignorer={{ choisi: o.etat === 'ignoree', choisir: () => banque.classer(o, null, tout) }} />
       </div>
     </details>
   )

@@ -9,6 +9,8 @@ import { Montant } from '../Montant'
 import { caseTheme } from '../themes'
 import { SectionVersement } from './Versement'
 import { SectionCagnottes } from './Cagnottes'
+import { Recherche } from './ChoixCategorie'
+import { trouve } from '../lib/recherche'
 import { Suivi, type Banque } from './Suivi'
 import { Commun } from './Commun'
 import { BoutonAjouter, BoutonReglages, useOrdi } from '../cadre'
@@ -26,6 +28,7 @@ export function Accueil({ annuel, banque, vue = 'mois', an, ...ctx }: Ctx & { vu
   const joursRestants = new Date(auj.getFullYear(), auj.getMonth() + 1, 0).getDate() - auj.getDate()
   const [enCours, setEnCours] = useState(false)
   const ordi = useOrdi()
+  const [q, setQ] = useState('')
   // Charges fixes : repliées sur téléphone, toujours ouvertes sur grand écran.
   const [Repli, TitreRepli] = ordi ? ['section', 'h2'] as const : ['details', 'summary'] as const
 
@@ -109,12 +112,14 @@ export function Accueil({ annuel, banque, vue = 'mois', an, ...ctx }: Ctx & { vu
 
           {repartition}
 
+          <Recherche q={q} chercher={setQ} />
+          {!cats.some((c) => c.genre !== 'cagnotte' && trouve(q, c.nom)) && <p className="muted">Aucune catégorie « {q.trim()} ».</p>}
           <div className="colonnes">
-            {variables.length > 0 && (
+            {variables.some((c) => trouve(q, c.nom)) && (
               <section className="pile">
                 <h2 className="h2">Dépenses du mois</h2>
                 <div className="groupe">
-                  {variables.map((c) => {
+                  {variables.filter((c) => trouve(q, c.nom)).map((c) => {
                     const d = depenseCategorie(c, etat.depenses, mois, auj, etat.reels)
                     const budget = budgetMensuel(c)
                     const reste = budget - d
@@ -139,11 +144,11 @@ export function Accueil({ annuel, banque, vue = 'mois', an, ...ctx }: Ctx & { vu
               </section>
             )}
 
-            {fixes.length > 0 && (
-              <Repli className="repli">
+            {fixes.some((c) => trouve(q, c.nom)) && (
+              <Repli className="repli" {...(q.trim() && !ordi && { open: true })}>
                 <TitreRepli className="h2"><span>Charges fixes</span><span className="total">{euros(fixes.reduce((t, c) => t + budgetMensuel(c), 0))}{!ordi && <CaretRightIcon weight="bold" size={18} className="chevron" aria-hidden />}</span></TitreRepli>
                 <div className="groupe">
-                  {fixes.map((c) => {
+                  {fixes.filter((c) => trouve(q, c.nom)).map((c) => {
                     const ok = prelevee(c, mois, auj)
                     const vrai = etat.reels.find((x) => x.categorie_id === c.id && moisDe(x.mois) === mois)
                     return (

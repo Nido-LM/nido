@@ -357,7 +357,7 @@ Pas encore en ligne. Installation, sécurité et deuxième copie : [docs/drive.m
 ## Homy, la maison
 
 L’appli de **Léa** : le budget commun et les frais perso, les charges fixes, les cagnottes et la vue de l’année, partagés
-avec un groupe, avec qui paye quoi et un formulaire de fin d’année pour préparer les budgets suivants. Sa documentation et ses idées sont dans [le README de Homy](apps/homy/README.md).
+avec un groupe, avec qui paye quoi et un formulaire de fin d’année pour préparer les budgets suivants. Avec Nido Banque, elle range seule les dépenses dans les catégories et retient les corrections. Sa documentation et ses idées sont dans [le README de Homy](apps/homy/README.md).
 **On ne modifie pas Homy sans l’accord de Léa.**
 
 ## L’appli Nido pour ordinateur
@@ -443,14 +443,14 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 - **À lire en premier : le branchement avec Nido Banque** ([état et suite](/docs/banque/homy.md#où-on-en-est-et-la-suite-2-janvier-2027), passé
   par Max à Léa le 02/01) : compte commun dans l’onglet Commun, solde, rangements à enregistrer, rafraîchissement automatique.
 - **Compte commun dans l’onglet Commun** (demande de Léa, 02/01) : les dépenses du compte commun de Nido Banque entrent dans les catégories,
-  classées toutes seules et corrigeables, avec la même présentation que les onglets perso. Essayé avec de fausses données, pas encore avec un vrai compte. Migration
-  `20270102150000_homy_classements` à faire valider et appliquer par Max ; sans elle, les corrections s’effacent en quittant Homy.
+  classées toutes seules et corrigeables, avec la même présentation que les onglets perso. Recherche d’une catégorie partout, création au moment
+  du tri, et rangement automatique des dépenses identiques et similaires dans les trois onglets. Essayé avec de fausses données, pas encore avec un vrai compte.
+  Migration `20270102150000_homy_classements` à faire valider et appliquer par Max **avant** la mise en ligne.
 - **Retours de Léa** : tous les 6 mois, fréquence des budgets de dépenses, versement au compte commun, simulateur selon les salaires,
   supprimer ou créer une catégorie, icônes ton sur ton et camembert aux coins arrondis. À fusionner après la PR 120. Migration `20270102120000_homy_frequence_semestrielle` à appliquer par Max.
 - **Suivi des comptes de Léa et de Max** (`apps/homy/src/ecrans/Suivi.tsx`) : dépenses mois par mois, à ranger par catégorie. L’écran
   est branché sur le partage de Nido Banque (PR 129, `ComptesBanque.tsx` et `lib/banque.ts`) ; sans compte partagé, rien ne change.
-  Reste à voir le compte commun, et à décider avec Max où enregistrer le classement des dépenses, ainsi que les catégories et sous-catégories créées : ce partage est en
-  lecture seule, et rien n’est encore prévu en base.
+  Les rangements et les catégories créées sont gardés en base (même migration que le compte commun), sans montant ni commerçant.
 
 ### 🚀 Mise en prod
 

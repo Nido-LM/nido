@@ -67,6 +67,13 @@ insert into public.homy_classements (foyer_id, operation, categorie_id) values (
 insert into public.homy_classements (foyer_id, operation, categorie_id, seule) values (:'f', 'op-1', null, true)
   on conflict (foyer_id, operation) do update set foyer_id = excluded.foyer_id, operation = excluded.operation, categorie_id = excluded.categorie_id, seule = excluded.seule;
 select test.egal((select count(*) from public.homy_classements where categorie_id is null), 2::bigint, 'classement : corrigé par upsert');
+insert into public.homy_themes (foyer_id, id, nom, icone, teinte) values (:'f', 'p_cadeauxabcdefgh', 'Cadeaux', 'gift', 'achats');
+insert into public.homy_categories (foyer_id, nom, theme) values (:'f', 'Cadeaux', 'p_cadeauxabcdefgh');
+select test.refuse(format($$insert into public.homy_themes (foyer_id, id, nom) values (%L, 'logement', 'Faux')$$, :'f'), 'thème : un id de l''appli est refusé');
+select test.egal(test.lignes(format($$update public.homy_themes set nom = 'Fêtes' where foyer_id = %L$$, :'f')), 1, 'thème : renommable');
+insert into public.homy_rubriques (foyer_id, id, parent, nom) values (:'f', gen_random_uuid(), 'loisirs', 'Concerts');
+insert into public.homy_classements (foyer_id, operation, sous) values (:'f', 'op-4', 'loisirs-sport');
+select test.refuse(format($$update public.homy_classements set categorie_id = %L where operation = 'op-4'$$, :'c'), 'classement : commun ou perso, pas les deux');
 select test.egal(test.lignes(format($$update public.homy_foyers set nom = 'À moi' where id = %L$$, :'f')), 0, 'seule la propriétaire renomme le foyer');
 select test.egal(test.lignes(format($$delete from public.homy_foyers where id = %L$$, :'f')), 0, 'seule la propriétaire supprime le foyer');
 select test.refuse(format($$update public.homy_depenses set user_id = test.id('lea') where foyer_id = %L$$, :'f'), 'l''auteur d''une dépense ne se change pas');
@@ -86,6 +93,10 @@ select test.egal(test.lignes($$update public.homy_depenses set montant = 1$$), 0
 select test.egal(test.lignes($$delete from public.homy_categories$$), 0, 'intrus : rien à supprimer');
 select test.refuse(format($$insert into public.homy_depenses (foyer_id, categorie_id, montant) values (%L, %L, 10)$$, :'f', :'c'), 'intrus : pas d''ajout');
 select test.egal((select count(*) from public.homy_classements), 0::bigint, 'intrus : aucun classement');
+select test.egal((select count(*) from public.homy_themes), 0::bigint, 'intrus : aucun thème');
+select test.refuse(format($$insert into public.homy_themes (foyer_id, id, nom) values (%L, 'p_intrusabcd', 'X')$$, :'f'), 'intrus : pas de thème');
+select test.egal((select count(*) from public.homy_rubriques), 0::bigint, 'intrus : aucune rubrique');
+select test.refuse(format($$insert into public.homy_rubriques (foyer_id, id, nom) values (%L, gen_random_uuid(), 'X')$$, :'f'), 'intrus : pas de rubrique');
 select test.refuse(format($$insert into public.homy_classements (foyer_id, operation) values (%L, 'op-3')$$, :'f'), 'intrus : pas de classement');
 insert into public.homy_foyers (nom) values ('Le mien') returning id as fi \gset
 select test.refuse(format($$insert into public.homy_classements (foyer_id, operation, categorie_id) values (%L, 'op-1', %L)$$, :'fi', :'c'), 'classement : catégorie d''un autre foyer refusée');
@@ -105,6 +116,8 @@ select test.egal((select count(*) from public.homy_depenses), 0::bigint, 'révoc
 select test.egal((select count(*) from public.homy_reels), 0::bigint, 'révocation : vrais montants invisibles');
 select test.egal((select count(*) from public.homy_budgets), 0::bigint, 'révocation : budgets annuels invisibles');
 select test.egal((select count(*) from public.homy_classements), 0::bigint, 'révocation : classements invisibles');
+select test.egal((select count(*) from public.homy_themes), 0::bigint, 'révocation : thèmes invisibles');
+select test.egal((select count(*) from public.homy_rubriques), 0::bigint, 'révocation : rubriques invisibles');
 reset role;
 
 \echo 'Tous les tests de Homy sont passés.'

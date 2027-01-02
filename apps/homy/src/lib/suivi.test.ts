@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { ajouterRubrique, ajouterSous, nomLibre, RUBRIQUES } from './rubriques.ts'
-import { analyse, type Comptes, type Operation } from './suivi.ts'
+import { ajouterRubrique, ajouterSous, nomLibre, RUBRIQUES, rubriquesAvec } from './rubriques.ts'
+import { analyse, rangerSuivi, type Comptes, type Operation } from './suivi.ts'
 
 const op = (id: string, date: string, montant: number, theme: string, nature: Operation['nature'] = 'depense', compte = 'a'): Operation =>
   ({ id, date, montant, theme, nature, compte, libelle: id })
@@ -42,4 +42,17 @@ test('créer une catégorie et une sous-catégorie, sans doublon ni id en double
   assert.equal(nomLibre(l, '  '), false)
   const ids = l.flatMap((r) => r.sous.map((s) => s.id))
   assert.equal(new Set(ids).size, ids.length)
+})
+
+test('un choix vaut pour les mois suivants, dans l’onglet de la personne seulement', () => {
+  const o = (id: string, marchand: string, date: string, compte = 'a') => ({ ...op(id, date, -900, 'loisirs', 'depense', compte), marchand })
+  const comptes: Comptes = { ...c, operations: [o('1', 'Piscine exemple', '2026-11-02'), o('2', 'Piscine exemple', '2026-12-02'), o('3', 'Piscine du lac', '2026-12-03'), o('4', 'Piscine exemple', '2026-12-04', 'b')] }
+  const choix = [{ operation: '1', sous: 'loisirs-sport', seule: false }]
+  assert.deepEqual(rangerSuivi(comptes, 'lea', choix).operations.map((x) => x.sous), ['loisirs-sport', 'loisirs-sport', 'loisirs-sport'])
+  assert.deepEqual(rangerSuivi(comptes, 'max', choix).operations.map((x) => x.sous), [undefined])
+})
+test('les catégories enregistrées reviennent avec leurs sous-catégories', () => {
+  const base = { icone: 'gift', teinte: 'achats', entree: false }
+  const l = rubriquesAvec([{ ...base, id: 's', parent: 'x', nom: 'Traiteur' }, { ...base, id: 'x', parent: null, nom: 'Fête' }])
+  assert.deepEqual(l.at(-1)!.sous.map((s) => s.id), ['x-autres', 's'])
 })
