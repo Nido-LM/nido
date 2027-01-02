@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type ReactNode } from 'react'
+import { useEffect, useId, useMemo, useState, type ReactNode } from 'react'
 import { CaretRightIcon } from '@phosphor-icons/react'
 import { annee, anneeAPreparer, anneesConnues, arrondi, dansPortee, euros, mois as moisDe, moisDe as moisLe, partsAnnee, prevuAnnuel, vueAnnee, type Categorie, type Depense, type ParTheme, type Portee, type Reel } from '../lib/budget'
 import { chargerAnnee, type Etat } from '../lib/donnees'
@@ -6,6 +6,8 @@ import { caseTheme, couleurTheme, iconePart, parOrdre, theme } from '../themes'
 import { NOMS_MOIS, nomMembre, quiPaye, teinteMembre, unite, type Ecran } from '../contexte'
 import { Icone } from '../icones'
 import { Montant } from '../Montant'
+import { Recherche } from './ChoixCategorie'
+import { trouve } from '../lib/recherche'
 import { Simulateur } from './Simulateur'
 
 export type Annuel = { depenses: Depense[]; reels: Reel[] }
@@ -22,7 +24,9 @@ export function useAnnuel(etat: Etat, an: number, donnees?: Annuel) {
       .catch((e) => { if (actif) setErreur((e as Error).message) })
     return () => { actif = false }
   }, [etat, an, donnees])
-  return { donnees: donnees ?? (lu?.an === an ? lu : null), erreur }
+  // La banque est ajoutée à l'affichage, pas gardée : quand l'accès se referme, ses dépenses quittent l'écran aussitôt.
+  const complet = useMemo(() => (lu?.an !== an ? null : etat.banque ? etat.banque.fusion(lu) : lu), [lu, an, etat.banque])
+  return { donnees: donnees ?? complet, erreur }
 }
 
 export const calculAnnee = (etat: Etat, d: Annuel, portee: Portee, an: number) =>
@@ -129,6 +133,13 @@ export function Repartition({ titre, parts, total, centre }: { titre: string; to
   parts: (Part & { sous?: ReactNode; detail: Detail[] })[] }) {
   const [choisi, setChoisi] = useState<string | null>(null)
   const [ouvert, setOuvert] = useState<string | null>(null)
+  const [q, setQ] = useState('')
+  const cherche = q.trim()
+  const vus = parts.flatMap((t) => {
+    if (trouve(q, theme(t.theme).nom)) return [t]
+    const detail = t.detail.filter((d) => trouve(q, d.c.nom))
+    return detail.length ? [{ ...t, detail }] : []
+  })
   const prefixe = useId()
   useEffect(() => { if (ouvert) document.getElementById(prefixe + ouvert)?.scrollIntoView({ block: 'nearest' }) }, [ouvert, prefixe])
   return (
@@ -138,12 +149,16 @@ export function Repartition({ titre, parts, total, centre }: { titre: string; to
         <Montant v={total} className="grand-chiffre" />
         <Camembert parts={parts} total={total} centre={centre} choisi={choisi} survoler={setChoisi} ouvrir={setOuvert} />
       </div>
+      <div className="pile">
+      <Recherche q={q} chercher={setQ} />
+      {!vus.length && <p className="muted">Aucune catégorie « {cherche} ».</p>}
       <div className="groupe">
-        {parts.map((t) => (
-          <Depliable key={t.theme} id={prefixe + t.theme} ouvert={ouvert === t.theme} basculer={() => setOuvert(ouvert === t.theme ? null : t.theme)} className={choisi === t.theme ? 'survol' : ''} onMouseEnter={() => setChoisi(t.theme)} onMouseLeave={() => setChoisi(null)}
+        {vus.map((t) => (
+          <Depliable key={t.theme} id={prefixe + t.theme} ouvert={!!cherche || ouvert === t.theme} basculer={() => setOuvert(ouvert === t.theme ? null : t.theme)} className={choisi === t.theme ? 'survol' : ''} onMouseEnter={() => setChoisi(t.theme)} onMouseLeave={() => setChoisi(null)}
             pastille={<span className="av pastille" style={{ background: couleurTheme(t.theme) }} />} nom={theme(t.theme).nom} sous={t.sous}
             valeur={t.valeur} note={`${Math.round((t.valeur / total) * 100)} %`} detail={t.detail} />
         ))}
+      </div>
       </div>
     </div>
   )

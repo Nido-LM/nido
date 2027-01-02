@@ -77,7 +77,7 @@ function ReglagesCommun({ commun, communs, perso, session, donnees, personnes, c
           <p>Donne ce code à l’autre personne, de préférence de vive voix ou sur papier. Il sert une seule fois, jusqu’au {
             new Intl.DateTimeFormat('fr-FR', { weekday: 'long', hour: '2-digit', minute: '2-digit' }).format(new Date(invitation.expire))}.</p>
           <ol className="bq-code">{invitation.code.split('-').map((g, i) => <li key={i}>{g}</li>)}</ol>
-          <p className="bq-note">Elle ouvre son propre coffre, puis Réglages, « Rejoindre avec un code ». Le code ne sera plus affiché. Elle pourra aussi lire les comptes partagés avec Homy.</p>
+          <p className="bq-note">Elle ouvre son propre coffre, puis Réglages, « Rejoindre avec un code ». Le code ne sera plus affiché. Elle pourra aussi lire les comptes du coffre commun partagés avec Homy.</p>
           <button type="button" className="bq-lien danger" disabled={invite.occupe}
             onClick={() => void invite.lancer(async () => { await communs.annuler(commun.id); setInvitation(null) })}>Annuler l’invitation</button>
         </>

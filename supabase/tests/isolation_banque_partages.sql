@@ -1,4 +1,4 @@
--- Tests du partage de Nido Banque avec Homy : lu par les membres du coffre commun, écrit par chacun pour ses seuls comptes.
+-- Tests du partage de Nido Banque avec Homy : le compte commun est lu par les membres du coffre commun, un compte personnel par sa seule personne.
 -- Comptes propres à ce fichier : simon, lucie et ugo (étranger).
 \set ON_ERROR_STOP on
 insert into test.personnes values ('simon', '00000000-0000-0000-0000-000000bd0001'),
@@ -29,9 +29,13 @@ reset role;
 
 -- Homy : session simple, lecture seule.
 select test.en_tant_que('lucie');
-select test.egal((select count(*) from public.banque_partages), 3::bigint, 'aal1 : le foyer lit tout le partage');
+select test.egal((select string_agg(id::text, ',' order by id) from public.banque_partages), :'b' || ',' || :'c', 'aal1 : lucie lit son compte et le commun, pas celui de simon');
+select test.egal((select count(*) from public.banque_partages where user_id = test.id('simon')), 0::bigint, 'aal1 : rien ne dit que simon partage un compte');
 select test.egal(test.lignes('delete from public.banque_partages'), 0, 'aal1 : rien à effacer');
 select test.refuse(format($$insert into public.banque_partages (commun_id, id, donnees) values (%L, gen_random_uuid(), 'QUJD')$$, :'commun'), 'aal1 : écrire');
+reset role;
+select test.en_tant_que('simon');
+select test.egal((select string_agg(id::text, ',' order by id) from public.banque_partages), :'a' || ',' || :'c', 'aal1 : simon lit son compte et le commun, pas celui de lucie');
 reset role;
 select test.en_tant_que('ugo', 'aal2');
 select test.egal((select count(*) from public.banque_partages), 0::bigint, 'hors du foyer : rien');

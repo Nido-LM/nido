@@ -52,7 +52,7 @@ function UnCompte({ compte, session, donnees, cible }: { compte: Compte; session
           <input type="checkbox" checked={libelles} onChange={(e) => setLibelles(e.target.checked)} />
           <span>Montrer les libellés</span>
         </label>
-        {!libelles && <p className="bq-note">Le foyer verra la date, le montant et la catégorie, pas le nom du commerce.</p>}
+        {!libelles && <p className="bq-note">Homy montrera la date, le montant et la catégorie, pas le nom du commerce.</p>}
         {erreur && <Erreur texte={erreur} />}
         {(!choix || change) && <button className="bq-bouton" disabled={occupe}>{choix ? 'Enregistrer' : 'Partager ce compte'}</button>}
         {choix && <button type="button" className="bq-lien danger" disabled={occupe} onClick={() => envoyer(false)}>Ne plus partager</button>}
@@ -72,7 +72,7 @@ export function Partage({ session, donnees, cible, erreur: panne }: { session: S
       <h2>Partager avec Homy</h2>
       <p>{cible.qui ? 'Tes comptes restent privés tant que tu ne les partages pas ici.' : 'Le choix vaut pour toutes les personnes du coffre commun.'}</p>
       <p className="bq-note">
-        Un compte partagé est lisible dans Homy par toutes les personnes de ton coffre commun : solde, montants, dates, catégories, et libellés si tu les montres.
+        {cible.qui ? 'Un compte partagé ici n’est lisible dans Homy que par toi' : 'Un compte partagé ici est lisible dans Homy par toutes les personnes du coffre commun'} : solde, montants, dates, catégories, et libellés si tu les montres.
         La copie est chiffrée, Supabase ne peut pas la lire. Elle se met à jour quand tu ouvres ton coffre.
       </p>
       {panne && <Erreur texte={panne} />}
