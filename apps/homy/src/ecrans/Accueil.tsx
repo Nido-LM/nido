@@ -10,6 +10,7 @@ import { caseTheme } from '../themes'
 import { SectionVersement } from './Versement'
 import { SectionCagnottes } from './Cagnottes'
 import { Suivi, type Banque } from './Suivi'
+import { BoutonAClasser, CompteBanque } from './Classer'
 import { BoutonAjouter, BoutonReglages, useOrdi } from '../cadre'
 
 // La page du budget : onglets Commun / Léa / Max, puis l'année (camembert), le mois en détail et les cagnottes.
@@ -100,6 +101,11 @@ export function Accueil({ annuel, banque, vue = 'mois', an, ...ctx }: Ctx & { vu
           </div>
           </div>
 
+          {portee === 'commun' && etat.banque && <>
+            <BoutonAClasser etat={etat} mois={mois} aller={aller} />
+            <CompteBanque banque={etat.banque} />
+          </>}
+
           {repartition}
 
           <div className="colonnes">
@@ -147,6 +153,7 @@ export function Accueil({ annuel, banque, vue = 'mois', an, ...ctx }: Ctx & { vu
                             {c.periodicite === 'annuel' ? 'Un douzième de la somme annuelle'
                               : c.periodicite === 'trimestriel' ? 'Un tiers de la somme des 3 mois'
                               : c.periodicite === 'semestriel' ? 'Un sixième de la somme des 6 mois'
+                              : vrai?.banque ? 'Vrai montant, lu sur le compte'
                               : c.jour ? `${ok && c.montant > 0 ? 'Prélevé' : 'Prélèvement'} le ${c.jour}` : 'Chaque mois'}
                             {ok && c.montant > 0 && c.periodicite === 'mensuel' && <CheckIcon weight="bold" size={13} aria-hidden style={{ verticalAlign: -2, marginLeft: 4 }} />}
                             {c.parts && <><br />{quiPaye(etat, c.parts)}</>}

@@ -429,12 +429,12 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Nido Banque (version de test)](docs/taches/banque.md) | · | 5 | 6 | 6 |
 | [Nido Connect](docs/taches/connect.md) | · | · | 3 | 7 |
 | [Nido Drive (les fichiers sur la tour)](docs/taches/drive.md) | · | 1 | 6 | · |
-| [Homy](docs/taches/homy.md) | 3 | · | 3 | 4 |
+| [Homy](docs/taches/homy.md) | 4 | · | 3 | 4 |
 | [Nido IA (discuter avec des agents qui se relaient)](docs/taches/ia.md) | · | 3 | 5 | · |
 | [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 2 | 8 | 19 |
 | [Nido Remote](docs/taches/remote.md) | · | 2 | 5 | 9 |
 | [Nido Transports](docs/taches/transports.md) | · | · | 4 | 2 |
-| **Total** | **3** | **18** | **96** | **146** |
+| **Total** | **4** | **18** | **96** | **146** |
 
 ### 🔨 En cours
 
@@ -442,6 +442,9 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 
 - **À lire en premier : le branchement avec Nido Banque** ([état et suite](/docs/banque/homy.md#où-on-en-est-et-la-suite-2-janvier-2027), passé
   par Max à Léa le 02/01) : compte commun dans l’onglet Commun, solde, rangements à enregistrer, rafraîchissement automatique.
+- **Compte commun dans l’onglet Commun** (demande de Léa, 02/01) : les dépenses du compte commun de Nido Banque entrent dans les catégories,
+  classées toutes seules et corrigeables. Essayé avec de fausses données, pas encore avec un vrai compte. Migration
+  `20270102150000_homy_classements` à faire valider et appliquer par Max ; sans elle, les corrections s’effacent en quittant Homy.
 - **Retours de Léa** : tous les 6 mois, fréquence des budgets de dépenses, versement au compte commun, simulateur selon les salaires,
   supprimer ou créer une catégorie, icônes ton sur ton et camembert aux coins arrondis. À fusionner après la PR 120. Migration `20270102120000_homy_frequence_semestrielle` à appliquer par Max.
 - **Suivi des comptes de Léa et de Max** (`apps/homy/src/ecrans/Suivi.tsx`) : dépenses mois par mois, à ranger par catégorie. L’écran

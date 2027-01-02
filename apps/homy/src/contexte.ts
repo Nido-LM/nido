@@ -6,6 +6,7 @@ export type Ecran =
   | { nom: 'budget'; vue?: 'mois' | 'annee'; an?: number }
   | { nom: 'categorie'; id: string }
   | { nom: 'saisie'; categorie?: string; depense?: Depense }
+  | { nom: 'classer' }
   | { nom: 'reels'; id: string; an: number }
   | { nom: 'revision'; an: number }
   | { nom: 'reglages' }

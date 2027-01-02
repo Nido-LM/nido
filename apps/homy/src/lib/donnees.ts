@@ -1,5 +1,7 @@
 // Lecture et écriture dans Supabase (tables homy_*, protégées par RLS ; voir la migration homy_budget).
 import { supabase } from './supabase'
+import type { Annuel, Choix, Rangee } from './commun'
+import type { Comptes } from './suivi'
 import { debutMois, pourMois, type Budget, type Categorie, type Depense, type Reel } from './budget'
 
 export type Foyer = { id: string; user_id: string; nom: string }
@@ -16,6 +18,18 @@ export type Etat = {
   reels: Reel[] // vrais montants des charges fixes, depuis janvier de l'année du mois précédent
   membres: Membre[]
   partageGroupe: string | null
+  banque?: CompteCommun // seulement quand l'accès aux comptes est ouvert ; les dépenses ci-dessus le comptent déjà
+}
+
+// Le compte commun lu dans Nido Banque (voir lib/commun.ts et ecrans/ComptesBanque.tsx).
+export type CompteCommun = {
+  comptes: Comptes['comptes']
+  maj: string | null
+  rangees: Rangee[]
+  aClasser: Rangee[]
+  provisoire: boolean // la table des choix n'existe pas encore : ils s'effacent en quittant Homy
+  fusion(a: Annuel): Annuel
+  classer(o: Rangee, categorie: string | null, tout: boolean): Promise<void>
 }
 
 const ok = <T,>({ data, error }: { data: T | null; error: { message: string } | null }): T => {
@@ -157,6 +171,28 @@ export async function chargerAnnee(foyer: string, an: number) {
       .gte('mois', debutMois(an * 12)).lt('mois', debutMois(an * 12 + 12)),
   ])
   return { depenses: nombres(ok(deps)) as Depense[], reels: nombres(ok(reels)) as Reel[] }
+}
+
+// La même chose, avec le compte commun de la banque s'il est ouvert.
+export const annuelComplet = async (etat: Etat, an: number) => {
+  const a = await chargerAnnee(etat.foyer.id, an)
+  return etat.banque ? etat.banque.fusion(a) : a
+}
+
+// Les choix de catégorie faits à la main : le numéro de l'opération et la catégorie, jamais le montant ni le commerçant.
+// null : la table n'existe pas encore (migration homy_classements).
+export async function chargerChoix(foyer: string): Promise<Choix[] | null> {
+  const l: Choix[] = []
+  for (let i = 0; ; i += 1000) {
+    const { data, error } = await supabase.from('homy_classements').select('operation,categorie_id,seule').eq('foyer_id', foyer).order('operation').range(i, i + 999)
+    if (error && ['PGRST205', '42P01'].includes(error.code)) return null
+    l.push(...ok({ data, error }) as Choix[])
+    if (data!.length < 1000) return l
+  }
+}
+
+export async function enregistrerChoix(foyer: string, l: Choix[]) {
+  ok(await supabase.from('homy_classements').upsert(l.map((c) => ({ foyer_id: foyer, ...c })), { onConflict: 'foyer_id,operation' }))
 }
 
 // Budgets à partir d'une année (toutes les catégories d'un coup, ou une seule modifiée dans les réglages).

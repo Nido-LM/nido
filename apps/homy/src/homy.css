@@ -317,6 +317,15 @@ button.item:active, .item.survol { background: var(--h-line); }
 .classer input { width: 20px; height: 20px; accent-color: var(--h-noir); flex: none; }
 .classer .pill { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 16px 4px 8px; }
 
+/* Une dépense lue sur le compte commun : elle se déplie sur le choix de sa catégorie. */
+.ligne-banque > summary { cursor: pointer; list-style: none; }
+.ligne-banque > summary::-webkit-details-marker { display: none; }
+.ligne-banque[open] > summary .chevron { transform: rotate(90deg); }
+.ligne-banque + .item::before, .item + .ligne-banque > .item::before, .ligne-banque + .ligne-banque > .item::before { content: ''; position: absolute; top: 0; left: 68px; right: 0; border-top: 1px solid var(--h-line); }
+.ligne-banque .classer { padding: 4px 16px 16px; }
+.classer .pill .av { width: 28px; height: 28px; }
+.classer .pill.sans-icone { padding-left: 16px; }
+
 /* Tablette et ordinateur : menu fixe à gauche et tableau de bord en tuiles. */
 .cadre { --menu: 76px; display: grid; grid-template-columns: var(--menu) minmax(0, 1fr); align-items: start; }
 .menu { position: sticky; top: var(--a-bar-h, 0px); height: calc(100vh - var(--a-bar-h, 0px)); overflow-y: auto; padding: 16px 12px;

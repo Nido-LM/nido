@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ArrowLeftIcon, CalendarCheckIcon, CaretRightIcon, HouseIcon, PencilSimpleIcon, UsersIcon } from '@phosphor-icons/react'
 import { anneeAPreparer, arrondi, budgetMensuel, dansPortee, debut, euros, finCategorie, lignesModifiees, lireMontant, pourAnnee, type Categorie, type Genre, type Periodicite, type Portee } from '../lib/budget'
-import { chargerAnnee, enregistrerBudgets, enregistrerCategorie, mesGroupes, partager, renommerFoyer, type Groupe } from '../lib/donnees'
+import { annuelComplet, enregistrerBudgets, enregistrerCategorie, mesGroupes, partager, renommerFoyer, type Groupe } from '../lib/donnees'
 import { ICONES, Icone } from '../icones'
 import { quiPaye, teinteMembre, UNITES, unite, type Ctx } from '../contexte'
 import { caseTheme, couleurTheme, THEMES } from '../themes'
@@ -180,7 +180,7 @@ export function EditerCategorie({ etat, aller, recharger, id, pour }: Ctx & { id
   const supprimer = async () => {
     if (!c) return
     try {
-      const { depenses, reels } = await chargerAnnee(etat.foyer.id, an)
+      const { depenses, reels } = await annuelComplet(etat, an)
       const utilisee = [...depenses, ...reels].some((x) => x.categorie_id === c.id)
       await enregistrerCategorie({ id: c.id, foyer_id: etat.foyer.id, archivee: an <= new Date().getFullYear(), archivee_le: finCategorie(c, an, utilisee, new Date()) })
       await recharger()

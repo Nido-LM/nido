@@ -3,6 +3,7 @@ import { ArrowLeftIcon } from '@phosphor-icons/react'
 import { budgetMensuel, debut, debutMois, euros, lireMontant, moisDe, type Reel } from '../lib/budget'
 import { chargerAnnee, enregistrerReel } from '../lib/donnees'
 import { NOMS_MOIS, unite, type Ctx } from '../contexte'
+import { LigneBanque } from './Classer'
 
 // Les 12 mois d'une charge fixe : un champ par mois, vide = on garde l'estimation.
 export function Reels({ etat, aller, recharger, id, an, donnees }: Ctx & { id: string; an: number; donnees?: Reel[] }) {
@@ -21,6 +22,10 @@ export function Reels({ etat, aller, recharger, id, an, donnees }: Ctx & { id: s
   const courante = new Date().getFullYear()
   const anneesSaisie = [courante - 1, courante].filter((x) => debut(c) <= x)
   const estime = `${euros(c.montant)} ${unite(c)}`
+
+  // Ce que la banque a prélevé cette année-là : montré en gris dans les mois sans saisie, et détaillé dessous.
+  const prelevements = etat.banque?.rangees.filter((o) => o.categorie === id && o.date.startsWith(`${an}-`)) ?? []
+  const enBanque = (m: number) => etat.banque?.fusion({ depenses: [], reels: reels ?? [] }).reels.find((r) => r.banque && r.categorie_id === id && moisDe(r.mois) === m)?.montant
 
   const enregistrer = async (m: number) => {
     const brut = (valeurs[m] ?? '').trim()
@@ -58,11 +63,12 @@ export function Reels({ etat, aller, recharger, id, an, donnees }: Ctx & { id: s
         <div className="groupe sans-icone">
           {Array.from({ length: 12 }, (_, i) => an * 12 + i).map((m) => {
             const r = reels.find((x) => moisDe(x.mois) === m)
+            const lu = r ? undefined : enBanque(m)
             return (
               <label key={m} className="item">
-                <span className="nom">{NOMS_MOIS[m % 12]}</span>
+                <span className="nom">{NOMS_MOIS[m % 12]}{lu !== undefined && <><br /><span className="sous">Lu sur le compte</span></>}</span>
                 <input className="montant-ligne" inputMode="decimal" aria-label={`Vrai montant de ${NOMS_MOIS[m % 12]}`}
-                  placeholder={c.periodicite !== 'mensuel' ? '—' : String(budgetMensuel(c)).replace('.', ',')}
+                  placeholder={lu !== undefined ? lu.toFixed(2).replace('.', ',') : c.periodicite !== 'mensuel' ? '—' : String(budgetMensuel(c)).replace('.', ',')}
                   value={valeurs[m] ?? (r ? String(r.montant).replace('.', ',') : '')}
                   onChange={(e) => setValeurs({ ...valeurs, [m]: e.target.value })}
                   onBlur={() => valeurs[m] !== undefined && enregistrer(m)} />
@@ -72,6 +78,10 @@ export function Reels({ etat, aller, recharger, id, an, donnees }: Ctx & { id: s
           })}
         </div>
       )}
+      {prelevements.length > 0 && <>
+        <h2 className="h2">Prélèvements lus sur le compte</h2>
+        <div className="groupe">{prelevements.map((o) => <LigneBanque key={o.id} o={o} etat={etat} />)}</div>
+      </>}
       {message && <p className="muted" role="status">{message}</p>}
       <button className="bouton second"
         onClick={() => aller({ nom: 'editer', id: c.id, portee: c.personne ?? 'commun' })}>Modifier la charge</button>

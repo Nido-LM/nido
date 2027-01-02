@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type ReactNode } from 'react'
+import { useEffect, useId, useMemo, useState, type ReactNode } from 'react'
 import { CaretRightIcon } from '@phosphor-icons/react'
 import { annee, anneeAPreparer, anneesConnues, arrondi, dansPortee, euros, mois as moisDe, moisDe as moisLe, partsAnnee, prevuAnnuel, vueAnnee, type Categorie, type Depense, type ParTheme, type Portee, type Reel } from '../lib/budget'
 import { chargerAnnee, type Etat } from '../lib/donnees'
@@ -22,7 +22,9 @@ export function useAnnuel(etat: Etat, an: number, donnees?: Annuel) {
       .catch((e) => { if (actif) setErreur((e as Error).message) })
     return () => { actif = false }
   }, [etat, an, donnees])
-  return { donnees: donnees ?? (lu?.an === an ? lu : null), erreur }
+  // La banque est ajoutée à l'affichage, pas gardée : quand l'accès se referme, ses dépenses quittent l'écran aussitôt.
+  const complet = useMemo(() => (lu?.an !== an ? null : etat.banque ? etat.banque.fusion(lu) : lu), [lu, an, etat.banque])
+  return { donnees: donnees ?? complet, erreur }
 }
 
 export const calculAnnee = (etat: Etat, d: Annuel, portee: Portee, an: number) =>

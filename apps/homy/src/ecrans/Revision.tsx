@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { ArrowLeftIcon, CalendarCheckIcon, CaretRightIcon, PlusIcon } from '@phosphor-icons/react'
 import { anneeAPreparer, budgetMensuel, convertir, dansPortee, debut, euros, finCategorie, lireMontant, pourAnnee, reelMoyen, type Budget, type Categorie, type Depense, type Genre, type Periodicite, type Portee, type Reel } from '../lib/budget'
-import { ajouterCategories, chargerAnnee, enregistrerBudgets, enregistrerCategorie, supprimerCategorie, type Etat, type NouvelleCategorie } from '../lib/donnees'
+import { ajouterCategories, annuelComplet, chargerAnnee, enregistrerBudgets, enregistrerCategorie, supprimerCategorie, type Etat, type NouvelleCategorie } from '../lib/donnees'
 import { Icone } from '../icones'
 import { caseTheme, THEMES } from '../themes'
 import { sections, UNITES, unite, type Ctx, type Ecran } from '../contexte'
@@ -42,7 +42,8 @@ const enCategorie = (a: Ajout): NouvelleCategorie => {
 
 // Le formulaire de fin d'année : toutes les catégories, avec le budget et le réel de l'année d'avant.
 export function Revision({ etat, aller, recharger, an, donnees }: Ctx & { an: number; donnees?: { depenses: Depense[]; reels: Reel[] } }) {
-  const [annuel, setAnnuel] = useState(donnees ?? null)
+  const [lu, setAnnuel] = useState(donnees ?? null)
+  const annuel = useMemo(() => (lu && etat.banque ? etat.banque.fusion(lu) : lu), [lu, etat.banque])
   const [valeurs, setValeurs] = useState<Record<string, string>>({})
   const [frequences, setFrequences] = useState<Record<string, Periodicite>>({})
   const [ajouts, setAjouts] = useState<Ajout[]>([])
@@ -79,7 +80,7 @@ export function Revision({ etat, aller, recharger, an, donnees }: Ctx & { an: nu
     try {
       if (lignes.length) await enregistrerBudgets(etat.foyer.id, lignes as Budget[])
       // Ce qui a déjà servi cette année reste dans les mois écoulés.
-      const annee = an === courante && retires.size ? await chargerAnnee(etat.foyer.id, an) : null
+      const annee = an === courante && retires.size ? await annuelComplet(etat, an) : null
       const servies = annee && new Set([...annee.depenses, ...annee.reels].map((x) => x.categorie_id))
       for (const c of actives) {
         const retire = retires.has(c.id)

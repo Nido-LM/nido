@@ -2,6 +2,7 @@ import { ArrowLeftIcon, GearSixIcon } from '@phosphor-icons/react'
 import { budgetMensuel, depenseCategorie, euros, moisDe } from '../lib/budget'
 import { dateLongue, nomMembre, nomMois, teinteMembre, type Ctx } from '../contexte'
 import { Montant } from '../Montant'
+import { LigneBanque } from './Classer'
 
 export function Categorie({ etat, mois, aller, id }: Ctx & { id: string }) {
   const c = etat.categories.find((x) => x.id === id)
@@ -41,15 +42,17 @@ export function Categorie({ etat, mois, aller, id }: Ctx & { id: string }) {
       <h2 className="h2">Dépenses</h2>
       {lignes.length === 0 ? <p className="muted">Aucune dépense en {quand}.</p> : (
         <div className="groupe">
-          {lignes.map((x) => (
-            <button key={x.id} className="item" onClick={() => aller({ nom: 'saisie', depense: x })}>
+          {lignes.map((x) => {
+            const o = x.banque === 'seule' && etat.banque?.rangees.find((r) => r.id === x.id)
+            if (o) return <LigneBanque key={x.id} o={o} etat={etat} />
+            return <button key={x.id} className="item" onClick={() => aller({ nom: 'saisie', depense: x })}>
               <span className={`av personne c-${teinteMembre(etat, x.paye_par)}`} role="img" aria-label={`Payé par ${nomMembre(etat, x.paye_par)}`}>
                 {nomMembre(etat, x.paye_par).slice(0, 1).toUpperCase()}
               </span>
-              <span className="nom">{x.note || c.nom}<br /><span className="sous date">{dateLongue(x.le)}</span></span>
+              <span className="nom">{x.note || c.nom}<br /><span className="sous date">{dateLongue(x.le)}</span>{x.banque === 'saisie' && <><br /><span className="sous">Vue aussi sur le compte, comptée une fois</span></>}</span>
               <span className="droite">{euros(x.montant)}</span>
             </button>
-          ))}
+          })}
         </div>
       )}
       <button className="bouton" onClick={() => aller({ nom: 'saisie', categorie: c.id })}>Ajouter une dépense</button>
