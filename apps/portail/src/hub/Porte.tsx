@@ -27,7 +27,7 @@ import {
   type Choix,
   type Demande,
   type EtatPorte,
-} from './porte';
+} from './acces';
 
 /** Nom de la clé selon l'appareil, pour les boutons. */
 export function nomCle(): string {

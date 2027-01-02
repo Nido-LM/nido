@@ -418,7 +418,7 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | Liste | 🔨 En cours | 🚀 Mise en prod | 📋 À faire | ✅ Terminé |
 | --- | :-: | :-: | :-: | :-: |
 | [Portail et Nido Core](docs/taches/portail.md) | · | 2 | 11 | 31 |
-| [dIAy (menuiserie)](docs/taches/diay.md) | · | 1 | 13 | 20 |
+| [dIAy (menuiserie)](docs/taches/diay.md) | · | 2 | 13 | 20 |
 | [Auto dIAg (auto et moto)](docs/taches/auto-diag.md) | · | · | 2 | 11 |
 | [Parley (anglais)](docs/taches/parley.md) | · | · | 4 | 8 |
 | [Nido Loisirs (balades moto)](docs/taches/loisirs.md) | · | · | 6 | 7 |
@@ -433,7 +433,7 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 2 | 8 | 19 |
 | [Nido Remote](docs/taches/remote.md) | · | 2 | 5 | 9 |
 | [Nido Transports](docs/taches/transports.md) | · | · | 4 | 2 |
-| **Total** | **0** | **13** | **93** | **141** |
+| **Total** | **0** | **14** | **93** | **141** |
 
 ### 🔨 En cours
 
@@ -451,6 +451,8 @@ _Rien pour l’instant._
 
 **dIAy (menuiserie)**
 
+- **Logiciel Windows et Mac qui ne se construisait plus** (01/01) : `Porte.tsx` et `porte.ts` ne se distinguaient que par une majuscule.
+  `porte.ts` devient `acces.ts`, et un test empêche que ça revienne. Prêt, à fusionner avec la prochaine mise en ligne groupée
 - Mansarde vers l'arrière (pente du mur du fond), crayon sur la vue de face (glisser les étagères, toucher une cote pour la changer), panneau « Arrondis » (portes, tiroirs, côtés, dessus, étagères, arêtes), sections repliables et écran Conception réordonné : PR 60 prête, à fusionner
 
 **Appli mère (Windows, Mac, Linux, Android)**

@@ -8,6 +8,8 @@ _(rien)_
 
 ## Mise en prod
 
+- **Logiciel Windows et Mac qui ne se construisait plus** (01/01) : `Porte.tsx` et `porte.ts` ne se distinguaient que par une majuscule.
+  `porte.ts` devient `acces.ts`, et un test empêche que ça revienne. Prêt, à fusionner avec la prochaine mise en ligne groupée
 - Mansarde vers l'arrière (pente du mur du fond), crayon sur la vue de face (glisser les étagères, toucher une cote pour la changer), panneau « Arrondis » (portes, tiroirs, côtés, dessus, étagères, arêtes), sections repliables et écran Conception réordonné : PR 60 prête, à fusionner
 
 ## À faire
