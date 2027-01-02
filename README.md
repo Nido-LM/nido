@@ -422,7 +422,7 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 
 | Liste | 🔨 En cours | 🚀 Mise en prod | 📋 À faire | ✅ Terminé |
 | --- | :-: | :-: | :-: | :-: |
-| [Portail et Nido Core](docs/taches/portail.md) | · | 5 | 11 | 31 |
+| [Portail et Nido Core](docs/taches/portail.md) | · | 5 | 11 | 32 |
 | [dIAy (menuiserie)](docs/taches/diay.md) | · | 1 | 13 | 21 |
 | [Auto dIAg (auto et moto)](docs/taches/auto-diag.md) | · | · | 2 | 11 |
 | [Parley (anglais)](docs/taches/parley.md) | · | · | 4 | 8 |
@@ -439,7 +439,7 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 2 | 8 | 19 |
 | [Nido Remote](docs/taches/remote.md) | · | 2 | 5 | 9 |
 | [Nido Transports](docs/taches/transports.md) | · | · | 4 | 2 |
-| **Total** | **11** | **20** | **96** | **147** |
+| **Total** | **11** | **20** | **96** | **148** |
 
 ### 🔨 En cours
 

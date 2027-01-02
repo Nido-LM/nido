@@ -17,6 +17,9 @@ import {
   ouvrirAvecCle,
   ouvrirAvecCode,
   fermerPorte,
+  appareilsToujours,
+  retirerToujours,
+  type AppareilToujours,
   reglerConfiance,
   signalerFermee,
   reglerDelai,
@@ -86,7 +89,7 @@ export function EcranPorte({ etat, onOuverte, onSortir }: { etat: EtatPorte; onO
         if (fini || e === 'attente') return;
         fini = true;
         window.clearInterval(id);
-        if (e === 'cle' || e === 'temporaire') {
+        if (e === 'cle' || e === 'temporaire' || e === 'toujours') {
           if ((await etatPorte()).ouverte) return onOuverte();
         }
         setDemande(null);
@@ -106,6 +109,11 @@ export function EcranPorte({ etat, onOuverte, onSortir }: { etat: EtatPorte; onO
     // Pas encore de clé ici : on la crée d'abord (le téléphone pourra l'ajouter). Sans Face ID, on demande sans clé.
     if (!appareilId && cle && !ici) appareilId = await enregistrerAppareil(nom.trim() || nomParDefaut()).catch(() => null);
     setDemande(await demanderAuTelephone(nom.trim() || nomParDefaut(), appareilId));
+    setVue('demande');
+  });
+
+  const demanderSansCle = () => agir(async () => {
+    setDemande(await demanderAuTelephone(nom.trim() || nomParDefaut(), null));
     setVue('demande');
   });
 
@@ -231,31 +239,33 @@ export function EcranPorte({ etat, onOuverte, onSortir }: { etat: EtatPorte; onO
                 {busy ? <span className="p-spin" /> : 'Demander à mon téléphone'}
               </button>
             ) : (
-              <button className="p-btn big" onClick={() => void enregistrer()} disabled={busy}>
-                {busy ? <span className="p-spin" /> : `Enregistrer avec ${nomCle()}`}
-              </button>
+              <>
+                <button className="p-btn big" onClick={() => void enregistrer()} disabled={busy}>
+                  {busy ? <span className="p-spin" /> : `Enregistrer avec ${nomCle()}`}
+                </button>
+                <button className="p-btn ghost" onClick={() => void demanderSansCle()} disabled={busy}>
+                  Pas de clé possible ? Demander l’accès à l’administrateur
+                </button>
+              </>
             )}
           </>
         ) : (
           <>
             <h2>Nido est verrouillé</h2>
             <p className="p-sub">
-              Ce navigateur ne sait pas créer de clé. Ouvre Nido directement dans Safari ou Chrome (pas depuis une autre appli).
+              Cet appareil ne sait pas créer de clé.{' '}
               {etat.approuves > 0
-                ? ' Demande l’entrée à ton téléphone déjà relié, cette fois seulement.'
-                : code ? ' Ou déverrouille avec ton code de double authentification.' : ''}
+                ? 'Demande l’entrée à ton téléphone déjà relié : il pourra faire confiance à cet appareil pour toujours.'
+                : 'Demande l’entrée : l’administrateur pourra faire confiance à cet appareil pour toujours.'}
+              {code ? ' Ou déverrouille avec ton code de double authentification.' : ''}
             </p>
-            {etat.approuves > 0 && (
-              <>
-                <label className="p-field">
-                  <span>Nom de l’appareil</span>
-                  <input value={nom} maxLength={60} onChange={(e) => setNom(e.target.value)} />
-                </label>
-                <button className="p-btn big" onClick={() => void demander()} disabled={busy}>
-                  {busy ? <span className="p-spin" /> : 'Demander à mon téléphone'}
-                </button>
-              </>
-            )}
+            <label className="p-field">
+              <span>Nom de l’appareil</span>
+              <input value={nom} maxLength={60} onChange={(e) => setNom(e.target.value)} />
+            </label>
+            <button className="p-btn big" onClick={() => void demander()} disabled={busy}>
+              {busy ? <span className="p-spin" /> : etat.approuves > 0 ? 'Demander à mon téléphone' : 'Demander l’accès'}
+            </button>
           </>
         )}
         {msg && <p className={msg.ok ? 'p-ok' : 'p-error'}>{msg.t}</p>}
@@ -293,6 +303,10 @@ export function ReglagesPorte() {
     return () => window.clearInterval(id);
   }, [relire]);
 
+  const [toujours, setToujours] = useState<AppareilToujours[]>([]);
+  useEffect(() => {
+    void appareilsToujours().then(setToujours);
+  }, []);
   const agir = async (cleBusy: string, f: () => Promise<unknown>, ok?: string) => {
     setBusy(cleBusy);
     setMsg(null);
@@ -357,6 +371,33 @@ export function ReglagesPorte() {
         >
           Verrouiller maintenant (Face ID à la prochaine ouverture)
         </button>
+      )}
+      {toujours.length > 0 && (
+        <>
+          <p className="p-row-label">Appareils sans clé acceptés pour toujours</p>
+          <ul className="p-appareils">
+            {toujours.map((t) => (
+              <li key={t.session}>
+                <div>
+                  <strong>{t.nom}</strong>
+                  {t.ici && <span className="p-tag">cet appareil</span>}
+                  <small className="p-muted">
+                    {t.compte ? `Compte ${t.compte} · ` : ''}depuis le {date(t.depuis)}
+                  </small>
+                </div>
+                <div className="p-appareil-actions">
+                  <button
+                    className="p-btn small ghost danger"
+                    disabled={!!busy}
+                    onClick={() => void agir('toujours', () => retirerToujours(t.session).then(() => appareilsToujours().then(setToujours)), 'Appareil retiré.')}
+                  >
+                    Retirer
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
       <ul className="p-appareils">
         {appareils.map((a) => (
@@ -531,6 +572,12 @@ export function DemandesConnexion({ methode }: { methode: EtatPorte['methode'] }
         <div className="p-porte-icone" aria-hidden>🔐</div>
         <h2 id="porte-demande-titre">Un appareil veut entrer</h2>
         <p className="p-sub">
+          {d.compte && (
+            <>
+              Compte <strong>{d.compte}</strong>
+              <br />
+            </>
+          )}
           <strong>{d.nom}</strong>
           <br />
           {decrireNavigateur(d.navigateur)}
@@ -543,7 +590,12 @@ export function DemandesConnexion({ methode }: { methode: EtatPorte['methode'] }
             Ajouter une clé
           </button>
         )}
-        <button className={d.avec_cle ? 'p-btn' : 'p-btn big'} disabled={busy} onClick={() => void repondre('temporaire')}>
+        {!d.avec_cle && (
+          <button className="p-btn big" disabled={busy} onClick={() => void repondre('toujours')}>
+            Toujours sur cet appareil
+          </button>
+        )}
+        <button className="p-btn" disabled={busy} onClick={() => void repondre('temporaire')}>
           Cette fois seulement
         </button>
         <button className="p-btn ghost danger" disabled={busy} onClick={() => void repondre('refuser')}>
