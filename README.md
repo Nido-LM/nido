@@ -417,7 +417,7 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 
 | Liste | 🔨 En cours | 🚀 Mise en prod | 📋 À faire | ✅ Terminé |
 | --- | :-: | :-: | :-: | :-: |
-| [Portail et Nido Core](docs/taches/portail.md) | · | 2 | 11 | 31 |
+| [Portail et Nido Core](docs/taches/portail.md) | · | 3 | 11 | 31 |
 | [dIAy (menuiserie)](docs/taches/diay.md) | · | 1 | 13 | 21 |
 | [Auto dIAg (auto et moto)](docs/taches/auto-diag.md) | · | · | 2 | 11 |
 | [Parley (anglais)](docs/taches/parley.md) | · | · | 4 | 8 |
@@ -434,13 +434,13 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 2 | 8 | 19 |
 | [Nido Remote](docs/taches/remote.md) | · | 2 | 5 | 9 |
 | [Nido Transports](docs/taches/transports.md) | · | · | 4 | 2 |
-| **Total** | **3** | **17** | **96** | **146** |
+| **Total** | **3** | **18** | **96** | **146** |
 
 ### 🔨 En cours
 
 **Homy**
 
-- **À lire en premier : le branchement avec Nido Banque** ([état et suite](../banque/homy.md#où-on-en-est-et-la-suite-2-janvier-2027), passé
+- **À lire en premier : le branchement avec Nido Banque** ([état et suite](/docs/banque/homy.md#où-on-en-est-et-la-suite-2-janvier-2027), passé
   par Max à Léa le 02/01) : compte commun dans l’onglet Commun, solde, rangements à enregistrer, rafraîchissement automatique.
 - **Retours de Léa** : tous les 6 mois, fréquence des budgets de dépenses, versement au compte commun, simulateur selon les salaires,
   supprimer ou créer une catégorie, icônes ton sur ton et camembert aux coins arrondis. À fusionner après la PR 120. Migration `20270102120000_homy_frequence_semestrielle` à appliquer par Max.
@@ -453,6 +453,8 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 
 **Portail et Nido Core**
 
+- **Écran d'entrée : bouton « Retour au menu Nido »** dans ses réglages (retour de Max, 02/01 : il restait bloqué en mode tablette), et message clair
+  au lieu d'une erreur 404 quand aucune version Android officielle n'est publiée. Prêt, à fusionner
 - **Onglet Serveur** (demande de Max, 23/12) : état et commandes de la tour, vue complète pour l'admin, vue simple pour Léa,
   alerte si la tour s'allume sans demande (PR 68, migration `20261223214903_serveur` appliquée). Reste : lancer sur la tour la
   commande affichée par l'onglet, donner l'accès simple à Léa, essayer l'alerte. Mode d'emploi : `docs/serveur.md`.
