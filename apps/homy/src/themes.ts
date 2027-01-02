@@ -12,6 +12,11 @@ export const THEMES: Record<string, { nom: string; couleur: string }> = {
   epargne: { nom: 'Épargne', couleur: 'sauge' },
   autres: { nom: 'Autres', couleur: 'gris' },
 }
+// Les mêmes icônes que dans le suivi des comptes (lib/rubriques.ts), pour le camembert et la liste de l'onglet Commun.
+export const ICONES_THEME: Record<string, string> = {
+  logement: 'home', alimentation: 'fork-knife', animaux: 'cat', energie: 'bolt', banque: 'building-bank', abonnements: 'device-mobile',
+  loisirs: 'rocket', transport: 'car', epargne: 'pig-money', autres: 'folder',
+}
 // Toutes les couleurs des catégories, dans l'ordre du camembert : verts, violets, puis tons chauds et neutres.
 // achats, sante, impots, scolarite et revenus ne servent qu'au suivi des comptes (lib/rubriques.ts).
 export const TEINTES = ['logement', 'alimentation', 'animaux', 'energie', 'scolarite', 'sante', 'banque', 'abonnements', 'loisirs', 'transport', 'achats', 'impots', 'epargne', 'autres', 'revenus']

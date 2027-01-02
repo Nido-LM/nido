@@ -100,13 +100,13 @@ export function Suivi({ banque, personne, mois, setMois }: { banque: Banque; per
   )
 }
 
-// Une catégorie ou une sous-catégorie ; vide, elle passe en gris.
-function Case({ nom, icone, teinte, valeur, note, survol, survoler, ouvrir }: { nom: string; icone: string; teinte: string; valeur: number; note: string; survol?: boolean; survoler?(on: boolean): void; ouvrir(): void }) {
+// Une catégorie ou une sous-catégorie ; vide, elle passe en gris. `sur` : son budget, dans l'onglet Commun.
+export function Case({ nom, icone, teinte, valeur, sur = 0, note, survol, survoler, ouvrir }: { nom: string; icone: string; teinte: string; valeur: number; sur?: number; note: string; survol?: boolean; survoler?(on: boolean): void; ouvrir(): void }) {
   return (
     <button className={`item${survol ? ' survol' : ''}${valeur ? '' : ' zero'}`} onClick={ouvrir} onMouseEnter={() => survoler?.(true)} onMouseLeave={() => survoler?.(false)}>
       <span className="av" style={valeur ? caseTheme(teinte) : { color: 'var(--h-muted)' }}><Icone nom={icone} size={20} /></span>
       <span className="nom">{nom}<br /><span className="sous">{note}</span></span>
-      <span className="droite">{euros(valeur)}</span>
+      <span className="droite">{euros(valeur)}{sur > 0 && <><br /><span className={`sous${valeur > sur ? ' erreur' : ''}`}>sur {euros(sur)}</span></>}</span>
       <CaretRightIcon weight="bold" size={16} className="chevron" aria-hidden />
     </button>
   )

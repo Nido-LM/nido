@@ -7,7 +7,7 @@
 - **À lire en premier : le branchement avec Nido Banque** ([état et suite](/docs/banque/homy.md#où-on-en-est-et-la-suite-2-janvier-2027), passé
   par Max à Léa le 02/01) : compte commun dans l’onglet Commun, solde, rangements à enregistrer, rafraîchissement automatique.
 - **Compte commun dans l’onglet Commun** (demande de Léa, 02/01) : les dépenses du compte commun de Nido Banque entrent dans les catégories,
-  classées toutes seules et corrigeables. Essayé avec de fausses données, pas encore avec un vrai compte. Migration
+  classées toutes seules et corrigeables, avec la même présentation que les onglets perso. Essayé avec de fausses données, pas encore avec un vrai compte. Migration
   `20270102150000_homy_classements` à faire valider et appliquer par Max ; sans elle, les corrections s’effacent en quittant Homy.
 - **Retours de Léa** : tous les 6 mois, fréquence des budgets de dépenses, versement au compte commun, simulateur selon les salaires,
   supprimer ou créer une catégorie, icônes ton sur ton et camembert aux coins arrondis. À fusionner après la PR 120. Migration `20270102120000_homy_frequence_semestrielle` à appliquer par Max.

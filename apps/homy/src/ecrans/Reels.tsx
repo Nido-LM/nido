@@ -80,7 +80,7 @@ export function Reels({ etat, aller, recharger, id, an, donnees }: Ctx & { id: s
       )}
       {prelevements.length > 0 && <>
         <h2 className="h2">Prélèvements lus sur le compte</h2>
-        <div className="groupe">{prelevements.map((o) => <LigneBanque key={o.id} o={o} etat={etat} />)}</div>
+        <div className="groupe"><div className="detail plein">{prelevements.map((o) => <LigneBanque key={o.id} o={o} etat={etat} />)}</div></div>
       </>}
       {message && <p className="muted" role="status">{message}</p>}
       <button className="bouton second"

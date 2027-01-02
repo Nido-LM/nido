@@ -53,6 +53,8 @@ Seule exception : 16 dans les champs à remplir, sinon l'iPhone zoome quand on l
 - **Compte commun** (`.versement`) : un bloc par personne, à sa couleur et large comme sa part, puis une barre empilée qui montre où va l'argent.
 - **Suivi des comptes** (`.suivi-compte`), sur le modèle de Bankin : un seul mois à la fois, entrées, sorties ou récurrences, le camembert avec ses icônes,
   puis catégorie, sous-catégorie et dépenses. Une catégorie vide reste visible, en gris. La liste est dans `src/lib/rubriques.ts`.
+- **Onglet Commun** (`Commun.tsx`) : la même présentation que le suivi des comptes (camembert à icônes, thème, catégorie, dépenses), avec le budget en plus :
+  « il reste » sur la carte vedette, « sur … » sous chaque montant, en rouge s'il est dépassé, et la barre une fois la catégorie ouverte.
 - **Personnes** (`.av.personne`) : l'initiale dans un rond de couleur, lilas pour la personne qui a créé le foyer (Léa), verte pour la deuxième (Max).
 
 ## Icônes
