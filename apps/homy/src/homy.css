@@ -10,6 +10,15 @@
   --baton: #657b27;
   --t-logement: #1c3306; --t-alimentation: #657b27; --t-animaux: #9cb45a; --t-energie: #c3d99a; --t-banque: #56264f;
   --t-abonnements: #94699f; --t-loisirs: #c995d6; --t-transport: #efcbdc; --t-epargne: #c9ab7c; --t-autres: #cfd0c8;
+  --t-achats: #c07a35; --t-sante: #4f86ad; --t-impots: #85705e;
+  --t-revenus: #9cb45a; --t-scolarite: #3f8f86;
+  /* icône ton sur ton : --ti dans une case, --tp sur une part du camembert */
+  --ti-logement: #35511e; --ti-alimentation: #4b6000; --ti-animaux: #576b00; --ti-energie: #5f7237; --ti-banque: #6b3a63;
+  --ti-abonnements: #734a7e; --ti-loisirs: #81518d; --ti-transport: #935a78; --ti-epargne: #805f26; --ti-autres: #6b6c65;
+  --ti-achats: #8a4d00; --ti-sante: #276085; --ti-impots: #7c4f23; --ti-revenus: #576b00; --ti-scolarite: #00675f;
+  --tp-logement: #587742; --tp-alimentation: #293500; --tp-animaux: #546700; --tp-energie: #6f8347; --tp-banque: #9e6995;
+  --tp-abonnements: #4e2657; --tp-loisirs: #7b4b87; --tp-transport: #a86d8b; --tp-epargne: #7e5d24; --tp-autres: #7a7b74;
+  --tp-achats: #6b3a00; --tp-sante: #004266; --tp-impots: #4f2a00; --tp-revenus: #546700; --tp-scolarite: #004842;
   --peche: #f3d9b8; --peche-ink: #4a2808;
   --glacier: #c8dfee; --glacier-ink: #0f2f45; --lilas: #ead0f0; --lilas-ink: #4a2a52;
   --rose: #efcbd6; --rose-ink: #4a1228;
@@ -25,6 +34,15 @@
   --baton: #b9cd84;
   --t-logement: #e3eecb; --t-alimentation: #b9cd84; --t-animaux: #8ca34c; --t-energie: #657b27; --t-banque: #efcbdc;
   --t-abonnements: #d3a0e0; --t-loisirs: #a474b2; --t-transport: #94547f; --t-epargne: #c9ab7c; --t-autres: #80857a;
+  --t-achats: #c07a35; --t-sante: #4f86ad; --t-impots: #85705e;
+  --t-revenus: #8ca34c; --t-scolarite: #3f8f86;
+  /* icône ton sur ton : --ti dans une case, --tp sur une part du camembert */
+  --ti-logement: #d6e8a9; --ti-alimentation: #c2d68d; --ti-animaux: #abc36b; --ti-energie: #98b05e; --ti-banque: #ffc4e1;
+  --ti-abonnements: #e6b2f3; --ti-loisirs: #cf9ddd; --ti-transport: #d28dba; --ti-epargne: #e1bd84; --ti-autres: #acb1a6;
+  --ti-achats: #eaa15e; --ti-sante: #7ab3dd; --ti-impots: #d09e71; --ti-revenus: #abc36b; --ti-scolarite: #66bcb1;
+  --tp-logement: #849559; --tp-alimentation: #697a33; --tp-animaux: #485900; --tp-energie: #293500; --tp-banque: #a86d8b;
+  --tp-abonnements: #83548f; --tp-loisirs: #5d316a; --tp-transport: #480e39; --tp-epargne: #7e5d24; --tp-autres: #3d4138;
+  --tp-achats: #6b3a00; --tp-sante: #004266; --tp-impots: #4f2a00; --tp-revenus: #485900; --tp-scolarite: #004842;
   --peche: #5e3610; --peche-ink: #f3d9b8;
   --glacier: #1b435f; --glacier-ink: #c8dfee; --lilas: #4a2a52; --lilas-ink: #ead0f0;
   --rose: #632038; --rose-ink: #efcbd6;
@@ -76,6 +94,19 @@ b { font-weight: 600; }
 .carte { gap: 8px; }
 .carte .montant { font-size: 17px; font-weight: 600; }
 .carte .montant small { font-size: 15px; font-weight: 400; color: var(--h-muted); }
+
+/* Compte commun : un bloc par personne, large comme sa part, puis une barre qui montre où va l'argent. */
+.versement, .virements { gap: 12px; }
+.virements { display: flex; }
+.virements > div { flex: 1 1 128px; min-width: 128px; background: var(--c); color: var(--ci); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 8px; }
+.virements .sous { color: inherit; }
+.virements .chiffre { font-size: 26px; }
+.empile { display: flex; gap: 2px; height: 14px; border-radius: 4px; overflow: hidden; }
+.empile i { flex: 1 1 4px; }
+.destinations { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px 24px; }
+.destinations li { display: flex; align-items: baseline; }
+.destinations .nom { flex: 1; min-width: 0; }
+.destinations .point, .empile i { flex-shrink: 0; }
 
 /* Carte vedette en verre strié : feuillage flou, stries nettes en haut (::before), adoucies en bas derrière le petit texte. */
 .vedette.vert { position: relative; overflow: hidden; color: #fff; background:
@@ -134,7 +165,7 @@ b { font-weight: 600; }
 /* Champs */
 .champ { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--h-muted); }
 .champ input, .champ select, .montant-ligne { font-size: 16px; color: var(--h-ink); background: var(--h-surface); border: 0; border-radius: 12px; padding: 12px 16px; width: 100%; }
-.fiche input, .groupe .champ input, .groupe .champ select, .montant-ligne { background: var(--h-chip); }
+.fiche input, .fiche .champ select, .groupe .champ input, .groupe .champ select, .montant-ligne { background: var(--h-chip); }
 .montant-ligne { flex: none; width: 96px; padding: 8px 12px; text-align: right; font-weight: 600; }
 .saisie-frequence { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; color: var(--h-muted); }
 .saisie-frequence select { font-size: 16px; color: var(--h-ink); background: var(--h-chip); border: 0; border-radius: 12px; padding: 8px 12px; }
@@ -178,8 +209,19 @@ button.item:active, .item.survol { background: var(--h-line); }
 .chevron { color: var(--h-muted); opacity: 0.6; flex: none; transition: transform 0.15s; }
 .item[aria-expanded='true'] .chevron, .repli[open] > summary .chevron { transform: rotate(90deg); }
 .detail { padding: 0 16px 12px 68px; display: flex; flex-direction: column; }
+.theme { scroll-margin: 88px; }
+.detail > details { border-top: 1px solid var(--h-line); }
+.detail summary { cursor: pointer; list-style: none; }
+.detail summary::-webkit-details-marker { display: none; }
+.detail details[open] > summary .chevron { transform: rotate(90deg); }
+.detail details > p { margin: 0 0 12px 36px; }
+.detail ul { list-style: none; margin: 0 0 12px 36px; padding: 0; }
+.detail li { display: flex; gap: 12px; padding: 4px 0; font-size: 15px; }
+.detail li .sous { flex: 0 0 64px; }
+.detail > details > summary { display: flex; align-items: center; gap: 8px; padding: 8px 0; }
 .detail > div { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid var(--h-line); }
-.detail svg { flex: none; color: var(--h-muted); }
+.detail .av { width: 28px; height: 28px; }
+.detail .chevron { flex: none; }
 .detail .nom { flex: 1; min-width: 0; }
 .nouveau { padding: 16px; border-top: 1px solid var(--h-line); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .nouveau > :nth-child(-n + 2), .nouveau > .lien { grid-column: 1 / -1; }
@@ -188,6 +230,7 @@ button.item:active, .item.survol { background: var(--h-line); }
 .repli > summary::-webkit-details-marker { display: none; }
 .repli > .h2 + * { margin-top: 12px; }
 .repli > p { margin: 8px 4px 0; }
+.repli > .fiche + .groupe { margin-top: 12px; }
 .repli .total { display: flex; align-items: center; gap: 8px; }
 
 /* Téléphone : barre du bas, raccourcis vers les rubriques. */
@@ -224,8 +267,8 @@ button.item:active, .item.survol { background: var(--h-line); }
 .camembert { width: min(240px, 66vw); align-self: center; animation: apparait 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 .camembert-total { font-size: 4.4px; font-weight: 600; fill: var(--h-ink); letter-spacing: -0.1px; }
 .camembert-sous { font-size: 2.6px; fill: var(--h-muted); }
-.camembert .part { cursor: pointer; transition: stroke-width 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); }
-.camembert .part.choisie { stroke-width: 8.5; }
+.camembert .part { cursor: pointer; transform-origin: 21px 21px; transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.camembert .part.choisie { transform: scale(1.05); }
 @keyframes apparait { from { opacity: 0; transform: scale(0.94) rotate(-20deg); } }
 
 /* Mois par mois */
@@ -237,6 +280,42 @@ button.item:active, .item.survol { background: var(--h-line); }
 .graphe small { position: absolute; bottom: -20px; font-size: 13px; color: var(--h-muted); }
 .graphe small.courant { color: var(--h-ink); font-weight: 600; }
 .ligne-lisse { position: absolute; left: 0; right: 0; border-top: 1.5px dashed var(--h-muted); z-index: 1; }
+
+/* Suivi des comptes d'une personne, un mois à la fois. Le choix du mois ou du compte est une liste native, invisible sous le texte. */
+.suivi-compte { display: flex; flex-direction: column; gap: 12px; }
+.choix-mois { position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; font-size: 17px; font-weight: 600; }
+.choix-mois select { position: absolute; inset: 0; width: 100%; opacity: 0; font-size: 16px; cursor: pointer; }
+.choix-mois:focus-within { outline: 2px solid currentColor; outline-offset: 2px; border-radius: 12px; }
+.choix-mois.compte { align-self: center; font-size: 15px; font-weight: 500; }
+.suivi-compte .camembert { width: min(300px, 76vw); margin: 8px 0; }
+.suivi-compte .segment .pill { padding: 8px 4px; }
+.suivi-compte .segment.egal { margin-top: 0; }
+.suivi-compte .retour:disabled { opacity: 0.4; }
+.vide { text-align: center; padding: 48px 0; }
+.suivi-compte .zero { color: var(--h-muted); }
+.suivi-compte .zero .droite { font-weight: 400; }
+.creer { border-top: 1px solid var(--h-line); padding: 12px 16px; }
+.creer .bouton.second { background: var(--h-chip); display: flex; align-items: center; justify-content: center; gap: 8px; }
+.creation { padding: 16px; border-top: 1px solid var(--h-line); display: flex; flex-direction: column; gap: 16px; }
+.creation .pill { background: var(--h-chip); }
+.creation .pill[aria-pressed='true'] { background: var(--h-noir); color: var(--h-sur-noir); }
+.creation .champ input { background: var(--h-chip); }
+.creation .icones { max-height: 200px; overflow-y: auto; padding: 4px; margin: 0 -4px; }
+.teintes { display: grid; grid-template-columns: repeat(auto-fill, 44px); gap: 4px; }
+.teintes button { width: 44px; height: 44px; border: 0; background: none; border-radius: 50%; display: grid; place-items: center; }
+.teintes i { width: 28px; height: 28px; border-radius: 50%; }
+.teintes button[aria-pressed='true'] { box-shadow: inset 0 0 0 2px var(--h-ink); }
+.detail.plein { padding: 0 16px; }
+.detail.plein > :first-child { border-top: 0; }
+.titre-panneau { display: flex; align-items: center; gap: 12px; }
+.titre-panneau h2 { margin: 0; flex: 1; min-width: 0; }
+@media (max-width: 719px) { .suivi-compte.ouverte .camembert-compte { display: none; } }
+.a-classer { flex-direction: row; align-items: center; }
+.a-classer .nom { flex: 1; }
+.classer { padding: 4px 0 16px; display: flex; flex-direction: column; gap: 12px; }
+.classer label { display: flex; align-items: center; gap: 8px; min-height: 32px; }
+.classer input { width: 20px; height: 20px; accent-color: var(--h-noir); flex: none; }
+.classer .pill { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 16px 4px 8px; }
 
 /* Tablette et ordinateur : menu fixe à gauche et tableau de bord en tuiles. */
 .cadre { --menu: 76px; display: grid; grid-template-columns: var(--menu) minmax(0, 1fr); align-items: start; }
@@ -272,8 +351,13 @@ button.item:active, .item.survol { background: var(--h-line); }
 
 @media (min-width: 720px) {
   .annuel { flex-direction: row; align-items: stretch; }
-  .annuel .vedette { flex: 0 0 320px; align-self: flex-start; }
+  .annuel .vedette { flex: 0 0 320px; }
+  .annuel .vedette .camembert { margin: auto 0; }
   .annuel .groupe { flex: 1; }
+  .suivi-compte { flex-direction: row; align-items: flex-start; }
+  .suivi-compte > .pile { flex: 1; min-width: 0; }
+  .suivi-compte > .pile:first-child { flex: 0 0 360px; }
+  .suivi-compte .vedette { align-self: stretch; flex: none; }
 }
 @media (max-width: 1099px) {
   .menu .marque { font-size: 0; padding: 0; }

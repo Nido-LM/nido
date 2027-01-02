@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { annee, anneeAPreparer, anneesConnues, budgetMensuel, convertir, depensesParTheme, euros, lignesModifiees, lireMontant, mois, partsAnnee, partsDuMois, pourAnnee, prochainsPrelevements, prevuAnnuel, reelMoyen, resume, vueAnnee, type Categorie, type Depense, type Reel } from './budget.ts'
+import { annee, anneeAPreparer, anneesConnues, arrondi, budgetMensuel, convertir, depensesParTheme, euros, finCategorie, lignesModifiees, lireMontant, mois, moisDe, partsAnnee, partsDuMois, partsSelonSalaires, pourAnnee, pourMois, prochainsPrelevements, prevuAnnuel, reelMoyen, resume, versement, vueAnnee, type Categorie, type Depense, type Reel } from './budget.ts'
 import { couleurTheme, parOrdre } from '../themes.ts'
 
 const cat = (o: Partial<Categorie>): Categorie => ({
@@ -9,6 +9,8 @@ const cat = (o: Partial<Categorie>): Categorie => ({
 })
 const dep = (categorie_id: string, montant: number, le: string): Depense =>
   ({ id: le + montant, foyer_id: 'f', categorie_id, montant, le, paye_par: null, note: null })
+
+const depense = (a: ReturnType<typeof annee>) => arrondi(a.mensuel.reduce((s, x) => s + x.reel, 0))
 
 const le18dec = new Date(2026, 11, 18)
 const dec = mois(le18dec)
@@ -59,7 +61,7 @@ test('vrai montant du mois à la place de l’estimation', () => {
 test('taxe annuelle : un vrai montant remplace les provisions de l’année', () => {
   const reels: Reel[] = [{ categorie_id: 'taxe', mois: '2026-10-01', montant: 1150 }]
   const a = annee([cats[3]], [], reels, 'commun', 2026, le18dec)
-  assert.equal(a.reelADate, 1150)
+  assert.equal(depense(a), 1150)
   assert.equal(a.prevu, 1200)
 })
 
@@ -68,18 +70,17 @@ test('année : prévu lissé, réel à date et répartition par thème', () => {
   const a = annee(l, deps, [], 'commun', 2026, le18dec)
   assert.equal(a.prevu, 5160)
   assert.equal(a.lisse, 430)
-  assert.equal(a.prevuADate, 5160)  // décembre en cours : les 12 mois sont entamés
-  assert.equal(a.reelADate, 300 + 87.7 + 12 * 30)  // courses de nov. et déc. + internet prélevé chaque mois
+  assert.equal(depense(a), 300 + 87.7 + 12 * 30)  // courses de nov. et déc. + internet prélevé chaque mois
   assert.deepEqual(a.themes.map((t) => [t.theme, t.prevu]), [['alimentation', 4800], ['abonnements', 360]])
 })
 
 test('charge tous les 3 mois : 1/3 par mois, et le vrai montant remplace son trimestre seulement', () => {
   const eau = cat({ id: 'eau', genre: 'fixe', montant: 90, periodicite: 'trimestriel' })
   assert.equal(budgetMensuel(eau), 30)
-  assert.equal(prevuAnnuel(eau), 360)
+  assert.equal(prevuAnnuel(eau, 2026), 360)
   // Facture de 100 € en mai : le 2e trimestre compte 100, les trois autres gardent 90.
   const a = annee([eau], [], [{ categorie_id: 'eau', mois: '2026-05-01', montant: 100 }], 'commun', 2026, le18dec)
-  assert.equal(a.reelADate, 370)
+  assert.equal(depense(a), 370)
 })
 
 test('qui paye quoi : parts égales par défaut, sinon les pourcentages', () => {
@@ -132,10 +133,10 @@ test('historique : chaque année garde ses montants, ses catégories et sa fréq
   ]
   const b = [{ categorie_id: 'courses', annee: 2026, montant: 400, periodicite: 'mensuel' as const },
     { categorie_id: 'eau', annee: 2026, montant: 105, periodicite: 'trimestriel' as const }]
-  const en = (an: number) => annee(vueAnnee(l, b, an, 2026), [...deps, dep('courses', 80, '2025-03-01')], [], 'commun', an, le18dec)
+  const en = (an: number) => annee(vueAnnee(l, b, an), [...deps, dep('courses', 80, '2025-03-01')], [], 'commun', an, le18dec)
   const noms = (an: number) => en(an).themes.flatMap((t) => t.lignes).map((x) => x.c.id)
   assert.deepEqual(noms(2025), ['courses', 'eau', 'canal'])
-  assert.deepEqual([en(2025).prevu, en(2025).reelADate], [4800, 80 + 360 + 240])
+  assert.deepEqual([en(2025).prevu, depense(en(2025))], [4200 + 360 + 220, 80 + 360 + 220]) // canal s'arrête en novembre : 11 mois
   assert.deepEqual(noms(2026), ['courses', 'eau', 'chat'])
   assert.equal(en(2026).prevu, 4800 + 420 + 480)
   assert.deepEqual(anneesConnues(l, [...b, { ...b[0], annee: 2027 }], 2026), [2027, 2026, 2025])
@@ -180,4 +181,57 @@ test('camembert : ordre fixe (verts, violets, neutres) et couleur fixe, quel que
   const l = ['autres', 'inconnu', 'transport', 'banque', 'energie', 'logement'].map((theme) => ({ theme }))
   assert.deepEqual(parOrdre(l).map((t) => t.theme), ['logement', 'energie', 'banque', 'transport', 'autres', 'inconnu'])
   assert.deepEqual([couleurTheme('animaux'), couleurTheme('inconnu')], ['var(--t-animaux)', 'var(--t-autres)'])
+})
+
+test("versement au compte commun : fixe, fonds d'urgence compris, cagnottes en plus", () => {
+  // 1 800 € d'électricité en 2026 : 100 € le mois le plus bas, 220 € en hiver. 2027 garde la même estimation.
+  const factures = [200, 200, 180, 150, 110, 100, 100, 100, 110, 150, 180, 220]
+  const l = [cat({ id: 'courses', montant: 400 }), cat({ id: 'elec', genre: 'fixe', montant: 150 }), cat({ id: 'internet', genre: 'fixe', montant: 30, parts: { lea: 100, max: 0 } }),
+    cat({ id: 'taxe', genre: 'fixe', montant: 1200, periodicite: 'annuel' }), cat({ id: 'vacances', genre: 'cagnotte', montant: 2400 }),
+    cat({ id: 'fonds', nom: 'Épargne fonds d’urgence', genre: 'cagnotte', montant: 1200 }), cat({ id: 'essence', portee: 'perso', personne: 'lea', montant: 120 })]
+  const reels = factures.flatMap((montant, i) => [{ categorie_id: 'elec', mois: `2026-${String(i + 1).padStart(2, '0')}-01`, montant },
+    { categorie_id: 'internet', mois: `2026-${String(i + 1).padStart(2, '0')}-01`, montant: 29 }])
+  const v = versement(l, [...reels, { categorie_id: 'elec', mois: '2027-01-01', montant: 5 }], ['lea', 'max'], 2027)
+  assert.deepEqual([v.total, v.courant, v.fonds], [880, 530, 150]) // 680 de budget + 200 de vacances ; le fonds est dans les 680
+  assert.deepEqual(v.factures.map((x) => [x.c.id, x.montant]), [['elec', 50], ['taxe', 100]]) // internet ne bouge pas
+  assert.deepEqual(v.parts, [{ id: 'lea', montant: 455 }, { id: 'max', montant: 425 }])
+  assert.equal(versement(l, [], ['lea', 'max'], 2027).fonds, 100) // sans factures connues, seulement la taxe
+})
+
+test('fréquences : tous les 6 mois, et un budget de dépenses à l’année', () => {
+  const assurance = cat({ id: 'assurance', genre: 'fixe', montant: 240, periodicite: 'semestriel' })
+  const habits = cat({ id: 'habits', montant: 600, periodicite: 'annuel' })
+  assert.deepEqual([budgetMensuel(assurance), prevuAnnuel(assurance, 2026)], [40, 480])
+  assert.deepEqual([budgetMensuel(habits), prevuAnnuel(habits, 2026)], [50, 600])
+  assert.equal(convertir(40, 'mensuel', 'semestriel'), 240)
+  assert.equal(reelMoyen(habits, [dep('habits', 30, '2026-11-02')], [], 2026, le18dec), 360) // 30 € en novembre, soit 360 € par an
+  // Une facture saisie en février compte pour tout le semestre, pas pour le suivant.
+  const a = annee([assurance], [], [{ categorie_id: 'assurance', mois: '2026-02-01', montant: 250 }], 'commun', 2026, le18dec)
+  assert.deepEqual(a.mensuel.map((x) => x.reel), [0, 250, 0, 0, 0, 0, 40, 40, 40, 40, 40, 40])
+})
+
+test('simulateur : au prorata des salaires, sauf ce qui a déjà sa répartition', () => {
+  const l = [cat({ id: 'courses', montant: 400 }), cat({ id: 'internet', genre: 'fixe', montant: 30, parts: { lea: 100, max: 0 } })]
+  const { themes } = annee(l, [], [], 'commun', 2026, le18dec)
+  const s = partsSelonSalaires(themes, { lea: 1500, max: 2500 })
+  assert.deepEqual(s.map((p) => [p.id, p.prevu]), [['lea', 4800 * 0.375 + 360], ['max', 3000]])
+})
+
+test('supprimer une catégorie en 2027 : elle reste en 2026, et dans les mois où elle a servi', () => {
+  const c = cat({ id: 'netflix', genre: 'fixe', montant: 15, cree_le: '2025-03-01', archivee: true })
+  const visible = (fin: string, m: string) => !pourMois([{ ...c, archivee_le: fin }], [], moisDe(m))[0].archivee
+  const en2027 = (fin: string) => annee(vueAnnee([{ ...c, archivee_le: fin }], [], 2027), [], [], 'commun', 2027, new Date(2027, 8, 5))
+  // Le 2 janvier, pas encore servie : rien en 2027.
+  const janvier = finCategorie(c, 2027, false, new Date(2027, 0, 2))
+  assert.deepEqual(['2026-12-01', '2027-01-01'].map((m) => visible(janvier, m)), [true, false])
+  assert.equal(en2027(janvier).prevu, 0)
+  // Une facture ou une dépense déjà saisie en janvier : janvier la garde.
+  assert.deepEqual(['2027-01-01', '2027-02-01'].map((m) => visible(finCategorie(c, 2027, true, new Date(2027, 0, 20)), m)), [true, false])
+  // En juin : de janvier à juin compris, puis plus rien. Le budget de l'année compte ces 6 mois.
+  const juin = finCategorie(c, 2027, false, new Date(2027, 5, 10))
+  assert.deepEqual(['2026-12-01', '2027-01-01', '2027-06-01', '2027-07-01', '2028-01-01'].map((m) => visible(juin, m)), [true, true, true, false, false])
+  assert.equal(en2027(juin).prevu, 90)
+  assert.deepEqual(en2027(juin).mensuel.map((x) => x.reel), [15, 15, 15, 15, 15, 15, 0, 0, 0, 0, 0, 0])
+  // Créée par erreur ce mois-ci : elle ne reste nulle part.
+  assert.equal(finCategorie({ ...c, cree_le: '2027-06-01' }, 2027, false, new Date(2027, 5, 10)), '2026-12-31')
 })
