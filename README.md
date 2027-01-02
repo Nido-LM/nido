@@ -429,11 +429,12 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 | [Nido Banque (version de test)](docs/taches/banque.md) | · | 1 | 6 | 6 |
 | [Nido Connect](docs/taches/connect.md) | · | · | 3 | 7 |
 | [Nido Drive (les fichiers sur la tour)](docs/taches/drive.md) | · | 1 | 6 | · |
+| [Homy](docs/taches/homy.md) | · | · | 3 | 4 |
 | [Nido IA (discuter avec des agents qui se relaient)](docs/taches/ia.md) | · | 3 | 5 | · |
 | [Nido Jeux (jeux à deux)](docs/taches/jeux.md) | · | 2 | 8 | 19 |
 | [Nido Remote](docs/taches/remote.md) | · | 2 | 5 | 9 |
 | [Nido Transports](docs/taches/transports.md) | · | · | 4 | 2 |
-| **Total** | **0** | **13** | **93** | **141** |
+| **Total** | **0** | **13** | **96** | **145** |
 
 ### 🔨 En cours
 
@@ -668,6 +669,17 @@ _Rien pour l’instant._
 - **Se connecter avec le compte Nido** au lieu d’un mot de passe à part.
 - **Miniatures des vidéos** : demande ffmpeg, absent de l’image officielle.
 - **Recherche de photos par lieu et par visage** (Immich) : idée à part, elle pourrait lire les photos du Drive.
+
+</details>
+
+<details>
+<summary><b>Homy</b> · 3</summary>
+
+- **Essayer la nouvelle DA avec de vraies données** : ajouter une dépense, modifier une catégorie, l’archiver puis la réactiver,
+  renommer le foyer.
+- **Regarder deux écrans dans la nouvelle DA** : Bienvenue, et Mon groupe avec des membres. La démo ne les montre pas.
+- **Les autres rubriques**, une à la fois : courses, repas, recettes, lessives, ménage, travaux, rangement.
+  Leurs couleurs sont prévues dans `apps/homy/DESIGN.md`.
 
 </details>
 

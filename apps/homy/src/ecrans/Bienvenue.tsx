@@ -45,31 +45,31 @@ export function Bienvenue({ moi, recharger }: { moi: Membre; recharger(): Promis
 
       {groupes.length > 0 ? (
         <>
-          <p className="muted" style={{ fontSize: 16, lineHeight: 1.5 }}>
+          <p className="corps">
             Tu fais partie {groupes.length > 1 ? 'de groupes Nido' : 'd’un groupe Nido'}. Rejoins-le dans Homy : le foyer du groupe
             rassemble vos catégories de budget communes et les frais perso de chacun, visibles et modifiables par tous ses membres.
           </p>
           {groupes.map((g) => (
-            <button key={g.id} className="bouton c-peche" disabled={enCours} onClick={() => creer(g.id)}>
+            <button key={g.id} className="bouton" disabled={enCours} onClick={() => creer(g.id)}>
               {enCours ? 'Création…' : `Rejoindre « ${g.nom} »`}{g.autres.length > 0 && !enCours && ` avec ${g.autres.join(', ')}`}
             </button>
           ))}
-          <p className="muted" style={{ lineHeight: 1.5 }}>
+          <p className="muted">
             Si quelqu'un du groupe a déjà un foyer Homy, il lui suffit de le partager avec le groupe depuis ses réglages : il apparaîtra
             ici automatiquement, sans rien créer.
           </p>
-          <button className="bouton discret" style={{ color: 'var(--h-muted)' }} disabled={enCours} onClick={() => creer()}>Créer un foyer rien qu'à moi</button>
+          <button className="bouton neutre" disabled={enCours} onClick={() => creer()}>Créer un foyer rien qu'à moi</button>
         </>
       ) : (
         <>
-          <p className="muted" style={{ fontSize: 16, lineHeight: 1.5 }}>
+          <p className="corps">
             Crée ton foyer : Homy y range vos catégories de budget communes et tes frais perso.
             Tu pourras ensuite le partager avec ton groupe Nido depuis les réglages.
           </p>
-          <p className="muted" style={{ lineHeight: 1.5 }}>
+          <p className="muted">
             Si quelqu'un t'a déjà partagé son foyer, il apparaîtra ici automatiquement.
           </p>
-          <button className="bouton c-peche" disabled={enCours} onClick={() => creer()}>{enCours ? 'Création…' : 'Créer notre foyer'}</button>
+          <button className="bouton" disabled={enCours} onClick={() => creer()}>{enCours ? 'Création…' : 'Créer notre foyer'}</button>
         </>
       )}
       {erreur && <p className="erreur">{erreur}</p>}

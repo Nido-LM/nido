@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
-import { IconArrowLeft, IconChevronRight, IconCalendarCheck } from '@tabler/icons-react'
-import { anneeAPreparer, budgetMensuel, dansPortee, euros, lireMontant, pourAnnee, reelMoyen, type Budget, type Categorie, type Depense, type Reel } from '../lib/budget'
-import { chargerAnnee, enregistrerBudgets, type Etat } from '../lib/donnees'
+import { ArrowLeftIcon, CalendarCheckIcon, CaretRightIcon, PlusIcon } from '@phosphor-icons/react'
+import { anneeAPreparer, budgetMensuel, convertir, dansPortee, debut, euros, lireMontant, pourAnnee, reelMoyen, type Budget, type Categorie, type Depense, type Genre, type Periodicite, type Portee, type Reel } from '../lib/budget'
+import { ajouterCategories, chargerAnnee, enregistrerBudgets, enregistrerCategorie, supprimerCategorie, type Etat, type NouvelleCategorie } from '../lib/donnees'
 import { Icone } from '../icones'
+import { THEMES } from '../themes'
 import { sections, unite, type Ctx, type Ecran } from '../contexte'
 
 const texte = (n: number) => (n ? String(n).replace('.', ',') : '')
@@ -13,24 +14,39 @@ export function RappelRevision({ etat, aller }: { etat: Etat; aller(e: Ecran): v
   const auj = new Date()
   const an = anneeAPreparer(auj)
   // Modifier une seule catégorie en janvier ne vaut pas préparation : il faut une ligne pour chacune.
-  const reste = etat.brutes.some((c) => !c.archivee && !(c.cree_le && Number(c.cree_le.slice(0, 4)) >= an)
+  const reste = pourAnnee(etat.brutes, etat.budgets, an).some((c) => !c.archivee && debut(c) < an
     && !etat.budgets.some((b) => b.categorie_id === c.id && b.annee === an))
   if (![0, 11].includes(auj.getMonth()) || !reste) return null
   return (
-    <div className="liste groupe">
+    <div className="groupe">
       <button className="item" onClick={() => aller({ nom: 'revision', an })}>
-        <span className="rond"><IconCalendarCheck size={16} /></span>
-        <span className="nom">Préparer les budgets de {an}<br /><span className="sous">Compare avec {an - 1} et ajuste chaque montant</span></span>
-        <IconChevronRight size={18} className="chevron" aria-hidden />
+        <span className="rond"><CalendarCheckIcon weight="fill" size={20} /></span>
+        <span className="nom">Préparer les budgets de {an}<br /><span className="sous">Une estimation, à partir de {an - 1}</span></span>
+        <CaretRightIcon weight="bold" size={18} className="chevron" aria-hidden />
       </button>
     </div>
   )
+}
+
+// Un frais ajouté dans le formulaire, pas encore enregistré.
+type Ajout = { cle: string; portee: Portee; nom: string; montant: string; type: string; theme: string }
+const TYPES = { 'fixe-mensuel': 'Charge chaque mois', 'fixe-trimestriel': 'Charge tous les 3 mois', 'fixe-annuel': 'Charge une fois par an',
+  'variable-mensuel': 'Budget du mois', 'cagnotte-mensuel': 'Cagnotte' }
+
+const FREQUENCES: Record<Periodicite, string> = { mensuel: 'par mois', trimestriel: 'tous les 3 mois', annuel: 'par an' }
+
+const enCategorie = (a: Ajout): NouvelleCategorie => {
+  const [genre, periodicite] = a.type.split('-') as [Genre, Periodicite]
+  return { nom: a.nom.trim(), montant: lire(a.montant) ?? 0, genre, periodicite, theme: a.theme, jour: null, icone: 'circle', couleur: THEMES[a.theme].couleur,
+    portee: a.portee === 'commun' ? 'commun' : 'perso', personne: a.portee === 'commun' ? null : a.portee }
 }
 
 // Le formulaire de fin d'année : toutes les catégories, avec le budget et le réel de l'année d'avant.
 export function Revision({ etat, aller, recharger, an, donnees }: Ctx & { an: number; donnees?: { depenses: Depense[]; reels: Reel[] } }) {
   const [annuel, setAnnuel] = useState(donnees ?? null)
   const [valeurs, setValeurs] = useState<Record<string, string>>({})
+  const [frequences, setFrequences] = useState<Record<string, Periodicite>>({})
+  const [ajouts, setAjouts] = useState<Ajout[]>([])
   const [erreur, setErreur] = useState('')
   const [enCours, setEnCours] = useState(false)
 
@@ -38,69 +54,132 @@ export function Revision({ etat, aller, recharger, an, donnees }: Ctx & { an: nu
     if (!donnees) chargerAnnee(etat.foyer.id, an - 1).then(setAnnuel).catch((e) => setErreur((e as Error).message))
   }, [etat.foyer.id, an, donnees])
 
-  const actives = etat.brutes.filter((c) => !c.archivee)
+  const courante = new Date().getFullYear()
+  // Les frais de l'année, et ceux déjà supprimés à partir de cette année-là (on peut les remettre).
+  const finie = (c: Categorie, a: number) => !!c.archivee_le && Number(c.archivee_le.slice(0, 4)) < a
+  const actives = etat.brutes.filter((c) => !c.archivee && debut(c) <= an && !finie(c, an - 1))
+  const [retires, setRetires] = useState(() => new Set(actives.filter((c) => finie(c, an)).map((c) => c.id)))
+  const basculer = (id: string) => { setRetires((avant) => { const s = new Set(avant); if (!avant.has(id)) s.add(id); else s.delete(id); return s }); setErreur('') }
+  const modifier = (cle: string, o: Partial<Ajout>) => { setAjouts(ajouts.map((a) => (a.cle === cle ? { ...a, ...o } : a))); setErreur('') }
   const avant = pourAnnee(actives, etat.budgets, an - 1)
   const maintenant = pourAnnee(actives, etat.budgets, an)
-  const valeur = (c: Categorie) => valeurs[c.id] ?? texte(maintenant.find((x) => x.id === c.id)!.montant)
-  const total = (l: Categorie[]) => euros(l.reduce((s, c) => s + budgetMensuel(c), 0))
+  const prevue = (c: Categorie) => maintenant.find((x) => x.id === c.id)!
+  const frequence = (c: Categorie) => frequences[c.id] ?? prevue(c).periodicite
+  // Changer la fréquence convertit le montant déjà rempli ; un montant tapé à la main reste tel quel.
+  const valeur = (c: Categorie) => valeurs[c.id] ?? texte(convertir(prevue(c).montant, prevue(c).periodicite, frequence(c)))
+  const saisie = (c: Categorie): Categorie => ({ ...prevue(c), periodicite: frequence(c), montant: lire(valeur(c)) ?? 0 })
+  const total = (l: Pick<Categorie, 'genre' | 'montant' | 'periodicite'>[]) => euros(l.reduce((s, c) => s + budgetMensuel(c), 0))
 
   const valider = async () => {
-    const lignes = maintenant.map((c) => ({ categorie_id: c.id, annee: an, montant: lire(valeur(c)), periodicite: c.periodicite, parts: c.parts ?? null }))
+    const lignes = maintenant.filter((c) => !retires.has(c.id)).map((c) => ({ categorie_id: c.id, annee: an, montant: lire(valeur(c)), periodicite: frequence(c), parts: c.parts ?? null }))
     const faux = lignes.findIndex((l) => l.montant === null)
-    if (faux >= 0) return setErreur(`${actives[faux].nom} : montant invalide, par exemple 400 ou 29,99.`)
+    if (faux >= 0) return setErreur(`${actives.find((c) => c.id === lignes[faux].categorie_id)!.nom} : montant invalide, par exemple 400 ou 29,99.`)
+    const incomplet = ajouts.find((a) => !a.nom.trim() || lire(a.montant) === null)
+    if (incomplet) return setErreur(incomplet.nom.trim() ? `${incomplet.nom} : montant invalide, par exemple 400 ou 29,99.` : 'Donne un nom au nouveau frais, ou retire-le.')
     setEnCours(true)
     try {
-      await enregistrerBudgets(etat.foyer.id, lignes as Budget[])
+      if (lignes.length) await enregistrerBudgets(etat.foyer.id, lignes as Budget[])
+      for (const c of actives) {
+        const retire = retires.has(c.id)
+        if (retire === finie(c, an)) continue
+        if (retire && debut(c) > courante) await supprimerCategorie(c.id) // jamais commencé : rien à garder
+        // En décembre et janvier, l'année entière s'arrête ; plus tard dans l'année, seulement à partir d'aujourd'hui.
+        else await enregistrerCategorie({ id: c.id, foyer_id: etat.foyer.id, archivee: retire && an <= courante,
+          archivee_le: !retire ? null : an > courante || new Date().getMonth() === 0 ? `${an - 1}-12-31` : new Date().toLocaleDateString('sv') })
+      }
+      if (ajouts.length) {
+        await ajouterCategories(etat.foyer.id, ajouts.map((a) => ({ ...enCategorie(a), ...(an > courante && { cree_le: `${an}-01-01T12:00:00Z` }) })),
+          null, Math.max(0, ...etat.brutes.map((c) => c.ordre)) + 1)
+        setAjouts([]) // si la suite échoue, un nouvel essai ne les crée pas deux fois
+      }
       await recharger()
-      aller({ nom: 'budget' })
-    } catch (e) { setErreur(`Pas enregistré : ${(e as Error).message}`); setEnCours(false) }
+      aller({ nom: 'budget', vue: 'annee', an })
+    } catch (e) { setErreur(`Tout n'est pas enregistré, réessaie : ${(e as Error).message}`); setEnCours(false) }
   }
 
   return (
     <main className="page etroite">
-      <div className="ligne">
-        <button className="retour" aria-label="Retour au budget" onClick={() => aller({ nom: 'budget' })}><IconArrowLeft size={18} /></button>
-        <span className="muted">Budget</span>
-        <span style={{ width: 40 }} />
+      <div className="ligne entete">
+        <button className="retour" aria-label="Retour au budget" onClick={() => aller({ nom: 'budget' })}><ArrowLeftIcon weight="bold" size={18} /></button>
+        <div><h1>Budgets estimés pour {an}</h1></div>
+        <span className="vis-a-vis" />
       </div>
-      <h1 className="titre">Budgets de {an}</h1>
-      <p className="muted" style={{ margin: 0 }}>
-        Les montants de {an - 1} sont déjà remplis : change seulement ce qui bouge. Touche « Réel » pour reprendre
-        ce que vous avez vraiment dépensé en moyenne. {an - 1} garde ses propres budgets.
+      <p className="muted note">
+        C'est une estimation : les montants de {an - 1} sont déjà remplis, change ce qui bouge (montant ou fréquence), supprime ce qui s'arrête et
+        ajoute ce qui arrive. Tu pourras corriger quand tu veux, et {an - 1} garde ses propres budgets.
       </p>
 
       {sections(etat).map((s) => {
         const l = avant.filter((c) => dansPortee(c, s.portee))
-        if (!l.length) return null
+        const nouveaux = ajouts.filter((a) => a.portee === s.portee)
         return (
           <section key={s.portee} className="pile">
             <h2 className="h2">{s.titre}</h2>
-            <div className="liste groupe">
+            <div className="groupe">
               {l.map((c) => {
-                const reel = annuel && reelMoyen(c, annuel.depenses, annuel.reels, an - 1, new Date())
+                const moyen = annuel && reelMoyen(c, annuel.depenses, annuel.reels, an - 1, new Date())
+                const reel = moyen && convertir(moyen, c.periodicite, frequence(c))
+                const choisie = saisie(c)
+                const nouveau = debut(c) === an
+                if (retires.has(c.id)) return (
+                  <div key={c.id} className="item retire">
+                    <span className="av"><Icone nom={c.icone} size={20} /></span>
+                    <span className="nom"><s>{c.nom}</s><br /><span className="sous">Supprimé en {an}{!nouveau && `, gardé dans ${an - 1}`}</span></span>
+                    <button className="lien" aria-label={`Remettre ${c.nom}`} onClick={() => basculer(c.id)}>Remettre</button>
+                  </div>
+                )
                 return (
                   <div key={c.id} className="item">
-                    <span className="av"><Icone nom={c.icone} size={15} /></span>
+                    <span className="av"><Icone nom={c.icone} size={20} /></span>
                     <span className="nom">{c.nom}<br />
-                      <span className="sous">{c.montant ? `${euros(c.montant)} ${unite(c)}` : 'Pas de montant'}</span>
-                      {!!reel && (
-                        <button className="lien" onClick={() => { setValeurs({ ...valeurs, [c.id]: texte(reel) }); setErreur('') }}
-                          aria-label={`${c.nom} : reprendre la dépense réelle, ${euros(reel)}`}>
-                          Réel {euros(reel)}
-                        </button>
-                      )}
+                      <span className="sous">{nouveau ? `Nouveau en ${an}` : c.montant ? `${an - 1} : ${euros(c.montant)} ${unite(c)}` : 'Pas de montant'}</span>
+                      <span className="actions-ligne">
+                        {!!reel && (
+                          <button className="lien" onClick={() => { setValeurs({ ...valeurs, [c.id]: texte(reel) }); setErreur('') }}
+                            aria-label={`${c.nom} : reprendre la dépense réelle, ${euros(reel)}`}>
+                            Réel {euros(reel)}
+                          </button>
+                        )}
+                        <button className="lien danger" aria-label={`Supprimer ${c.nom} en ${an}`} onClick={() => basculer(c.id)}>Supprimer</button>
+                      </span>
                     </span>
-                    <input className="montant-ligne" inputMode="decimal" placeholder="0" value={valeur(c)}
-                      aria-label={`${c.nom}, ${an}, en euros ${unite(c)}`}
-                      onChange={(e) => { setValeurs({ ...valeurs, [c.id]: e.target.value }); setErreur('') }} />
-                    <span className="muted">€</span>
+                    <span className="saisie-frequence">
+                      <span><input className="montant-ligne" inputMode="decimal" placeholder="0" value={valeur(c)}
+                        aria-label={`${c.nom}, ${an}, en euros ${unite(choisie)}`}
+                        onChange={(e) => { setValeurs({ ...valeurs, [c.id]: e.target.value }); setErreur('') }} /> €</span>
+                      {c.genre === 'fixe' ? (
+                        <select value={frequence(c)} aria-label={`${c.nom}, fréquence`}
+                          onChange={(e) => { setFrequences({ ...frequences, [c.id]: e.target.value as Periodicite }); setErreur('') }}>
+                          {Object.entries(FREQUENCES).map(([k, n]) => <option key={k} value={k}>{n}</option>)}
+                        </select>
+                      ) : <span className="sous">{unite(c)}</span>}
+                      {c.genre === 'fixe' && choisie.periodicite !== 'mensuel' && choisie.montant > 0 && <span className="sous">soit {euros(budgetMensuel(choisie))} par mois</span>}
+                    </span>
                   </div>
                 )
               })}
+              {nouveaux.map((a) => (
+                <div key={a.cle} className="nouveau">
+                  <label className="champ">Nom du frais
+                    <input autoFocus maxLength={40} value={a.nom} placeholder="Par exemple Netflix" onChange={(e) => modifier(a.cle, { nom: e.target.value })} /></label>
+                  <label className="champ">Type
+                    <select value={a.type} onChange={(e) => modifier(a.cle, { type: e.target.value })}>
+                      {Object.entries(TYPES).map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></label>
+                  <label className="champ">Montant (€ {unite(enCategorie(a))})
+                    <input inputMode="decimal" placeholder="0" value={a.montant} onChange={(e) => modifier(a.cle, { montant: e.target.value })} /></label>
+                  <label className="champ">Thème
+                    <select value={a.theme} onChange={(e) => modifier(a.cle, { theme: e.target.value })}>
+                      {Object.entries(THEMES).map(([k, t]) => <option key={k} value={k}>{t.nom}</option>)}</select></label>
+                  <button className="lien danger" onClick={() => setAjouts(ajouts.filter((x) => x.cle !== a.cle))}>Retirer ce frais</button>
+                </div>
+              ))}
+              <button className="item" onClick={() => setAjouts([...ajouts, { cle: crypto.randomUUID(), portee: s.portee, nom: '', montant: '', type: 'fixe-mensuel', theme: 'autres' }])}>
+                <span className="rond"><PlusIcon weight="bold" size={20} /></span><span className="nom">Ajouter un frais</span>
+              </button>
             </div>
-            <div className="ligne" style={{ padding: '0 4px' }}>
+            <div className="ligne note">
               <span className="muted">Total par mois, hors cagnottes</span>
-              <span><span className="muted">{total(l)} → </span><b>{total(l.map((c) => ({ ...c, montant: lire(valeur(c)) ?? 0 })))}</b></span>
+              <span><span className="muted">{total(l.filter((c) => debut(c) < an))} → </span><b>{total([...l.filter((c) => !retires.has(c.id)).map(saisie), ...nouveaux.map(enCategorie)])}</b></span>
             </div>
           </section>
         )

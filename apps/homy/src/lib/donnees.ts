@@ -62,7 +62,7 @@ export async function charger(foyer: Foyer, m: number, moi: Membre): Promise<Eta
   return { foyer, categories, brutes, budgets, depenses: nombres(ok(deps)) as Depense[], cagnottes, reels: nombres(ok(reels)) as Reel[], membres, partageGroupe }
 }
 
-type NouvelleCategorie = Omit<Categorie, 'id' | 'foyer_id' | 'archivee' | 'ordre'>
+export type NouvelleCategorie = Omit<Categorie, 'id' | 'foyer_id' | 'archivee' | 'ordre'>
 
 const commun = (nom: string, genre: Categorie['genre'], icone: string, couleur: string, theme: string, extra: Partial<Categorie> = {}) =>
   ({ nom, genre, icone, couleur, theme, portee: 'commun', personne: null, montant: 0, periodicite: 'mensuel', jour: null, ...extra }) as NouvelleCategorie
@@ -105,7 +105,7 @@ export const CATEGORIES_PERSO: NouvelleCategorie[] = [
 ]
 
 export async function ajouterCategories(foyer: string, l: NouvelleCategorie[], personne: string | null, depart = 0) {
-  const lignes = l.map((c, i) => ({ ...c, foyer_id: foyer, personne: c.portee === 'perso' ? personne : null, ordre: depart + i }))
+  const lignes = l.map((c, i) => ({ ...c, foyer_id: foyer, personne: c.portee === 'perso' ? c.personne ?? personne : null, ordre: depart + i }))
   ok(await supabase.from('homy_categories').insert(lignes))
 }
 
@@ -119,6 +119,11 @@ export async function enregistrerCategorie(c: Partial<Categorie> & { foyer_id: s
   const { id, foyer_id, ...champs } = c
   if (id) ok(await supabase.from('homy_categories').update(champs).eq('id', id))
   else ok(await supabase.from('homy_categories').insert({ foyer_id, ...champs }))
+}
+
+// Seulement pour un frais prévu l'an prochain et abandonné avant d'avoir servi : ses dépenses partiraient avec.
+export async function supprimerCategorie(id: string) {
+  ok(await supabase.from('homy_categories').delete().eq('id', id))
 }
 
 export async function enregistrerDepense(d: Omit<Depense, 'id'> & { id?: string }) {
