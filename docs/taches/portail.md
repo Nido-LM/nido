@@ -8,6 +8,8 @@ _(rien)_
 
 ## Mise en prod
 
+- **Écran d'entrée : bouton « Retour au menu Nido »** dans ses réglages (retour de Max, 02/01 : il restait bloqué en mode tablette), et message clair
+  au lieu d'une erreur 404 quand aucune version Android officielle n'est publiée. Prêt, à fusionner
 - **Onglet Serveur** (demande de Max, 23/12) : état et commandes de la tour, vue complète pour l'admin, vue simple pour Léa,
   alerte si la tour s'allume sans demande (PR 68, migration `20261223214903_serveur` appliquée). Reste : lancer sur la tour la
   commande affichée par l'onglet, donner l'accès simple à Léa, essayer l'alerte. Mode d'emploi : `docs/serveur.md`.
