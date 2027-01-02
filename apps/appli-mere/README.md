@@ -103,7 +103,28 @@ Les installeurs sont construits par `.github/workflows/appli-mere.yml`, seulemen
 `nido-vX.Y.Z`, pour économiser les minutes GitHub Actions. Ils arrivent
 dans Releases.
 
-Android (en pause : onglet Actions > « Run workflow » > cocher Android) : pour que les mises à jour s'installent par-dessus l'ancienne
-version, ajouter les secrets `ANDROID_KEYSTORE` (fichier .jks en base64) et
-`ANDROID_KEYSTORE_PASSWORD` au dépôt. Sans eux, l'APK est signé avec une clé
-jetable.
+## Android (téléphone et tablette d'entrée)
+
+Le projet Android est dans le dépôt : `src-tauri/gen/android` (à modifier à la main, ne pas relancer `tauri android init`).
+Ce qu'il ajoute, dans `app/src/main/java/fr/diay/ateliers/` :
+
+- `NidoAndroid.kt` : `window.NidoAndroid` pour les pages de Nido (Réglages › Appli Android, `apps/portail/src/hub/AppliAndroid.tsx`).
+  - **Mises à jour** : lit `https://github.com/Nido-LM/nido/releases/download/nido-android/latest-android.json`
+    (`{version, apk, sha256, notes}`), télécharge l'APK (seulement depuis les releases du dépôt), vérifie l'empreinte SHA-256,
+    le nom de l'appli, un numéro de version plus grand et **la même clé de signature** que l'appli installée, puis ouvre
+    l'installeur d'Android. Android demande une autorisation la première fois (« installer des applis inconnues » pour Nido)
+    et une confirmation à chaque mise à jour : impossible à éviter sans magasin d'applis. L'APK est supprimé au lancement suivant.
+  - **Mode tablette d'entrée** (réglage de l'appareil) : plein écran, écran toujours allumé, ouverture sur `/entree/`,
+    nouvel essai toutes les 15 s si le Wi-Fi n'est pas encore là.
+- `Demarrage.kt` : relance Nido au démarrage de la tablette (mode tablette seulement). Depuis Android 10, il faut
+  « Afficher par-dessus les autres applis » pour Nido (bouton dans les Réglages).
+
+Publier une version Android : monter la version (3 fichiers, comme pour l'ordinateur), fusionner, puis
+Actions › « Appli mère « Nido » » › Run workflow, cocher **Android** (décocher les ordinateurs si besoin), laisser « Publier ».
+L'APK et `latest-android.json` vont dans la release fixe `nido-android`. Les appareils la voient dans Réglages › Appli Android.
+
+Clé de signature : secrets `ANDROID_KEYSTORE` (fichier .jks en base64, alias `nido`) et `ANDROID_KEYSTORE_PASSWORD`.
+**Toujours la même clé**, sinon Android refuse la mise à jour. Sans les secrets, l'APK est un essai signé avec une clé
+jetable et n'est pas publié.
+
+Construire en local : Android SDK + NDK 27.2, `ANDROID_HOME` et `NDK_HOME`, puis `npx tauri android build --apk --target aarch64 armv7`.

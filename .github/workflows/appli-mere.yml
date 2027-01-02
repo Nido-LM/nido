@@ -12,8 +12,12 @@ on:
     tags: ['nido-v*']
   workflow_dispatch:
     inputs:
+      ordinateurs:
+        description: Construire les installeurs Windows, Mac, Linux
+        type: boolean
+        default: true
       android:
-        description: Construire aussi l'APK Android
+        description: Construire l'APK Android (publié dans la release « nido-android », lue par les mises à jour)
         type: boolean
         default: false
       publier:
@@ -51,7 +55,7 @@ jobs:
 
   ordinateurs:
     needs: tests
-    if: github.event_name != 'pull_request'
+    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.ordinateurs)
     strategy:
       fail-fast: false
       matrix:
@@ -183,7 +187,7 @@ jobs:
         run: |
           SDKM=$(ls "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -n 1)
           yes | "$SDKM" --licenses >/dev/null || true
-          "$SDKM" --install "ndk;27.2.12479018" "build-tools;35.0.0" "platforms;android-35" >/dev/null
+          "$SDKM" --install "ndk;27.2.12479018" "build-tools;35.0.0" >/dev/null  # la plateforme Android est téléchargée par Gradle
           echo "NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
       - uses: dtolnay/rust-toolchain@stable
@@ -194,16 +198,13 @@ jobs:
           workspaces: apps/appli-mere/src-tauri
       - run: npm install
         working-directory: apps/appli-mere
-      - name: Projet Android
-        working-directory: apps/appli-mere
-        run: |
-          npx tauri android init --ci
-          npx tauri icon icone.png
+      # Le projet Android (src-tauri/gen/android) est dans le dépôt : mode tablette, mises à jour (NidoAndroid.kt).
       - name: Compilation (téléphones ARM 64 et 32 bits)
         working-directory: apps/appli-mere
         run: npx tauri android build --apk --target aarch64 armv7
       # Signature : la même clé à chaque version, sinon Android refuse les mises à jour.
-      # Clé gardée dans les secrets du dépôt (ANDROID_KEYSTORE en base64, ANDROID_KEYSTORE_PASSWORD).
+      # Clé gardée dans les secrets du dépôt (ANDROID_KEYSTORE = fichier .jks en base64, ANDROID_KEYSTORE_PASSWORD,
+      # alias « nido »). Sans elle : APK d'essai signé avec une clé jetable, jamais publié.
       - name: Signature
         env:
           KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
@@ -213,13 +214,13 @@ jobs:
           BT="$ANDROID_SDK_ROOT/build-tools/35.0.0"
           if [ -n "$KEYSTORE" ]; then
             echo "$KEYSTORE" | base64 -d > cle.jks
+            echo "CLE_DURABLE=true" >> "$GITHUB_ENV"
           else
-            # Sans clé enregistrée : clé jetable. L'APK s'installe, mais chaque nouvelle
-            # version demandera de désinstaller la précédente.
-            echo "::warning::Secrets ANDROID_KEYSTORE / ANDROID_KEYSTORE_PASSWORD absents : APK signé avec une clé jetable."
+            echo "::warning::Secrets ANDROID_KEYSTORE / ANDROID_KEYSTORE_PASSWORD absents : APK d'essai signé avec une clé jetable (non publié)."
             export KEYSTORE_PASSWORD=$(openssl rand -hex 16)
-            keytool -genkeypair -keystore cle.jks -alias mes-ateliers -keyalg RSA -keysize 2048 -validity 10000 \
-              -storepass "$KEYSTORE_PASSWORD" -keypass "$KEYSTORE_PASSWORD" -dname "CN=Nido, C=FR"
+            keytool -genkeypair -keystore cle.jks -alias nido -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass "$KEYSTORE_PASSWORD" -keypass "$KEYSTORE_PASSWORD" -dname "CN=Nido test, C=FR"
+            echo "CLE_DURABLE=false" >> "$GITHUB_ENV"
           fi
           APK=$(ls apps/appli-mere/src-tauri/gen/android/app/build/outputs/apk/universal/release/*-unsigned.apk | head -n 1)
           VERSION=$(node -p "require('./apps/appli-mere/src-tauri/tauri.conf.json').version")
@@ -227,19 +228,31 @@ jobs:
           "$BT/zipalign" -f -p 4 "$APK" aligne.apk
           "$BT/apksigner" sign --ks cle.jks --ks-pass env:KEYSTORE_PASSWORD --out "sortie/Nido_${VERSION}_android.apk" aligne.apk
           "$BT/apksigner" verify "sortie/Nido_${VERSION}_android.apk"
-          rm cle.jks
+          rm -f cle.jks sortie/*.idsig
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
       - uses: actions/upload-artifact@v4
         with:
           name: nido-android
           path: sortie/*.apk
           if-no-files-found: error
+      # Release fixe « nido-android » : l'APK et latest-android.json (version, adresse, empreinte SHA-256),
+      # lu par le bouton « Rechercher une mise à jour » des Réglages de l'appli Android.
       - name: Publication
-        if: env.PUBLIER == 'true'
+        if: env.PUBLIER == 'true' && env.CLE_DURABLE == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
         run: |
-          TAG=${{ env.DEFINITIVE == 'true' && github.ref_name || format('nido-v{0}', env.VERSION) }}
-          # La release est créée par le job « ordinateurs » ; on attend qu'elle existe.
-          for i in $(seq 1 60); do gh release view "$TAG" >/dev/null 2>&1 && break; sleep 30; done
-          gh release upload "$TAG" sortie/*.apk --clobber
+          set -euo pipefail
+          F="Nido_${VERSION}_android.apk"
+          SHA=$(sha256sum "sortie/$F" | cut -d' ' -f1)
+          jq -n --arg v "$VERSION" --arg apk "https://github.com/${GH_REPO}/releases/download/nido-android/$F" --arg sha "$SHA" \
+            --arg notes "$(git log -1 --format=%s)" \
+            '{version: $v, apk: $apk, sha256: $sha, notes: $notes}' > latest-android.json
+          cat latest-android.json
+          if ! gh release view nido-android >/dev/null 2>&1; then
+            gh release create nido-android --title "Nido pour Android" \
+              --notes "Dernière version de l'appli Android de Nido. Sur le téléphone ou la tablette : télécharger le .apk ci-dessous et l'ouvrir. Ensuite, les mises à jour se font depuis Réglages › Appli Android." \
+              --prerelease --latest=false
+          fi
+          gh release upload nido-android "sortie/$F" latest-android.json --clobber
