@@ -152,6 +152,9 @@ b { font-weight: 600; }
 .segment .pill { padding: 8px 16px; font-weight: 600; }
 .segment.egal { margin-top: 12px; }
 .segment.egal .pill { flex: 1; }
+.clarte { flex-wrap: wrap; }
+.clarte .segment { background: var(--h-bg); }
+@media (max-width: 719px) { .clarte .segment { flex-basis: 100%; } .clarte .segment .pill { flex: 1; } }
 .icones { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 8px; }
 .icones .pill { height: 44px; padding: 0; border-radius: 12px; display: grid; place-items: center; }
 .lien { display: block; border: 0; background: none; padding: 8px 0 0; font-size: 13px; font-weight: 600; text-align: left; color: var(--h-noir);
