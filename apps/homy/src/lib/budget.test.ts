@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { annee, anneeAPreparer, anneesConnues, arrondi, budgetMensuel, budgetReel, convertir, depensesParTheme, euros, finCategorie, lignesModifiees, lireMontant, mois, moisDe, partsAnnee, partsDuMois, partsSelonSalaires, pourAnnee, pourMois, prochainsPrelevements, prevuAnnuel, reelMoyen, resume, versement, vueAnnee, type Categorie, type Depense, type Reel } from './budget.ts'
+import { annee, anneeAPreparer, anneesConnues, arrondi, budgetMensuel, budgetReel, convertir, depensesParTheme, euros, finCategorie, lignesModifiees, lireBudget, lireMontant, mois, moisDe, partsAnnee, partsDuMois, partsSelonSalaires, pourAnnee, pourMois, prochainsPrelevements, prevuAnnuel, reelMoyen, resume, versement, vueAnnee, type Categorie, type Depense, type Reel } from './budget.ts'
 import { couleurTheme, parOrdre } from '../themes.ts'
 
 const cat = (o: Partial<Categorie>): Categorie => ({
@@ -45,6 +45,10 @@ test('lecture des montants', () => {
   assert.equal(lireMontant(' 1 200.456 '), 1200.46)
   assert.equal(lireMontant('-3'), null)
   assert.equal(lireMontant('abc'), null)
+  for (const s of ['40 €', '40€', '40\u00a0€', '40,00 euros', '40,']) assert.equal(lireBudget(s), 40, s)
+  assert.equal(lireBudget('1.200,50 €'), 1200.5)
+  for (const s of ['', ' ', '0', '0,00', '0 €', '00']) assert.equal(lireBudget(s), 0, s)
+  for (const s of ['-3', 'abc', '40,,5', '4O']) assert.equal(lireBudget(s), null, s)
 })
 
 test('affichage des euros', () => {

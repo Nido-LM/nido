@@ -9,6 +9,7 @@
   dépenses, page qui ne bouge plus. Migration `20270102170000_homy_notes_apparences` à appliquer avant la mise en ligne.
 - **Même contenu sur tous les appareils** (demande de Léa, 02/01) : ce qui est enregistré sur l’un apparaît sur l’autre, le code du partage ne se redonne plus sur un deuxième
   appareil qui a la même clé d’accès, et les entrées sont en nuances de vert. Migration `20270102180000_homy_reliures` à appliquer avant la mise en ligne.
+- **Montants des budgets** (bug vu par Léa, 02/01) : « 40 € » et « 0,00 » sont acceptés, et un montant illisible se voit sur sa ligne.
 - **Clair, sombre ou auto** dans les réglages de Homy (demande de Léa, 02/01) : pour Homy seulement, retenu sur l’appareil.
 - **Face ID à l’ouverture, puis tout reste affiché** (demande de Léa, 02/01) : à essayer sur un vrai iPhone et un vrai Mac.
 - **Comptes perso privés** (demande de Léa, 02/01) : le compte commun visible par les deux, chaque compte perso par sa seule personne.

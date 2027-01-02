@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ArrowLeftIcon } from '@phosphor-icons/react'
-import { budgetMensuel, debut, debutMois, euros, lireMontant, moisDe, type Reel } from '../lib/budget'
+import { budgetMensuel, debut, debutMois, euros, lireBudget, moisDe, type Reel } from '../lib/budget'
 import { chargerAnnee, enregistrerReel } from '../lib/donnees'
 import { NOMS_MOIS, unite, type Ctx } from '../contexte'
 import { LigneBanque } from './Classer'
@@ -29,7 +29,7 @@ export function Reels({ etat, aller, recharger, id, an, donnees }: Ctx & { id: s
 
   const enregistrer = async (m: number) => {
     const brut = (valeurs[m] ?? '').trim()
-    const n = brut === '' ? null : brut === '0' ? 0 : lireMontant(brut)
+    const n = brut === '' ? null : lireBudget(brut)
     if (brut !== '' && n === null) return setMessage(`${NOMS_MOIS[m % 12]} : montant invalide, par exemple 92,40.`)
     try {
       await enregistrerReel(etat.foyer.id, c.id, m, n)
