@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type ComponentProps } from 'react'
 import { supabase } from '../lib/supabase'
-import { activerFaceId, etatPartage, fermerAcces, lirePartage, ouvrirAvecCode, ouvrirAvecFaceId, surFermeture, type Partage } from '../lib/banque'
+import { activerFaceId, appareilRelie, etatPartage, fermerAcces, lirePartage, ouvrirAvecCode, ouvrirAvecFaceId, reglerFermeture, surFermeture, type Partage } from '../lib/banque'
 import { choixPour, dejaSaisies, figer, fusionner, ranger, type Annuel, type Choix } from '../lib/commun'
 import { semblables } from '../lib/apprendre'
 import { rangerSuivi } from '../lib/suivi'
@@ -17,6 +17,8 @@ import { Accueil } from './Accueil'
 const memoire: { partage: Partage | null; choix: Choix[] | null; essais: Choix[] } =
   { partage: null, choix: null, essais: [] }
 surFermeture(() => { memoire.partage = null })
+// Choix de Léa : Face ID à l'ouverture (Verrou.tsx), puis tout reste affiché. Homy ne se reverrouille qu'après 15 minutes en arrière-plan.
+reglerFermeture({ inactif: Infinity, cache: 15 * 60_000 })
 
 const RELIRE = 3 * 60_000
 const remplacer = (l: Choix[], n: Choix[]) => [...l.filter((c) => !n.some((x) => x.operation === c.operation)), ...n]
@@ -27,6 +29,9 @@ export type Acces = ReturnType<typeof useComptes>
 export function useComptes(budget: Etat | null, recharger: () => Promise<void>, moi: string | undefined) {
   const [partage, setPartage] = useState(memoire.partage)
   const [statut, setStatut] = useState<Awaited<ReturnType<typeof etatPartage>> | null>(null)
+  const [passe, setPasse] = useState(false) // « Continuer sans les comptes »
+  const [relie, setRelie] = useState(true) // Face ID déjà en place sur cet appareil
+  const [verifie, setVerifie] = useState(false)
   const [partages, setPartages] = useState<string[]>([]) // 'commun' et soi-même, quand au moins un compte est partagé
   const [choix, setChoix] = useState(memoire.choix)
   const [essais, setEssais] = useState(memoire.essais)
@@ -40,6 +45,8 @@ export function useComptes(budget: Etat | null, recharger: () => Promise<void>, 
     if (lu && foyer) { memoire.choix = await chargerChoix(foyer); setChoix(memoire.choix) }
     const e = await etatPartage(supabase) // relu après : l'accès a pu se refermer pendant la lecture
     memoire.partage = e === 'ouvert' ? lu : null
+    setRelie(await appareilRelie(supabase))
+    if (e === 'ouvert') setPasse(false)
     setStatut(e)
     setPartage(memoire.partage)
   }, [foyer, moi])
@@ -55,13 +62,13 @@ export function useComptes(budget: Etat | null, recharger: () => Promise<void>, 
       Promise.all(qui.map(async (qui) => {
         const { data } = await (qui === 'commun' ? table().is('user_id', null) : table().eq('user_id', qui))
         return data && { oui: data.length > 0 }
-      })).then((l) => { if (vivant) setPartages((avant) => qui.filter((x, i) => l[i]?.oui ?? avant.includes(x))) }, () => {})
+      })).then((l) => { if (!vivant) return; setVerifie(l.every(Boolean)); setPartages((avant) => qui.filter((x, i) => l[i]?.oui ?? avant.includes(x))) }, () => {})
       relire().catch(() => etatPartage(supabase).then((e) => { if (vivant) setStatut(e) }, () => {}))
     }
     verifier()
     const minuteur = setInterval(verifier, RELIRE)
     document.addEventListener('visibilitychange', verifier)
-    const arreter = surFermeture(() => { setPartage(null); relire().catch(() => {}) })
+    const arreter = surFermeture(() => { setPartage(null); setStatut('ferme'); relire().catch(() => {}) })
     return () => { vivant = false; clearInterval(minuteur); document.removeEventListener('visibilitychange', verifier); arreter() }
   }, [foyer, moi, relire])
 
@@ -100,13 +107,15 @@ export function useComptes(budget: Etat | null, recharger: () => Promise<void>, 
     } }
   }, [budget, partage, choix, essais, noter, recharger])
 
-  return { etat, noter, choix: choix ?? essais, provisoire: !choix && essais.length > 0, partage, statut, partages, relire, communFerme: partages.includes('commun') && !!statut && statut !== 'ouvert' }
+  return { etat, noter, choix: choix ?? essais, provisoire: !choix && essais.length > 0, partage, statut, partages, relire, relie,
+    communFerme: partages.includes('commun') && !!statut && statut !== 'ouvert',
+    // Rien de partagé : rien à ouvrir.
+    verrouille: statut === 'ferme' && relie && !passe && !(verifie && !partages.length), passer: () => setPasse(true) }
 }
 
 export function AccueilBanque({ acces, ...props }: ComponentProps<typeof Accueil> & { acces: Acces }) {
   const { portee, vue = 'mois' } = props
-  const { partage, statut: etat, partages, relire } = acces
-  const [relie, setRelie] = useState(true) // Face ID déjà en place, ou pas encore proposé
+  const { partage, statut: etat, partages, relire, relie } = acces
   const [message, setMessage] = useState('')
   const [occupe, setOccupe] = useState(false)
   const [code, setCode] = useState('')
@@ -118,7 +127,7 @@ export function AccueilBanque({ acces, ...props }: ComponentProps<typeof Accueil
     setMessage('')
     try { await f(); await relire() } catch (e) { setMessage((e as Error).message) } finally { setOccupe(false) }
   }
-  const avecCode = () => faire(async () => { await ouvrirAvecCode(supabase, code); setCode(''); setRelie(false) })
+  const avecCode = () => faire(async () => { await ouvrirAvecCode(supabase, code); setCode('') })
 
   const visible = analyse && partage?.comptes.some((c) => c.proprietaire === (commun ? null : portee)) ? partage : null
   const { rubriques: persos, foyer } = props.etat
@@ -163,10 +172,13 @@ export function AccueilBanque({ acces, ...props }: ComponentProps<typeof Accueil
         {message && <p className="erreur" role="alert">{message}</p>}
         {visible.abimes > 0 && <p className="erreur">Une partie des comptes est illisible : les totaux peuvent être incomplets.</p>}
         {acces.provisoire && <p className="muted">Tes rangements ne sont pas encore enregistrés : ils s’effacent quand tu quittes Homy.</p>}
-        <div className="ligne">
-          {!relie && <button className="lien" disabled={occupe} onClick={() => faire(async () => { await activerFaceId(supabase); setRelie(true) })}>Utiliser Face ID la prochaine fois</button>}
-          <button className="lien" onClick={fermerAcces}>Fermer les comptes</button>
-        </div>
+        {relie ? <button className="lien" onClick={fermerAcces}>Verrouiller Homy</button> : (
+          <div className="fiche">
+            <h2 className="h2">Ne plus saisir le code</h2>
+            <p className="muted">Homy demandera Face ID à l'ouverture, puis les comptes resteront affichés. Sans cela, il faut redonner le code à chaque fois.</p>
+            <button className="bouton" disabled={occupe} onClick={() => faire(() => activerFaceId(supabase))}>Activer Face ID</button>
+          </div>
+        )}
       </div>
     )}
     <Accueil {...props} banque={banque} />

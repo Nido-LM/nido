@@ -123,7 +123,8 @@ function Comptes() {
 }
 ```
 
-Le partage se referme seul après 5 minutes sans activité, ou 2 minutes en arrière-plan. `surFermeture` prévient : il faut alors
+Le partage se referme seul après 5 minutes sans activité, ou 2 minutes en arrière-plan. `reglerFermeture` change ces délais : Homy demande
+Face ID à l’ouverture, garde tout affiché, et ne se reverrouille qu’après 15 minutes en arrière-plan (choix de Léa, 2 janvier 2027). `surFermeture` prévient : il faut alors
 **effacer les données de l’écran**. `fermerAcces()` referme tout de suite, à appeler aussi à la déconnexion ;
 `oublierAppareil(supabase)` oublie l’appareil.
 
