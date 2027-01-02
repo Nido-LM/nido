@@ -134,7 +134,9 @@
       document.head.appendChild(meta);
     }
     meta.setAttribute('content', dark ? '#0b0b10' : '#f6f6f9');
-    write('portail.theme', dark ? 'sombre' : 'clair');
+    // « systeme » en mode Auto : l'appli Nido pour ordinateur rend alors sa fenêtre au réglage de l'ordinateur. Avec le thème du moment,
+    // elle le figeait : la fenêtre passée en sombre le soir répondait ensuite « sombre » à prefers-color-scheme toute la journée.
+    write('portail.theme', state.prefs.theme === 'clair' || state.prefs.theme === 'sombre' ? state.prefs.theme : 'systeme');
   }
 
   /** Texte blanc ou noir selon la clarté de la couleur de fond. */
