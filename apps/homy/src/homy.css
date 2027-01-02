@@ -323,6 +323,8 @@ button.item:active, .item.survol { background: var(--h-line); }
 .classer .pill.nouvelle { padding-left: 12px; font-weight: 600; }
 .classer .pill small { display: block; font-size: 13px; opacity: 0.75; text-align: left; }
 .classer .creation { border-top: 0; padding: 0; }
+.verrou { min-height: 80vh; justify-content: center; align-items: center; text-align: center; }
+.verrou .rond { width: 64px; height: 64px; }
 /* Rechercher une catégorie : le même champ partout. */
 .recherche { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 16px; border-radius: 999px; background: var(--h-surface); color: var(--h-muted); }
 .recherche svg { flex: none; }

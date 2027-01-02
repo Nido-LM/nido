@@ -8,6 +8,7 @@ import { poserThemes } from './themes'
 import type { Ctx, Ecran } from './contexte'
 import { Cadre } from './cadre'
 import { AccueilBanque, useComptes } from './ecrans/ComptesBanque'
+import { Verrou } from './ecrans/Verrou'
 import { Classer } from './ecrans/Classer'
 import { Maison } from './ecrans/Maison'
 import { Reels } from './ecrans/Reels'
@@ -80,7 +81,7 @@ export function App() {
     }
   }, [recharger])
 
-  const acces = useComptes(etat, recharger)
+  const acces = useComptes(etat, recharger, session?.user.id)
 
   const aller = (e: Ecran) => {
     if (e.nom === 'maison') setMois(moisDe(new Date())) // l'accueil parle toujours du mois en cours
@@ -96,6 +97,10 @@ export function App() {
   if (erreur && !etat) return <div className="page"><p className="erreur">{erreur}</p><button className="bouton" onClick={recharger}>Réessayer</button></div>
   if (foyer === undefined) return <p className="page muted">Chargement…</p>
   if (foyer === null || !etat) return <Bienvenue moi={moi} recharger={recharger} />
+
+  // D'abord Face ID : sinon le budget s'afficherait un instant sans les dépenses de la banque.
+  if (acces.statut === null) return <p className="page muted">Chargement…</p>
+  if (acces.verrouille) return <Verrou relire={acces.relire} passer={acces.passer} />
 
   const ctx: Ctx = { etat: acces.etat ?? etat, moi, portee, setPortee, mois, setMois, aller, recharger }
   return (

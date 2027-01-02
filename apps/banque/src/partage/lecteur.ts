@@ -138,8 +138,12 @@ export async function ouvrirPartage(cle: CryptoKey, l: Place & { donnees: string
 /** La clé n'existe ouverte qu'en mémoire : elle disparaît à la fermeture de la page, ou après un moment sans activité. */
 let ouverte: { qui: string; commun: string; cle: CryptoKey; code: string } | null = null
 const abonnes = new Set<() => void>()
-const INACTIF = 5 * 60_000
-const CACHE = 2 * 60_000
+/** Fermeture automatique, en millisecondes : sans activité, et page cachée. */
+let delais = { inactif: 5 * 60_000, cache: 2 * 60_000 }
+/** Pour une appli qui demande elle-même Face ID à l'ouverture. `inactif: Infinity` : jamais tant que la page est affichée. */
+export function reglerFermeture(d: Partial<typeof delais>): void {
+  delais = { ...delais, ...d }
+}
 let activite = 0
 let cachee = 0
 let minuterie: ReturnType<typeof setInterval> | undefined
@@ -167,6 +171,11 @@ export async function etatPartage(client: SupabaseClient): Promise<'a_relier' | 
   return reliures.lire(qui) ? 'ferme' : 'a_relier'
 }
 
+/** Face ID est-il déjà en place sur cet appareil ? */
+export async function appareilRelie(client: SupabaseClient): Promise<boolean> {
+  return !!reliures.lire(await moi(client))
+}
+
 /** Appelée quand le partage se referme (bouton ou inactivité) : il faut alors effacer les données de l'écran. */
 export function surFermeture(f: () => void): () => void {
   abonnes.add(f)
@@ -189,7 +198,7 @@ function surveiller() {
 }
 function verifier() {
   const t = Date.now()
-  if (ouverte && (t - activite > INACTIF || (cachee && t - cachee > CACHE))) fermerAcces()
+  if (ouverte && (t - activite > delais.inactif || (cachee && t - cachee > delais.cache))) fermerAcces()
 }
 if (typeof document !== 'undefined') {
   for (const e of ['pointerdown', 'keydown']) document.addEventListener(e, () => { verifier(); activite = Date.now() }, true)
@@ -223,8 +232,13 @@ const octets = (b: BufferSource) => (b instanceof ArrayBuffer ? new Uint8Array(b
 const versB64 = (o: Uint8Array) => btoa(String.fromCharCode(...o))
 const deB64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0))
 
+/** Une seule demande à la fois : toucher le bouton remplace une demande automatique restée sans réponse. */
+let demande: AbortController | undefined
 async function demander(credential: string, extensions: object): Promise<Extensions> {
+  demande?.abort()
+  demande = new AbortController()
   const r = (await navigator.credentials.get({
+    signal: demande.signal,
     publicKey: {
       challenge: crypto.getRandomValues(new Uint8Array(32)), userVerification: 'required',
       allowCredentials: [{ type: 'public-key', id: deB64(credential) }], extensions: extensions as AuthenticationExtensionsClientInputs,
