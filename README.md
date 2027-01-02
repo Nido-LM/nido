@@ -88,10 +88,10 @@ redemandent toujours Face ID.
 - Téléchargement du logiciel complet de dIAy et d’Auto dIAg, pour Windows ou Mac.
 
 ### Écran d’entrée (tablette)
-- Page `/entree/`, pour une tablette fixée au mur, en paysage ou en portrait : **cadre photo** en veille (jusqu’à 4 photos, gardées
-  sur la tablette), puis au toucher l’heure, la **météo** de deux villes (Open-Meteo) et un petit mot.
-- Écran noir la nuit, plein écran depuis l’écran d’accueil. Chauffage, portail, courrier, lave-linge, train et sonnette sont
-  encore des **exemples** : aucun appareil n’est relié.
+- Page `/entree/`, pour une tablette fixée au mur, en paysage ou en portrait, au design de Homy : **cadre photo** en veille (jusqu’à
+  4 photos, gardées sur la tablette), puis au toucher l’heure en grand, la **météo** de deux villes et des trois jours suivants
+  (Open-Meteo), et un petit mot.
+- Écran noir la nuit, plein écran. Chauffage, portail, courrier, lave-linge, train et sonnette s’y ajouteront une fois reliés.
 
 ### Documents
 - Un coffre **privé** commun à toutes les applis : PDF, images, textes, tableurs, traces GPX… 20 Mo par fichier, 150 Mo par personne.
@@ -473,8 +473,8 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 - **Onglet Serveur** (demande de Max, 23/12) : état et commandes de la tour, vue complète pour l'admin, vue simple pour Léa,
   alerte si la tour s'allume sans demande (PR 68, migration `20261223214903_serveur` appliquée). Reste : lancer sur la tour la
   commande affichée par l'onglet, donner l'accès simple à Léa, essayer l'alerte. Mode d'emploi : `docs/serveur.md`.
-- **Écran d'entrée pour tablette** (demande de Max, 01/01) : page `/entree/` prête. Reste : l'essayer sur une vraie tablette
-  avec la vraie météo.
+- **Écran d'entrée pour tablette** (demande de Max, 01/01) : page `/entree/` en ligne, au design de Homy et sans exemples depuis le
+  02/01. Reste : l'essayer sur la Galaxy Tab A11.
 
 **dIAy (menuiserie)**
 
@@ -539,8 +539,8 @@ Le travail pas encore fusionné se voit dans les [pull requests ouvertes](https:
 <details>
 <summary><b>Portail et Nido Core</b> · 11</summary>
 
-- **Écran d'entrée, suite** : relier le chauffage, le portail, le courrier, le lave-linge et la sonnette (aujourd'hui marqués
-  « Exemple »), et y afficher le vrai prochain train (`/transports/?encart`).
+- **Écran d'entrée, suite** : relier le chauffage, le portail, le courrier, le lave-linge et la sonnette, chacun affiché
+  seulement quand il marche vraiment (anciens exemples : commit 9c1b60a), et y afficher le vrai prochain train (`/transports/?encart`).
 - **Serveur : allumer à distance** : acheter la prise Shelly Plug M Gen3, la régler dans l'onglet, déployer l'Edge Function
   `serveur-prise` et l'essayer pour de vrai (testée seulement avec une fausse prise).
 - **Serveur : nouvelle base sur la tour** (choix de Max, 23/12) : usage à décider avec lui avant de coder.
