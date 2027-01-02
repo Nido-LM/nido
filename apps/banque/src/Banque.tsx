@@ -12,6 +12,7 @@ import { Creation } from './ecrans/Creation'
 import { Deverrouillage } from './ecrans/Deverrouillage'
 import { Import } from './ecrans/Import'
 import { Operations } from './ecrans/Operations'
+import { usePublication } from './ecrans/Partage'
 import { Reglages } from './ecrans/Reglages'
 import { Erreur, Chargement } from './ecrans/commun'
 import './banque.css'
@@ -84,6 +85,9 @@ function Ouvert({ magasin, session, coffre, verrouiller, relais, retour, onRetou
   // Référence stable tant que le contenu ne change pas : l'espace commun ne se recharge pas à chaque relecture.
   const lu = donnees?.communs[0]?.contenu.commun
   const commun = useMemo(() => (lu ? { id: lu.id, cle: lu.cle } : null), [lu?.id, lu?.cle]) // eslint-disable-line react-hooks/exhaustive-deps
+  const communs = magasin.communs
+  const cible = useMemo(() => (commun && communs ? { communs, commun, qui: session.utilisateur } : null), [commun, communs, session.utilisateur])
+  const panne = usePublication(session, donnees, cible)
   const communVisible = enCommun && commun && magasin.communs
   return (
     <>
@@ -112,7 +116,7 @@ function Ouvert({ magasin, session, coffre, verrouiller, relais, retour, onRetou
             )}
             {onglet === 'import' && <Import key={visite} session={session} donnees={donnees} onFini={() => setOnglet('operations')} />}
             {onglet === 'reglages' && (
-              <Reglages session={session} magasin={magasin} onCommun={() => setEnCommun(true)} relais={relais} coffre={coffre} donnees={donnees} relireCoffre={relireCoffre} onEfface={onEfface} onSortir={onSortir} />
+              <Reglages session={session} magasin={magasin} onCommun={() => setEnCommun(true)} relais={relais} coffre={coffre} donnees={donnees} relireCoffre={relireCoffre} onEfface={onEfface} onSortir={onSortir} cible={cible} panne={panne} />
             )}
           </>
         )}

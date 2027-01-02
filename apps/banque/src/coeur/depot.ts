@@ -1,26 +1,36 @@
 /** Les opérations du coffre : lecture, et ajout sans doublon. */
 import { chiffrer, dechiffrer } from './coffre'
 import { Conflit, type MagasinBlocs } from './magasin'
+import type { Solde, Theme } from '../partage/lecteur'
 import type { Bloc, Compte, Contenu, Operation, OperationLue } from './types'
 
 type Mois = Extract<Contenu, { genre: 'mois' }>
 type Lie = Extract<Contenu, { genre: 'lien' }>
 type RangeCommun = Extract<Contenu, { genre: 'commun' }>
+type RangeChoix = Extract<Contenu, { genre: 'choix' }>
+type RangeRegles = Extract<Contenu, { genre: 'regles' }>
 type Range<C> = { bloc: Bloc; contenu: C }
 export type Donnees = {
   comptes: Compte[]
-  /** Identifiant du bloc de chaque compte. */
-  blocsComptes: Record<string, string>
+  /** Bloc de chaque compte. */
+  blocsComptes: Record<string, Bloc>
   mois: Range<Mois>[]
   /** Banques connectées. */
   liens: Range<Lie>[]
   /** Coffres communs dont on a la clé. */
   communs: Range<RangeCommun>[]
+  /** Ce qui est partagé avec Homy. */
+  choix?: Range<RangeChoix>
+  /** Thèmes corrigés à la main. */
+  regles?: Range<RangeRegles>
   /** Blocs qu'on n'a pas pu déchiffrer (abîmés ou modifiés). */
   abimes: number
 }
 
 export type Session = { magasin: MagasinBlocs; cle: CryptoKey; utilisateur: string }
+
+/** Deux appareils ont pu créer le même réglage en même temps : tous gardent le même des deux. */
+const plusPetit = <C,>(a: Range<C> | undefined, b: Range<C>) => (a && a.bloc.id < b.bloc.id ? a : b)
 
 export async function lire(s: Session): Promise<Donnees> {
   const d: Donnees = { comptes: [], blocsComptes: {}, mois: [], liens: [], communs: [], abimes: 0 }
@@ -30,9 +40,11 @@ export async function lire(s: Session): Promise<Donnees> {
     if (!contenu) d.abimes++
     else if (contenu.genre === 'compte') {
       d.comptes.push(contenu.compte)
-      d.blocsComptes[contenu.compte.id] = blocs[i].id
+      d.blocsComptes[contenu.compte.id] = blocs[i]
     } else if (contenu.genre === 'lien') d.liens.push({ bloc: blocs[i], contenu })
     else if (contenu.genre === 'commun') d.communs.push({ bloc: blocs[i], contenu })
+    else if (contenu.genre === 'choix') d.choix = plusPetit(d.choix, { bloc: blocs[i], contenu })
+    else if (contenu.genre === 'regles') d.regles = plusPetit(d.regles, { bloc: blocs[i], contenu })
     else if (contenu.genre === 'mois') d.mois.push({ bloc: blocs[i], contenu })
   })
   d.comptes.sort((a, b) => a.nom.localeCompare(b.nom, 'fr'))
@@ -68,6 +80,35 @@ export function nouvelles(presentes: OperationLue[], lues: OperationLue[]): Oper
 export const operationsDe = (d: Donnees, compte: string): Operation[] =>
   d.mois.filter((m) => m.contenu.compte === compte).flatMap((m) => m.contenu.operations)
 
+export const toutesLesOperations = (d: Donnees): (Operation & { compte: string })[] =>
+  d.mois.flatMap((m) => m.contenu.operations.map((o) => ({ ...o, compte: m.contenu.compte })))
+
+/** Lit le coffre, calcule le nouveau contenu d'un bloc et l'écrit ; recommence si un autre appareil l'a changé entre-temps. */
+export async function ecrireBloc(s: Session, f: (d: Donnees) => { range?: { bloc: Bloc }; contenu: Contenu } | null): Promise<void> {
+  for (let essai = 0; ; essai++) {
+    const r = f(await lire(s))
+    if (!r) return
+    const bloc = await chiffrer(s.cle, s.utilisateur, r.range?.bloc.id ?? crypto.randomUUID(), (r.range?.bloc.revision ?? 0) + 1, r.contenu)
+    try {
+      return await (r.range ? s.magasin.remplacerBloc(bloc) : s.magasin.ajouterBloc(bloc))
+    } catch (e) {
+      if (!(e instanceof Conflit) || essai >= 2) throw e
+    }
+  }
+}
+
+/** Garde le solde le plus récent : un vieux fichier ne remplace pas celui de la banque. */
+export const noterSolde = (s: Session, compte: string, solde: Solde): Promise<void> => ecrireBloc(s, (d) => {
+  const c = d.comptes.find((x) => x.id === compte)
+  if (!c || (c.solde && (c.solde.date > solde.date || (c.solde.date === solde.date && c.solde.montant === solde.montant)))) return null
+  return { range: { bloc: d.blocsComptes[compte] }, contenu: { genre: 'compte', compte: { ...c, solde } } }
+})
+
+/** Range toutes les opérations d'un marchand dans ce thème, passées et à venir. */
+export const choisirTheme = (s: Session, marchand: string, theme: Theme): Promise<void> => ecrireBloc(s, (d) => ({
+  range: d.regles, contenu: { genre: 'regles', regles: { ...d.regles?.contenu.regles, [marchand]: theme } },
+}))
+
 export async function ajouterCompte(s: Session, nom: string): Promise<Compte> {
   const compte = { id: crypto.randomUUID(), nom }
   await s.magasin.ajouterBloc(await chiffrer(s.cle, s.utilisateur, crypto.randomUUID(), 1, { genre: 'compte', compte }))
@@ -78,7 +119,7 @@ export async function ajouterCompte(s: Session, nom: string): Promise<Compte> {
 export async function supprimerCompte(s: Session, compte: string): Promise<void> {
   const d = await lire(s)
   await s.magasin.supprimerBlocs(d.mois.filter((m) => m.contenu.compte === compte).map((m) => m.bloc.id))
-  if (d.blocsComptes[compte]) await s.magasin.supprimerBlocs([d.blocsComptes[compte]])
+  if (d.blocsComptes[compte]) await s.magasin.supprimerBlocs([d.blocsComptes[compte].id])
 }
 
 /** Range les opérations nouvelles, un bloc par mois. Relançable sans risque : rien n'est ajouté deux fois. */
