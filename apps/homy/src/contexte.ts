@@ -3,12 +3,11 @@ import type { Etat, Membre } from './lib/donnees'
 
 export type Ecran =
   | { nom: 'maison' }
-  | { nom: 'budget' }
+  | { nom: 'budget'; vue?: 'mois' | 'annee'; an?: number }
   | { nom: 'categorie'; id: string }
   | { nom: 'saisie'; categorie?: string; depense?: Depense }
   | { nom: 'reels'; id: string; an: number }
   | { nom: 'revision'; an: number }
-  | { nom: 'historique' }
   | { nom: 'reglages' }
   | { nom: 'groupe' }
   | { nom: 'editer'; id?: string; portee: Portee }
@@ -25,7 +24,7 @@ export type Ctx = {
   recharger(): Promise<void>
 }
 
-const TEINTES = ['lilas', 'menthe', 'peche', 'glacier', 'rose']
+const TEINTES = ['sauge', 'lilas', 'peche', 'glacier', 'rose']
 export const teinteMembre = (etat: Etat, id: string | null) => {
   const i = etat.membres.findIndex((m) => m.user_id === id)
   return TEINTES[(i < 0 ? 4 : i) % TEINTES.length]
@@ -50,5 +49,5 @@ export function quiPaye(etat: Etat, parts: Categorie['parts']) {
 
 export const NOMS_MOIS = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre']
 export const nomMois = (m: number) => NOMS_MOIS[m % 12]
-export const dateCourte = (le: string) => new Date(le + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
+export const dateLongue = (le: string) => new Date(le + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
 export type { Membre }
