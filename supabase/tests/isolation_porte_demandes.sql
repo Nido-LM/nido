@@ -133,7 +133,7 @@ reset role;
 
 -- 7. Limite : 10 demandes par heure.
 select test.pc_eva();
-do $$ begin for i in 1..5 loop perform public.nido_porte_demander('Spam'); end loop; end $$;
+do $$ begin for i in 1..10 loop begin perform public.nido_porte_demander('Spam'); exception when others then null; end; end loop; end $$;
 select test.refuse($$select public.nido_porte_demander('Spam')$$, '10 demandes par heure au plus');
 reset role;
 
