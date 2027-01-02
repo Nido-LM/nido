@@ -17,7 +17,7 @@ export type EtatPorte = {
   approuves: number;
   en_attente: number;
   /** Comment cette session est entrée : clé de l'appareil, code, ou « cette fois seulement ». */
-  methode?: 'cle' | 'code' | 'temporaire' | null;
+  methode?: 'cle' | 'code' | 'temporaire' | 'toujours' | null;
   /** Face ID ou code depuis moins de « delai » minutes sans activité (exigé pour l'administration). */
   forte?: boolean;
   /** Appareil de confiance : Nido reste ouvert sans Face ID jusqu'à cette date. */
@@ -272,9 +272,9 @@ export function surveillerActivite(delaiMinutes: number, onFermee: () => void): 
    Demander l'entrée au téléphone déjà relié (migration porte_demandes)
    --------------------------------------------------------------------------------------------- */
 
-export type Demande = { id: string; nom: string; navigateur: string | null; ip: string | null; nombre: number; cree_le: string; avec_cle: boolean };
-export type EtatDemande = 'attente' | 'cle' | 'temporaire' | 'refusee' | 'annulee' | 'expiree';
-export type Choix = 'cle' | 'temporaire' | 'refuser';
+export type Demande = { id: string; nom: string; navigateur: string | null; ip: string | null; nombre: number; cree_le: string; avec_cle: boolean; compte?: string | null };
+export type EtatDemande = 'attente' | 'cle' | 'temporaire' | 'toujours' | 'refusee' | 'annulee' | 'expiree';
+export type Choix = 'cle' | 'temporaire' | 'toujours' | 'refuser';
 
 /** Le nouvel appareil demande l'entrée ; sa clé en attente (s'il en a une) peut être ajoutée par le téléphone. */
 export async function demanderAuTelephone(nom: string, appareilId: string | null): Promise<{ id: string; nombre: number }> {
@@ -311,4 +311,18 @@ export function decrireNavigateur(ua: string | null): string {
   const nav = /Edg\//.test(ua) ? 'Edge' : /Firefox\//.test(ua) ? 'Firefox' : /wv\)|; wv/.test(ua) ? 'appli Nido'
     : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : 'navigateur';
   return `${nav} sur ${sys}`;
+}
+
+/** Appareils sans clé acceptés « pour toujours » (les siens ; tous pour l'administrateur). */
+export type AppareilToujours = { session: string; nom: string; depuis: string; ici: boolean; compte: string | null };
+export async function appareilsToujours(): Promise<AppareilToujours[]> {
+  const { data, error } = await hub().rpc('nido_porte_toujours');
+  if (error) return [];
+  return (data ?? []) as AppareilToujours[];
+}
+export async function retirerToujours(session: string) {
+  await avecFaceId(async () => {
+    const { error } = await hub().rpc('nido_porte_toujours_retirer', { p_session: session });
+    if (error) throw new Error(error.message);
+  });
 }

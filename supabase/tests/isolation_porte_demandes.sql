@@ -137,9 +137,35 @@ do $$ begin for i in 1..5 loop perform public.nido_porte_demander('Spam'); end l
 select test.refuse($$select public.nido_porte_demander('Spam')$$, '10 demandes par heure au plus');
 reset role;
 
--- 8. Sans appareil relié : pas de demande (code ou admin).
+-- 8. Sans appareil relié (tablette sans clé) : la demande va à l'administrateur, « Toujours sur cet appareil ».
 select test.en_tant_que('d_tom', 'ferme');
-select test.refuse($$select public.nido_porte_demander('PC de Tom')$$, 'sans appareil relié : pas de demande');
+select (public.nido_porte_demander('Tablette de Tom') ->> 'id')::uuid as demande_tab \gset
 reset role;
+select test.tel_eva();
+select test.egal((select count(*) from jsonb_array_elements(public.nido_porte_demandes_attente()) e where e ->> 'nom' = 'Tablette de Tom'), 0::bigint, 'un autre compte ne voit pas la demande de Tom');
+select test.refuse(format('select public.nido_porte_repondre(%L, %L)', :'demande_tab', 'toujours'), 'Eva ne peut pas accepter la tablette de Tom');
+reset role;
+select test.en_tant_que('max');
+select test.egal((select e ->> 'compte' is not null from jsonb_array_elements(public.nido_porte_demandes_attente()) e where e ->> 'nom' = 'Tablette de Tom'), true, 'admin : voit la demande de la tablette, avec le compte');
+select test.refuse(format('select public.nido_porte_repondre(%L, %L)', :'demande_tab', 'cle'), 'admin : pas de clé pour un autre compte');
+select public.nido_porte_repondre(:'demande_tab', 'toujours');
+reset role;
+select test.egal((select methode || ' ' || (confiance_jusqua = 'infinity') from public.nido_porte where user_id = test.id('d_tom')), 'toujours true', 'tablette : ouverte pour toujours');
+select test.egal((select count(*) from public.portail_admin_journal where action = 'porte_demande'), 1::bigint, 'acceptation par l''admin journalisée');
+select test.en_tant_que('d_tom', 'garder');
+select test.egal(public.nido_porte_passee(), true, 'tablette : Nido ouvert');
+select test.egal(public.nido_porte_forte(), false, 'tablette : jamais de porte forte');
+select public.nido_porte_fermer();
+select test.egal(public.nido_porte_passee(), true, 'tablette : le verrou d''inactivité ne la referme pas');
+select test.egal(jsonb_array_length(public.nido_porte_toujours()), 1, 'tablette : se voit dans la liste');
+reset role;
+update public.nido_porte set ouverte_jusqua = now() - interval '2 days' where user_id = test.id('d_tom');
+select public.nido_porte_menage();
+select test.egal((select count(*) from public.nido_porte where user_id = test.id('d_tom')), 1::bigint, 'ménage : la tablette reste');
+select test.en_tant_que('max');
+select test.egal(jsonb_array_length(public.nido_porte_toujours()), 1, 'admin : voit la tablette de Tom');
+select public.nido_porte_toujours_retirer((public.nido_porte_toujours() -> 0 ->> 'session')::uuid);
+reset role;
+select test.egal((select count(*) from public.nido_porte where user_id = test.id('d_tom')), 0::bigint, 'admin : tablette retirée');
 drop function test.pc_eva(); drop function test.tel_eva();
 select test.egal(true, true, 'demandes à la porte : tests passés');
