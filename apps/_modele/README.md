@@ -11,7 +11,7 @@ cp -r apps/_modele apps/mon-appli
 Puis, dans `apps/mon-appli` :
 
 1. `package.json` : remplace `"name": "modele"` par le nom de ton appli.
-2. `vite.config.ts` et `vercel.json` : remplace `/modele/` par l'adresse de ton appli (ex. `/cuisine/`).
+2. `vite.config.ts` et `vercel.json` : remplace `/modele/` par l'adresse de ton appli (ex. `/cuisine/`), et dans `vercel.json` `en-ligne/<appli>` par `en-ligne/cuisine`.
 3. `index.html` : change le titre et `data-app="modele"` par l'id de ton appli.
 4. `npm install` puis `npm run dev` pour la voir sur ton ordi.
 
